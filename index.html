@@ -103,9 +103,7 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 24px 48px -18px rgba(0, 0, 0, 0.75);
     }
     .panel-blur {
-      background: linear-gradient(180deg, rgba(23, 28, 50, 0.80) 0%, rgba(12, 15, 28, 0.88) 100%);
-      -webkit-backdrop-filter: blur(16px) saturate(1.2);
-      backdrop-filter: blur(16px) saturate(1.2);
+      background: linear-gradient(180deg, rgba(20, 25, 45, 0.94) 0%, rgba(11, 14, 26, 0.96) 100%);
     }
     .well {
       background: var(--well);
@@ -670,8 +668,8 @@
 
     /* 使用可能割り込み札の微妙な呼吸パルス */
     @keyframes usable-pulse {
-      0%, 100% { filter: brightness(1); }
-      50% { filter: brightness(1.16); }
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.86; }
     }
     .card-hot {
       animation: usable-pulse 1.1s ease-in-out infinite;
@@ -711,7 +709,7 @@
       background-clip: text;
       -webkit-text-fill-color: transparent;
       animation: rainbow-flow 1.2s linear infinite;
-      filter: drop-shadow(0 0 14px rgba(255, 184, 0, 0.6));
+      filter: drop-shadow(0 0 6px rgba(255, 184, 0, 0.45));
     }
     .logo-title.rainbow-text { animation-duration: 3s; }
     .rainbow-border {
@@ -933,7 +931,7 @@
     <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-6 sm:py-8 gap-5 relative">
       <!-- バージョン表示（画面右下） -->
       <div class="version-tag select-none">
-        v2.9
+        v3.0
       </div>
 
       <!-- タイトルロゴ -->
@@ -3987,7 +3985,7 @@
       broadcastEvent({ kind: 'CUTIN', sub: `先手：${firstPlayer.name}`, main: '⚔️ BATTLE START!!', grad: 'from-cyan-500 via-blue-600 to-indigo-700' });
 
       try {
-        await sleep(1050, sid);
+        await sleep(620, sid);
         await runTurnLoop(sid, overrideSec);
       } catch (e) {
         if (e.message !== 'SESSION_ABORTED') console.error(e);
@@ -4049,7 +4047,7 @@
           updateIdle(`${current.name} 思考中…`, '');
           renderAll();
           broadcastSync();
-          await sleep(600, sid);
+          await sleep(360, sid);
           if (!current.hand || current.hand.length === 0) refillHand(current);
           const aiAct = chooseAIMainAction(current);
           if (aiAct && aiAct.card) {
@@ -4073,7 +4071,7 @@
 
         const aliveAfter = getAlivePlayers();
         if (aliveAfter.length <= 1) {
-          await sleep(520, sid);
+          await sleep(320, sid);
           finishMatch(aliveAfter[0] || current);
           return;
         }
@@ -4137,7 +4135,7 @@
         broadcastSync();
 
         if (card.drawChance) {
-          await sleep(620, sid);
+          await sleep(360, sid);
           let drawn = 0;
           const maxChain = 6;
           const maxHand = 10;
@@ -4158,14 +4156,14 @@
           }
           renderAll();
           broadcastSync();
-          await sleep(drawn >= 2 ? 780 : 450, sid);
+          await sleep(drawn >= 2 ? 500 : 280, sid);
           return;
         }
 
         if (!card.steal && !card.mulligan) {
           pushLog(`🧪 ${actor.name} が【${card.name}】を使用！(HP:${actor.hp})`);
         }
-        await sleep(1050, sid);
+        await sleep(620, sid);
         return;
       }
 
@@ -4550,7 +4548,7 @@
           updateBanner(`${target.name} 防御選択中…`, 'text-cyan-300');
           renderAll();
           broadcastSync();
-          await sleep(st.aoe ? 420 : 560, sid);
+          await sleep(st.aoe ? 260 : 340, sid);
           const picked = chooseAIDefense(target, st);
           if (picked) {
             target.hand = target.hand.filter(c => c.uid !== picked.uid);
@@ -4569,7 +4567,7 @@
             });
             renderAll();
             broadcastSync();
-            await sleep(st.aoe ? 480 : 580, sid);
+            await sleep(st.aoe ? 280 : 360, sid);
           }
         } else {
           if (State.mode === 'local') {
@@ -4639,7 +4637,7 @@
           broadcastEvent({ kind: 'SFX', sound: 'reflect' });
           broadcastEvent({ kind: 'FLASH', color: 'rgba(0, 229, 255, 0.45)' });
           broadcastEvent({ kind: 'CUTIN', sub: 'MIRROR REFLECT!!', main: cutinMsg, grad: 'from-cyan-500 via-blue-600 to-indigo-700' });
-          await sleep(520, sid);
+          await sleep(320, sid);
           await applyDamageWithExplosion(victim, target, st.dmg, false, sid);
           return;
         }
@@ -4658,7 +4656,7 @@
           broadcastEvent({ kind: 'CUTIN', sub: 'PERFECT DODGE!!', main: `💨 ${target.name} 回避！！`, grad: 'from-emerald-500 to-cyan-700' });
           broadcastEvent({ kind: 'FLOAT', text: 'DODGE!', extraClass: 'text-emerald-300 text-3xl' });
           broadcastSync();
-          await sleep(760, sid);
+          await sleep(460, sid);
           return;
         }
       }
@@ -4705,7 +4703,7 @@
         ? Object.values(st.aoeDefenses || {}).some(d => d && ((d.reflect && d.reflect < 100) || d.dodge))
         : (st.defenseCard && ((st.defenseCard.reflect && st.defenseCard.reflect < 100) || st.defenseCard.dodge)));
       const isBig = st.dmg >= 16 || st.chainCount >= 2;
-      await sleep((isBig || hasProb) ? 460 : 220, sid);
+      await sleep((isBig || hasProb) ? 280 : 140, sid);
 
       // 1) 命中判定（全体攻撃も1回判定）
       if (st.acc < 100) {
@@ -4716,7 +4714,7 @@
           broadcastEvent({ kind: 'CUTIN', sub: 'MISS!!', main: '💨 攻撃は外れた！！', grad: 'from-slate-700 to-slate-900' });
           broadcastEvent({ kind: 'FLOAT', text: 'MISS!!', extraClass: 'text-slate-200 text-3xl' });
           broadcastSync();
-          await sleep(880, sid);
+          await sleep(520, sid);
           return;
         }
       }
@@ -4747,11 +4745,11 @@
       const canFakeout = chance >= 10 && chance <= 90;
       const fakeChance = success ? (isBig ? 0.38 : 0.25) : 0.08;
       const fakeout = canFakeout && Math.random() < fakeChance;
-      const spinMs = (isBig ? 1480 : 880) + (hype ? 200 : 0);
-      const extraWait = fakeout ? 1050 : 0;
+      const spinMs = (isBig ? 1020 : 600) + (hype ? 120 : 0);
+      const extraWait = fakeout ? 760 : 0;
       broadcastEvent({ kind: 'ROULETTE', label, chance, roll, success, spinMs, dmg, isBig, hype, fakeout });
       // ゲスト側の受信・描画・結果余韻を保証する待機時間
-      await sleep(spinMs + extraWait + 720, sid);
+      await sleep(spinMs + extraWait + 480, sid);
       return success;
     }
 
@@ -4913,12 +4911,12 @@
           victimAvatar: victim.avatar
         });
         pushLog(`💀 ${victim.name} が脱落！（1回だけ「👻呪い介入」可能）`);
-        await sleep(600, sid);
+        await sleep(360, sid);
       }
 
       renderAll();
       broadcastSync();
-      await sleep(dmg >= 25 ? 1050 : 720, sid);
+      await sleep(dmg >= 25 ? 680 : 450, sid);
     }
 
     // ---------- 14. クセ強AI思考ロジック ----------
