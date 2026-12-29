@@ -309,16 +309,19 @@
       align-items: center;
       justify-content: center;
       gap: 3px;
-      min-width: 32px;
-      height: 32px;
-      padding: 0 6px;
-      border-radius: 10px;
-      font-size: 14px;
+      min-width: 28px;
+      height: 30px;
+      padding: 0 5px;
+      border-radius: 9px;
+      font-size: 13px;
       line-height: 1;
       color: #cbd5e1;
       background: rgba(30, 36, 60, 0.7);
       border: 1px solid var(--line);
       transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease, color 0.15s ease;
+    }
+    @media (min-width: 640px) {
+      .icon-btn { min-width: 32px; height: 32px; padding: 0 6px; border-radius: 10px; font-size: 14px; }
     }
     .icon-btn:hover { background: rgba(44, 52, 84, 0.9); border-color: var(--line-strong); }
     .icon-btn:active { transform: scale(0.94); }
@@ -485,34 +488,6 @@
       color: #fde68a;
       white-space: nowrap;
     }
-
-    /* タイトル画面のコンボデモ帯 */
-    .combo-showcase {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-wrap: nowrap;
-      gap: 4px;
-      padding: 5px 8px;
-      border-radius: 999px;
-      background: rgba(6, 9, 22, 0.76);
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 24px -14px rgba(0, 0, 0, 0.9);
-      max-width: 100%;
-      overflow-x: auto;
-    }
-    .demo-step {
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      padding: 2px 7px;
-      border-radius: 999px;
-      font-size: 10px;
-      font-weight: 900;
-      white-space: nowrap;
-      border: 1px solid transparent;
-    }
-    .demo-arrow { font-size: 9px; color: #64748b; font-weight: 900; flex-shrink: 0; }
 
     /* タイトルロゴ */
     .logo-title {
@@ -1184,6 +1159,9 @@
     .cutin-active {
       animation: cutin-slide 0.92s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
+    .phase-cutin-active {
+      animation: cutin-slide 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
 
     /* ターゲット選択中の相手カード強調 */
     @keyframes target-ping {
@@ -1273,28 +1251,37 @@
       animation: mini-card-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
-    /* 自分が死んだ時の YOU DIED 演出 */
+    /* 死亡プレイヤー用の大型 K.O. / YOU DIED 演出 */
     @keyframes death-banner {
-      0% { opacity: 0; transform: scale(1.18); }
-      16% { opacity: 1; transform: scale(1); }
-      80% { opacity: 1; transform: scale(1.02); }
-      100% { opacity: 0; transform: scale(1.06); }
+      0% { opacity: 0; transform: scale(1.22); }
+      14% { opacity: 1; transform: scale(1); }
+      82% { opacity: 1; transform: scale(1.02); }
+      100% { opacity: 0; transform: scale(1.07); }
     }
     .death-banner-anim {
-      animation: death-banner 1.85s ease-out forwards;
+      animation: death-banner 2.1s ease-out forwards;
     }
 
-    /* 死亡プレイヤー用の暗い赤系斜線背景 */
+    /* 死亡プレイヤー用の暗い赤系斜線＋赤バツ印背景 */
     .dead-card-overlay {
-      background-color: rgba(24, 6, 12, 0.88) !important;
-      background-image: repeating-linear-gradient(
-        -45deg,
-        rgba(190, 18, 60, 0.14) 0px,
-        rgba(190, 18, 60, 0.14) 6px,
-        transparent 6px,
-        transparent 14px
-      ) !important;
-      border-color: rgba(159, 18, 57, 0.65) !important;
+      position: relative;
+      overflow: visible;
+      background-color: rgba(24, 6, 12, 0.92) !important;
+      background-image:
+        linear-gradient(to top right, transparent calc(50% - 1.5px), rgba(244, 63, 94, 0.34) calc(50% - 1px), rgba(244, 63, 94, 0.34) calc(50% + 1px), transparent calc(50% + 1.5px)),
+        linear-gradient(to bottom right, transparent calc(50% - 1.5px), rgba(244, 63, 94, 0.34) calc(50% - 1px), rgba(244, 63, 94, 0.34) calc(50% + 1px), transparent calc(50% + 1.5px)),
+        repeating-linear-gradient(
+          -45deg,
+          rgba(190, 18, 60, 0.16) 0px,
+          rgba(190, 18, 60, 0.16) 6px,
+          transparent 6px,
+          transparent 14px
+        ) !important;
+      border-color: rgba(225, 29, 72, 0.78) !important;
+    }
+    .dead-card-overlay .rival-avatar-box {
+      filter: grayscale(1) contrast(1.1);
+      opacity: 0.72;
     }
 
     /* =========================================================
@@ -1360,11 +1347,16 @@
     </div>
   </div>
 
-  <!-- 自分の死亡専用オーバーレイ（YOU DIED） -->
-  <div id="youDiedOverlay" class="fixed inset-0 pointer-events-none z-[58] hidden flex items-center justify-center bg-rose-950/55 backdrop-blur-[2px]">
-    <div id="youDiedInner" class="w-full py-6 px-4 text-center bg-gradient-to-b from-transparent via-black/90 to-transparent border-y-2 border-rose-500/80 shadow-[0_0_50px_rgba(225,29,72,0.55)]">
-      <div class="font-num font-black text-4xl sm:text-6xl tracking-[0.2em] text-rose-500 drop-shadow-[0_0_24px_rgba(244,63,94,0.85)]">💀 YOU DIED</div>
-      <div class="text-xs sm:text-sm font-black text-rose-200/95 mt-2 tracking-wider">脱落しました — 観戦モードへ移行（呪い1回使用可）</div>
+  <!-- プレイヤー死亡・撃破専用大型オーバーレイ（自分・他人共通） -->
+  <div id="youDiedOverlay" class="fixed inset-0 pointer-events-none z-[58] hidden flex items-center justify-center bg-rose-950/65 backdrop-blur-[2px]">
+    <div id="youDiedInner" class="w-full py-7 px-4 text-center bg-gradient-to-b from-transparent via-black/92 to-transparent border-y-2 border-rose-500/90 shadow-[0_0_64px_rgba(225,29,72,0.68)] space-y-2">
+      <div id="deathOverlayBadge" class="inline-block px-3 py-0.5 rounded-full bg-rose-600/35 border border-rose-400/80 font-num font-black text-[10px] sm:text-xs tracking-[0.26em] text-rose-200 uppercase">ELIMINATED</div>
+      <div class="relative inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 mx-auto rounded-2xl bg-rose-950/80 border-2 border-rose-500/90 shadow-[0_0_28px_rgba(244,63,94,0.6)]">
+        <span id="deathOverlayAvatar" class="text-4xl sm:text-5xl leading-none">💀</span>
+        <span class="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-rose-600 border-2 border-white text-white font-black text-sm flex items-center justify-center shadow-lg">✕</span>
+      </div>
+      <div id="deathOverlayTitle" class="font-num font-black text-3xl sm:text-5xl tracking-[0.14em] text-rose-400 drop-shadow-[0_0_26px_rgba(244,63,94,0.9)]">💀 YOU DIED</div>
+      <div id="deathOverlaySub" class="text-xs sm:text-sm font-black text-rose-100/95 tracking-wide">脱落しました — 観戦モードへ移行（呪い1回使用可）</div>
     </div>
   </div>
 
@@ -1372,34 +1364,18 @@
   <div id="appShell" class="w-full max-w-2xl flex flex-col min-h-[100dvh] px-2.5 sm:px-4 relative">
 
     <!-- ==================== 1. タイトル＆ロビー画面 ==================== -->
-    <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-5 sm:py-7 gap-4 relative">
+    <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-4 sm:py-6 gap-3 relative">
       <!-- バージョン表示（画面右下） -->
       <div class="version-tag select-none">
-        v3.2
+        v3.3-pre
       </div>
 
       <!-- タイトルロゴ -->
-      <header class="text-center space-y-2 w-full max-w-md">
+      <header class="text-center space-y-1 w-full max-w-md">
         <div class="logo-subbar justify-center">
           <span>TACTICAL INTERRUPT BATTLE</span>
         </div>
         <h1 class="logo-title rainbow-text">OVERRIDE</h1>
-        <!-- ゲーム性が0.5秒で伝わるコンボデモ帯 -->
-        <div class="combo-showcase mx-auto w-fit no-scrollbar" aria-hidden="true">
-          <span class="demo-step bg-rose-500/20 border-rose-400/50 text-rose-200">⚔️攻撃7</span>
-          <span class="demo-arrow">▸</span>
-          <span class="demo-step bg-amber-500/20 border-amber-400/55 text-amber-200">⚡×2</span>
-          <span class="demo-arrow">▸</span>
-          <span class="demo-step bg-fuchsia-500/20 border-fuchsia-400/55 text-fuchsia-200">🎲×4</span>
-          <span class="demo-arrow">▸</span>
-          <span class="demo-step bg-cyan-500/20 border-cyan-400/55 text-cyan-200">🪞反射!?</span>
-          <span class="demo-arrow">▸</span>
-          <span class="demo-step bg-rose-600/35 border-rose-300/70 text-white font-num">56 KO</span>
-        </div>
-        <p class="text-slate-300/90 text-[11.5px] sm:text-xs max-w-sm mx-auto font-medium leading-relaxed">
-          普通の攻撃を全員の割り込み連鎖で<span class="text-amber-300 font-bold">魔改造</span>。<br>
-          無音の0.48秒の果てに、誰かが吹っ飛ぶ。
-        </p>
       </header>
 
       <!-- ロビーカード -->
@@ -1643,6 +1619,12 @@
           <span id="onlineRoomPill" class="hidden chip chip-cyan font-num truncate min-w-0"></span>
         </div>
         <div class="flex items-center gap-1 shrink-0">
+          <button id="onlineResyncBtn" onclick="manualOnlineResync()" class="hidden icon-btn" title="通信を再同期" aria-label="通信を再同期">
+            🔄
+          </button>
+          <button id="reactionToggleBtn" onclick="toggleReactions()" class="icon-btn" title="リアクション ON/OFF" aria-label="リアクション切替">
+            💬
+          </button>
           <button onclick="openRulesModal('cards')" class="icon-btn is-gold" title="全カード図鑑・排出率" aria-label="カード図鑑">
             🃏<span class="hidden sm:inline icon-label">図鑑</span>
           </button>
@@ -2467,13 +2449,26 @@
       relayReady: false,
       peerReady: false,
       lastHostSeen: 0,
-      hostWarnedStale: false
+      hostWarnedStale: false,
+      pendingAction: null,
+      actSeq: 0,
+      processedActIds: new Set()
+    };
+
+    const ReactionCfg = {
+      enabled: SafeStore.get('ovr_reactions', '1') !== '0'
     };
 
     const State = {
       mode: 'solo',        // 'solo' | 'local' | 'online'
       isAuthoritative: true, // solo / local / online-host なら true、guest は false
       sessionId: 0,
+      matchId: 0,
+      syncSeq: 0,
+      lastSyncSeq: 0,
+      evtSeq: 0,
+      seenEvtIds: new Set(),
+      waitDeadlineAt: 0,
       turnNumber: 1,
       activeTurnIdx: 0,
       viewingPlayerIdx: 0,
@@ -2692,6 +2687,66 @@
       btn.textContent = SoundFX.enabled ? '🔊' : '🔇';
       btn.classList.toggle('is-muted', !SoundFX.enabled);
       if (SoundFX.enabled) SoundFX.init();
+    }
+
+    function applyReactionUI() {
+      const bar = document.getElementById('emoteBar');
+      const btn = document.getElementById('reactionToggleBtn');
+      if (bar) bar.classList.toggle('hidden', !ReactionCfg.enabled);
+      if (btn) {
+        btn.textContent = ReactionCfg.enabled ? '💬' : '🔕';
+        btn.classList.toggle('is-muted', !ReactionCfg.enabled);
+        btn.title = ReactionCfg.enabled ? 'リアクション ON（タップでOFF）' : 'リアクション OFF（タップでON）';
+      }
+    }
+
+    function toggleReactions() {
+      SoundFX.init();
+      SoundFX.playClick();
+      ReactionCfg.enabled = !ReactionCfg.enabled;
+      SafeStore.set('ovr_reactions', ReactionCfg.enabled ? '1' : '0');
+      applyReactionUI();
+      showToast(ReactionCfg.enabled ? '💬 リアクション ON' : '🔕 リアクション OFF');
+    }
+
+    function manualOnlineResync() {
+      SoundFX.init();
+      SoundFX.playClick();
+      if (!Net.active) return;
+      if (Net.isHost) {
+        ensureHostSignalingAlive();
+        if (State.phase === 'room') broadcastLobby();
+        else if (State.mode === 'online') broadcastSync(State.phase === 'gameover' ? State.lastResult : null);
+        showToast('🔄 全員へ状態を同期しました');
+      } else {
+        if (Net.transport === 'wss' && Net.myClientId && Net.roomCode) {
+          const myTopic = wssGuestTopic(Net.roomCode, Net.myClientId);
+          Net.mqttClients.forEach(m => {
+            if (!m.client) return;
+            if (!m.client.connected) {
+              try { m.client.reconnect(); } catch {}
+            } else if (!m.subscribed) {
+              try {
+                m.client.subscribe(myTopic, { qos: 1 }, (err) => {
+                  if (!err && m.client.connected) {
+                    m.connected = true;
+                    m.subscribed = true;
+                    Net.signalingState = 'online';
+                    updateRoomSignalUI();
+                    safeSend(Net.hostConn, { type: 'SYNC_REQ' });
+                  }
+                });
+              } catch {}
+            }
+          });
+        }
+        if (Net.hostConn && Net.hostConn.open) {
+          safeSend(Net.hostConn, { type: 'SYNC_REQ' });
+          showToast('🔄 最新状態を再取得中…');
+        } else {
+          showToast('⚠️ 接続を確認しています…');
+        }
+      }
     }
 
     function showScreen(name) {
@@ -3000,7 +3055,8 @@
           }
           try {
             const payload = JSON.stringify({ ...msg, ...extraPayload });
-            conn.brokerEntry.client.publish(conn.sendTopic, payload, { qos: 0, retain: false });
+            const isLight = msg && (msg.type === 'PING' || msg.type === 'PONG' || msg.type === 'EMOTE');
+            conn.brokerEntry.client.publish(conn.sendTopic, payload, { qos: isLight ? 0 : 1, retain: false });
             return true;
           } catch {
             return false;
@@ -3047,7 +3103,40 @@
       } catch {}
     }
 
+    function clearPendingGuestAction() {
+      if (Net.pendingAction) {
+        clearInterval(Net.pendingAction.timer);
+        Net.pendingAction = null;
+      }
+    }
+
+    function sendGuestActionWithRetry(payload) {
+      if (!Net.hostConn) return;
+      clearPendingGuestAction();
+      const actId = `a_${Net.myClientId || 'g'}_${++Net.actSeq}`;
+      const fullPayload = { ...payload, actId };
+      safeSend(Net.hostConn, fullPayload);
+      let retries = 0;
+      const maxRetries = 6;
+      const timer = setInterval(() => {
+        if (!Net.active || Net.isHost || !Net.hostConn || !Net.hostConn.open) {
+          clearPendingGuestAction();
+          return;
+        }
+        retries++;
+        if (retries > maxRetries) {
+          clearPendingGuestAction();
+          safeSend(Net.hostConn, { type: 'SYNC_REQ' });
+          showToast('🔄 通信を再同期しました');
+          return;
+        }
+        safeSend(Net.hostConn, fullPayload);
+      }, 650);
+      Net.pendingAction = { actId, payload: fullPayload, timer };
+    }
+
     function clearNetTimers() {
+      clearPendingGuestAction();
       clearTimeout(Net.connectingTimer);
       clearTimeout(Net.rebindTimer);
       clearTimeout(Net.joinRetryTimer);
@@ -3068,11 +3157,18 @@
         if (!Net.active) return;
         const now = Date.now();
         if (Net.isHost) {
-          const payload = { type: 'PING', t: now };
+          const payload = {
+            type: 'PING',
+            t: now,
+            seq: State.syncSeq,
+            phase: State.phase,
+            turn: State.turnNumber,
+            matchId: State.matchId
+          };
           Net.conns.forEach(entry => {
             safeSend(entry.conn, payload);
-            // スマホの一時切替で即切断しないよう45秒無応答でクリーン切断（試合中はAI引き継ぎ）
-            if (entry.conn && entry.conn.transport === 'wss' && now - (entry.conn.lastSeen || now) > 45000) {
+            // スマホの一時切替で即切断しないよう24秒無応答でクリーン切断（試合中はAI引き継ぎで停止ゼロ）
+            if (entry.conn && entry.conn.transport === 'wss' && now - (entry.conn.lastSeen || now) > 24000) {
               try { entry.conn.close(); } catch {}
             }
           });
@@ -3096,12 +3192,13 @@
                 try { m.client.reconnect(); } catch {}
               } else if (!m.subscribed) {
                 try {
-                  m.client.subscribe(myTopic, { qos: 0 }, (err) => {
+                  m.client.subscribe(myTopic, { qos: 1 }, (err) => {
                     if (!err && m.client.connected) {
                       m.connected = true;
                       m.subscribed = true;
                       Net.signalingState = 'online';
                       updateRoomSignalUI();
+                      safeSend(Net.hostConn, { type: 'SYNC_REQ' });
                     }
                   });
                 } catch {}
@@ -3117,17 +3214,17 @@
               showToast('ホストとの接続が切れました');
               return;
             }
-            if (silentMs > 12000) {
+            if (silentMs > 8000) {
               safeSend(Net.hostConn, { type: 'SYNC_REQ' });
             }
-            if (silentMs > 28000 && !Net.hostWarnedStale) {
+            if (silentMs > 22000 && !Net.hostWarnedStale) {
               Net.hostWarnedStale = true;
               showToast('⚠️ ホストの応答待ち（再同期中…）');
               safeSend(Net.hostConn, { type: 'JOIN', clientId: Net.myClientId, name: getMyDisplayName(), avatar: Profile.avatar });
             }
           }
         }
-      }, 4000);
+      }, 2500);
     }
 
     function updateRoomSignalUI() {
@@ -3206,6 +3303,7 @@
       Net.relayReady = false;
       Net.lastHostSeen = 0;
       Net.hostWarnedStale = false;
+      Net.processedActIds.clear();
     }
 
     function leaveOnlineRoom() {
@@ -3567,7 +3665,13 @@
           if (State.phase === 'room') {
             safeSend(conn, { type: 'LOBBY', members: Net.members, settings: Net.settings });
           } else if (State.mode === 'online') {
-            broadcastSync(State.phase === 'gameover' ? State.lastResult : null);
+            const reqKey = conn._guestKey || conn.peer;
+            const reqEntry = Net.conns.get(reqKey);
+            if (reqEntry && reqEntry.playerId >= 0) {
+              sendSyncToEntry(reqEntry, State.phase === 'gameover' ? State.lastResult : null);
+            } else {
+              broadcastSync(State.phase === 'gameover' ? State.lastResult : null);
+            }
           }
           return;
         }
@@ -3660,6 +3764,24 @@
         }
 
         if (State.mode !== 'online') return;
+
+        // ゲストアクションの即時ACK返信＆重複再送ガード
+        const isActionMsg = (
+          msg.type === 'MAIN_ACTION' ||
+          msg.type === 'OVERRIDE_ACTION' ||
+          msg.type === 'OVERRIDE_PASS' ||
+          msg.type === 'CURSE_ACTION' ||
+          msg.type === 'DEFENSE_ACTION'
+        );
+        if (isActionMsg && msg.actId) {
+          safeSend(conn, { type: 'ACK', actId: msg.actId });
+          if (Net.processedActIds.has(msg.actId)) return;
+          Net.processedActIds.add(msg.actId);
+          if (Net.processedActIds.size > 120) {
+            const oldest = Net.processedActIds.values().next().value;
+            Net.processedActIds.delete(oldest);
+          }
+        }
 
         if (msg.type === 'MAIN_ACTION') {
           if (State.phase !== 'main' || State.activeTurnIdx !== player.id) return;
@@ -3830,12 +3952,13 @@
             client.on('connect', () => {
               if (!Net.mqttClients.includes(entry)) return;
               entry.connected = true;
-              client.subscribe(myTopic, { qos: 0 }, (err) => {
+              client.subscribe(myTopic, { qos: 1 }, (err) => {
                 if (!err) {
                   entry.subscribed = true;
                   if (settled && Net.transport === 'wss' && Net.active) {
                     Net.signalingState = 'online';
                     updateRoomSignalUI();
+                    safeSend(Net.hostConn, { type: 'SYNC_REQ' });
                     return;
                   }
                   // 購読完了直後に即座にJOINを一発送信
@@ -4069,8 +4192,25 @@
       Net.hostWarnedStale = false;
 
       if (msg.type === 'HELLO' || msg.type === 'PONG') return;
+      if (msg.type === 'ACK') {
+        if (msg.actId && Net.pendingAction && Net.pendingAction.actId === msg.actId) {
+          clearPendingGuestAction();
+        }
+        return;
+      }
       if (msg.type === 'PING') {
-        try { if (Net.hostConn && Net.hostConn.open) Net.hostConn.send({ type: 'PONG', t: msg.t || Date.now() }); } catch {}
+        try { if (Net.hostConn && Net.hostConn.open) safeSend(Net.hostConn, { type: 'PONG', t: msg.t || Date.now() }); } catch {}
+        // ホストの状態番号・フェーズとズレていたら即座に再同期を要求
+        if (State.mode === 'online' && Net.hostConn && Net.hostConn.open) {
+          const outOfSync = (
+            (msg.matchId && msg.matchId !== State.matchId) ||
+            (typeof msg.seq === 'number' && msg.seq > State.lastSyncSeq) ||
+            (msg.phase && msg.phase !== State.phase)
+          );
+          if (outOfSync) {
+            safeSend(Net.hostConn, { type: 'SYNC_REQ' });
+          }
+        }
         return;
       }
       if (msg.type === 'HOST_LEAVE') {
@@ -4103,6 +4243,19 @@
       }
 
       if (msg.type === 'SYNC') {
+        if (msg.matchId && msg.matchId !== State.matchId) {
+          State.matchId = msg.matchId;
+          State.lastSyncSeq = 0;
+          State.seenEvtIds.clear();
+          clearPendingGuestAction();
+        }
+        if (typeof msg.syncSeq === 'number' && msg.syncSeq < State.lastSyncSeq) {
+          return; // 古い遅延SYNCを破棄して画面巻き戻りを防止
+        }
+        const prevPhase = State.phase;
+        if (typeof msg.syncSeq === 'number') {
+          State.lastSyncSeq = msg.syncSeq;
+        }
         Net.clockOffset = (msg.serverNow || Date.now()) - Date.now();
         State.mode = 'online';
         State.isAuthoritative = false;
@@ -4124,6 +4277,9 @@
         State.overrideMaxMs = msg.overrideMaxMs || 5000;
         State.stats = msg.stats || State.stats;
         State.pendingActionLock = false;
+        if (State.phase !== prevPhase) {
+          clearPendingGuestAction();
+        }
 
         if (State.phase !== 'main' && State.phase !== 'override') {
           State.selectedCardUid = null;
@@ -4174,20 +4330,22 @@
     }
 
     function broadcastEvent(evt) {
-      playClientVisualEvent(evt);
+      const evtId = evt.evtId || `e_${State.matchId}_${++State.evtSeq}`;
+      const fullEvt = { ...evt, evtId };
+      playClientVisualEvent(fullEvt);
       if (State.mode === 'online' && Net.isHost) {
-        const payload = { type: 'EVT', ...evt };
+        const payload = { type: 'EVT', ...fullEvt };
         Net.conns.forEach(entry => {
           safeSend(entry.conn, payload);
         });
       }
     }
 
-    // ホストから全ゲストへ、手札秘匿済みのSYNCを送る（各ゲストの専用トピック宛て）
-    function broadcastSync(resultObj = null) {
-      if (State.mode !== 'online' || !Net.isHost) return;
-      const base = {
+    function buildSyncBase(resultObj = null) {
+      return {
         type: 'SYNC',
+        matchId: State.matchId,
+        syncSeq: State.syncSeq,
         serverNow: Date.now(),
         turnNumber: State.turnNumber,
         activeTurnIdx: State.activeTurnIdx,
@@ -4205,25 +4363,37 @@
         stats: State.stats,
         result: resultObj
       };
+    }
 
+    function sendSyncToEntry(entry, resultObj = null, baseOverride = null) {
+      if (!entry || !entry.conn || entry.playerId < 0) return;
+      const base = baseOverride || buildSyncBase(resultObj);
+      const viewer = State.players[entry.playerId];
+      const canSpectate = !!(viewer && !viewer.alive);
+      const sanitizedPlayers = State.players.map(p => ({
+        id: p.id,
+        name: p.name,
+        avatar: p.avatar,
+        isAI: p.isAI,
+        tag: p.tag,
+        hp: p.hp,
+        maxHp: p.maxHp,
+        alive: p.alive,
+        curseUsed: p.curseUsed,
+        elimOrder: p.elimOrder,
+        handCount: p.hand.length,
+        hand: (p.id === entry.playerId || canSpectate) ? p.hand : [] // 生存中は絶対秘匿。脱落後の観戦者のみ閲覧可
+      }));
+      safeSend(entry.conn, { ...base, yourPlayerId: entry.playerId, players: sanitizedPlayers });
+    }
+
+    // ホストから全ゲストへ、手札秘匿済みのSYNCを送る（各ゲストの専用トピック宛て）
+    function broadcastSync(resultObj = null) {
+      if (State.mode !== 'online' || !Net.isHost) return;
+      State.syncSeq++;
+      const base = buildSyncBase(resultObj);
       Net.conns.forEach(entry => {
-        const viewer = State.players[entry.playerId];
-        const canSpectate = !!(viewer && !viewer.alive);
-        const sanitizedPlayers = State.players.map(p => ({
-          id: p.id,
-          name: p.name,
-          avatar: p.avatar,
-          isAI: p.isAI,
-          tag: p.tag,
-          hp: p.hp,
-          maxHp: p.maxHp,
-          alive: p.alive,
-          curseUsed: p.curseUsed,
-          elimOrder: p.elimOrder,
-          handCount: p.hand.length,
-          hand: (p.id === entry.playerId || canSpectate) ? p.hand : [] // 生存中は絶対秘匿。脱落後の観戦者のみ閲覧可
-        }));
-        safeSend(entry.conn, { ...base, yourPlayerId: entry.playerId, players: sanitizedPlayers });
+        sendSyncToEntry(entry, resultObj, base);
       });
     }
 
@@ -4357,6 +4527,14 @@
 
     // ---------- 8. クライアント共通エフェクト＆スタンプ ----------
     function playClientVisualEvent(evt) {
+      if (evt && evt.evtId) {
+        if (State.seenEvtIds.has(evt.evtId)) return;
+        State.seenEvtIds.add(evt.evtId);
+        if (State.seenEvtIds.size > 100) {
+          const oldest = State.seenEvtIds.values().next().value;
+          State.seenEvtIds.delete(oldest);
+        }
+      }
       switch (evt.kind) {
         case 'SFX':
           if (evt.sound === 'attack') SoundFX.playAttackDeclare();
@@ -4372,7 +4550,7 @@
           else if (evt.sound === 'cardThrust') SoundFX.playCardThrust();
           break;
         case 'CUTIN':
-          triggerCutin(evt.sub, evt.main, evt.grad);
+          triggerCutin(evt.sub, evt.main, evt.grad, !!evt.fast);
           break;
         case 'FLASH':
           triggerFlash(evt.color);
@@ -4406,6 +4584,7 @@
           break;
         }
         case 'EMOTE':
+          if (!ReactionCfg.enabled) return;
           SoundFX.playEmote();
           showEmoteBubble(evt.playerId, evt.text);
           break;
@@ -4416,15 +4595,11 @@
           SoundFX.playDeath();
           FX.deathBurst();
           triggerShake('lg');
-          triggerFlash('rgba(190, 18, 60, 0.55)');
-          if (evt.victimId === State.viewingPlayerIdx) {
-            triggerYouDiedOverlay();
-          } else {
-            triggerCutin('💀 KNOCK OUT!!', `${evt.victimAvatar || '💀'} ${evt.victimName} 撃破！`, 'from-rose-900 via-red-700 to-black');
-          }
+          triggerFlash('rgba(190, 18, 60, 0.58)');
+          triggerDeathOverlay(evt);
           break;
         case 'ROULETTE':
-          animateRouletteUI(evt.label, evt.chance, evt.roll, evt.success, evt.spinMs, !!evt.isBig, !!evt.hype, !!evt.fakeout);
+          animateRouletteUI(evt.label, evt.chance, evt.roll, evt.success, evt.spinMs, !!evt.isBig, !!evt.hype, !!evt.fakeout, evt.timing || null);
           break;
       }
     }
@@ -4466,10 +4641,24 @@
       }, 820);
     }
 
-    function triggerYouDiedOverlay() {
+    function triggerDeathOverlay(evt) {
       const ov = document.getElementById('youDiedOverlay');
       const inner = document.getElementById('youDiedInner');
       if (!ov || !inner) return;
+      const badgeEl = document.getElementById('deathOverlayBadge');
+      const avatarEl = document.getElementById('deathOverlayAvatar');
+      const titleEl = document.getElementById('deathOverlayTitle');
+      const subEl = document.getElementById('deathOverlaySub');
+      const isMe = evt && evt.victimId === State.viewingPlayerIdx;
+      const dmgTxt = evt && evt.finalDmg ? `💥 ${evt.finalDmg} ダメージで脱落 — ` : '';
+      if (badgeEl) badgeEl.textContent = isMe ? 'YOU DIED' : 'KNOCK OUT // ELIMINATED';
+      if (avatarEl) avatarEl.textContent = isMe ? '💀' : ((evt && evt.victimAvatar) || '💀');
+      if (titleEl) titleEl.textContent = isMe ? '💀 YOU DIED' : `💀 ${(evt && evt.victimName) || 'プレイヤー'} 撃破！！`;
+      if (subEl) {
+        subEl.textContent = isMe
+          ? `${dmgTxt}観戦モードへ移行（呪い1回使用可）`
+          : `${dmgTxt}残り生存 ${evt && typeof evt.remainAlive === 'number' ? evt.remainAlive : '?'} 名`;
+      }
       clearTimeout(ov._t);
       ov.classList.remove('hidden');
       inner.classList.remove('death-banner-anim');
@@ -4477,7 +4666,11 @@
       inner.classList.add('death-banner-anim');
       ov._t = setTimeout(() => {
         ov.classList.add('hidden');
-      }, 1850);
+      }, 2120);
+    }
+
+    function triggerYouDiedOverlay() {
+      triggerDeathOverlay({ victimId: State.viewingPlayerIdx, victimName: '', victimAvatar: '💀', finalDmg: 0, remainAlive: getAlivePlayers().length });
     }
 
     function sendEmote(text) {
@@ -4601,6 +4794,12 @@
 
     async function beginAuthoritativeMatch(overrideSec) {
       State.sessionId++;
+      State.matchId = Date.now();
+      State.syncSeq = 0;
+      State.lastSyncSeq = 0;
+      State.evtSeq = 0;
+      State.seenEvtIds.clear();
+      Net.processedActIds.clear();
       const sid = State.sessionId;
       clearOverrideTimer();
 
@@ -4664,6 +4863,21 @@
       State.idleSub = sub;
     }
 
+    async function announcePhaseTransition(sub, main, grad, waitMs, sid) {
+      broadcastEvent({ kind: 'CUTIN', sub, main, grad, fast: true });
+      if (waitMs > 0) await sleep(waitMs, sid);
+    }
+
+    function isPlayerSeatConnected(player) {
+      if (!player || player.isAI) return false;
+      if (State.mode !== 'online') return true;
+      if (player.id === 0) return true; // ホスト自身
+      for (const entry of Net.conns.values()) {
+        if (entry.playerId === player.id && entry.conn && entry.conn.open) return true;
+      }
+      return false;
+    }
+
     // ---------- 10. ホスト権威ゲームループ ----------
     async function runTurnLoop(sid, overrideSec) {
       while (sid === State.sessionId) {
@@ -4679,6 +4893,14 @@
 
         const current = State.players[State.activeTurnIdx];
         refillHand(current);
+        // 手札に攻撃・補助が1枚もない詰みを100%防止
+        if (!current.hand.some(c => c.type === 'attack' || c.type === 'support')) {
+          if (current.hand.length >= 10) current.hand.pop();
+          const forcedAtk = weightedPickCard('attack');
+          current.hand.push(forcedAtk);
+          pushLog(`🃏 ${current.name} は【${forcedAtk.name}】を緊急ドロー！`);
+        }
+
         State.selectedCardUid = null;
         State.stack = null;
         State.passedOverrideIds = new Set();
@@ -4691,7 +4913,15 @@
           State.viewingPlayerIdx = 0;
         }
 
-        if (current.isAI) {
+        if (State.turnNumber > 1) {
+          updateBanner(`${current.name} のターン`, current.isAI ? 'text-slate-300' : 'text-cyan-300');
+          updateIdle(`${current.name} のターン`, '');
+          renderAll();
+          broadcastSync();
+          await announcePhaseTransition('PHASE 01 // MAIN', `⚔️ ${current.name} のターン`, 'from-cyan-600 via-sky-600 to-blue-700', 460, sid);
+        }
+
+        if (current.isAI || (State.mode === 'online' && !isPlayerSeatConnected(current))) {
           updateBanner(`${current.name} のターン`, 'text-slate-300');
           updateIdle(`${current.name} 思考中…`, '');
           renderAll();
@@ -4710,10 +4940,38 @@
           renderAll();
           broadcastSync();
           const act = await new Promise((resolve, reject) => {
-            State.humanMainResolve = (payload) => {
+            let settled = false;
+            let warnTimer = null;
+            let timeoutTimer = null;
+            const cleanup = () => {
+              clearTimeout(warnTimer);
+              clearTimeout(timeoutTimer);
+              if (State.humanMainResolve === finish) State.humanMainResolve = null;
+            };
+            const finish = (payload) => {
+              if (settled) return;
+              settled = true;
+              cleanup();
               if (sid !== State.sessionId) reject(new Error('SESSION_ABORTED'));
               else resolve(payload);
             };
+            State.humanMainResolve = finish;
+            if (State.mode === 'online') {
+              warnTimer = setTimeout(() => {
+                if (settled || sid !== State.sessionId) return;
+                updateBanner(`⏳ ${current.name} 残り10秒（自動行動）`, 'text-amber-300');
+                renderAll();
+                broadcastSync();
+              }, 20000);
+              timeoutTimer = setTimeout(() => {
+                if (settled || sid !== State.sessionId) return;
+                const fallback = chooseAIMainAction(current);
+                if (fallback && fallback.card) {
+                  pushLog(`⏱️ ${current.name} タイムアウト → 自動行動`);
+                  finish(fallback);
+                }
+              }, 30000);
+            }
           });
           await executeMainAction(current, act.card, act.targetId, overrideSec, sid);
         }
@@ -4892,6 +5150,13 @@
         return;
       }
 
+      // 割り込み切替の一間＋帯演出（タイマー開始前に挟むので受付時間は減らない）
+      updateBanner('⚡ 割り込みタイム！', 'text-amber-300');
+      State.overrideEndsAt = 0;
+      renderAll();
+      broadcastSync();
+      await announcePhaseTransition('PHASE 02 // OVERRIDE', '⚡ 割り込みタイム！', 'from-amber-500 via-orange-600 to-rose-600', 520, sid);
+
       const eligibles = getEligibleOverrideHumanIds();
       const durationMs = eligibles.length > 0 ? overrideSec * 1000 : 1500;
       State.overrideMaxMs = durationMs;
@@ -4904,7 +5169,10 @@
       scheduleAIOverrides(sid);
 
       await new Promise((resolve, reject) => {
+        let done = false;
         State.overrideResolveFn = () => {
+          if (done) return;
+          done = true;
           clearOverrideTimer();
           if (sid !== State.sessionId) reject(new Error('SESSION_ABORTED'));
           else resolve();
@@ -4914,7 +5182,10 @@
         State.overrideInterval = setInterval(() => {
           if (sid !== State.sessionId) {
             clearOverrideTimer();
-            reject(new Error('SESSION_ABORTED'));
+            if (!done) {
+              done = true;
+              reject(new Error('SESSION_ABORTED'));
+            }
             return;
           }
           const remain = State.overrideEndsAt - Date.now();
@@ -5195,16 +5466,37 @@
         ? (st.aoeTargetIds || []).filter(id => State.players[id]?.alive)
         : [st.targetId];
 
+      // 防御可能な対象がいる場合だけ防御切替帯を挟む
+      const hasAnyDef = targetIds.some(tid => {
+        const t = State.players[tid];
+        if (!t || !t.alive) return false;
+        const dc = t.hand.filter(c => c.type === 'defense');
+        const usable = st.pierce ? dc.filter(c => c.reflect || c.dodge) : dc;
+        return usable.length > 0;
+      });
+      if (hasAnyDef) {
+        const defTarget = State.players[targetIds[0]];
+        await announcePhaseTransition(
+          'PHASE 03 // DEFENSE',
+          st.aoe ? '🛡️ 防御フェーズ' : `🛡️ ${defTarget ? defTarget.name : ''} 防御フェーズ`,
+          'from-indigo-600 via-purple-600 to-cyan-600',
+          480,
+          sid
+        );
+      }
+
       for (const tid of targetIds) {
         const target = State.players[tid];
         if (!target || !target.alive) continue;
         st.targetId = tid;
         st.defenseCard = null;
         const defCards = target.hand.filter(c => c.type === 'defense');
+        const usableDefCards = st.pierce ? defCards.filter(c => c.reflect || c.dodge) : defCards;
 
-        if (defCards.length === 0) {
+        if (usableDefCards.length === 0) {
           if (!st.aoe) {
-            updateBanner(`${target.name} 防御札なし`, 'text-rose-400');
+            const msg = (st.pierce && defCards.length > 0) ? '💀 盾破壊で防御不可！' : `${target.name} 防御札なし`;
+            updateBanner(msg, 'text-rose-400');
             renderAll();
             broadcastSync();
             await sleep(480, sid);
@@ -5212,7 +5504,7 @@
           continue;
         }
 
-        if (target.isAI) {
+        if (target.isAI || (State.mode === 'online' && !isPlayerSeatConnected(target))) {
           updateBanner(`${target.name} 防御選択中…`, 'text-cyan-300');
           renderAll();
           broadcastSync();
@@ -5247,10 +5539,35 @@
           broadcastSync();
 
           const chosen = await new Promise((resolve, reject) => {
-            State.defenseResolveFn = (card) => {
+            let settled = false;
+            let warnTimer = null;
+            let timeoutTimer = null;
+            const cleanup = () => {
+              clearTimeout(warnTimer);
+              clearTimeout(timeoutTimer);
+              if (State.defenseResolveFn === finish) State.defenseResolveFn = null;
+            };
+            const finish = (card) => {
+              if (settled) return;
+              settled = true;
+              cleanup();
               if (sid !== State.sessionId) reject(new Error('SESSION_ABORTED'));
               else resolve(card);
             };
+            State.defenseResolveFn = finish;
+            if (State.mode === 'online') {
+              warnTimer = setTimeout(() => {
+                if (settled || sid !== State.sessionId) return;
+                updateBanner(`⏳ ${target.name} 防御残り8秒`, 'text-amber-300');
+                renderAll();
+                broadcastSync();
+              }, 12000);
+              timeoutTimer = setTimeout(() => {
+                if (settled || sid !== State.sessionId) return;
+                pushLog(`⏱️ ${target.name} 防御タイムアウト → 自動判定`);
+                finish(chooseAIDefense(target, st) || null);
+              }, 20000);
+            }
           });
 
           if (chosen) {
@@ -5286,7 +5603,8 @@
 
       // 1) 反射判定
       if (def && def.reflect) {
-        const refOk = def.reflect >= 100 ? true : await runAuthoritativeRoulette(`🪞 ${target.name} 反射判定 (${def.reflect}%)`, def.reflect, sid);
+        const refLethal = (attacker && attacker.hp <= st.dmg) || target.hp <= st.dmg;
+        const refOk = def.reflect >= 100 ? true : await runAuthoritativeRoulette(`🪞 ${target.name} 反射判定 (${def.reflect}%)`, def.reflect, sid, { isLethal: refLethal });
         if (refOk) {
           let victim = attacker.alive ? attacker : target;
           let cutinMsg = `🪞 ${st.dmg} ダメージを全反射！！`;
@@ -5317,7 +5635,7 @@
 
       // 2) 回避判定
       if (def && def.dodge) {
-        const dodgeOk = await runAuthoritativeRoulette(`💨 ${target.name} 回避判定 (${def.dodge}%)`, def.dodge, sid);
+        const dodgeOk = await runAuthoritativeRoulette(`💨 ${target.name} 回避判定 (${def.dodge}%)`, def.dodge, sid, { isLethal: target.hp <= st.dmg });
         if (dodgeOk) {
           pushLog(`💨 ${target.name} が【見切り】で完全回避！`);
           broadcastEvent({ kind: 'SFX', sound: 'reflect' });
@@ -5366,12 +5684,15 @@
       updateBanner('解決中…', 'text-white');
       renderAll();
       broadcastSync();
+      await announcePhaseTransition('PHASE 04 // RESOLVE', '💥 解決！！', 'from-rose-600 via-red-600 to-amber-600', 450, sid);
 
       const hasProb = (st.acc < 100) || (st.aoe
         ? Object.values(st.aoeDefenses || {}).some(d => d && ((d.reflect && d.reflect < 100) || d.dodge))
         : (st.defenseCard && ((st.defenseCard.reflect && st.defenseCard.reflect < 100) || st.defenseCard.dodge)));
       const targetCheck = State.players[st.targetId];
-      const isLethalTarget = !st.aoe && targetCheck && targetCheck.alive && st.dmg >= targetCheck.hp;
+      const isLethalTarget = st.aoe
+        ? (st.aoeTargetIds || []).some(id => State.players[id] && State.players[id].alive && st.dmg >= State.players[id].hp)
+        : !!(targetCheck && targetCheck.alive && st.dmg >= targetCheck.hp);
       const isBig = st.dmg >= 18 || st.chainCount >= 2 || isLethalTarget;
       if (isBig) {
         broadcastEvent({ kind: 'TENSION', ms: 460, dmg: st.dmg });
@@ -5382,7 +5703,7 @@
 
       // 1) 命中判定（全体攻撃も1回判定）
       if (st.acc < 100) {
-        const hitOk = await runAuthoritativeRoulette(`命中判定 (${st.acc}%)`, st.acc, sid);
+        const hitOk = await runAuthoritativeRoulette(`命中判定 (${st.acc}%)`, st.acc, sid, { isLethal: isLethalTarget });
         if (!hitOk) {
           pushLog(`💨 攻撃は外れた！（威力 ${st.dmg}）`);
           broadcastEvent({ kind: 'SFX', sound: 'miss' });
@@ -5408,27 +5729,39 @@
       await resolveSingleTarget(attacker, target, st.defenseCard, st, sid);
     }
 
-    async function runAuthoritativeRoulette(label, chance, sid) {
+    async function runAuthoritativeRoulette(label, chance, sid, opts = {}) {
       const roll = Math.random() * 100;
       const success = roll < chance;
       const dmg = State.stack ? State.stack.dmg : 0;
-      const isBig = dmg >= 20;
+      const isLethal = !!opts.isLethal;
+      const isBig = dmg >= 18 || isLethal;
       // 確率自体は変えず、たまに入るチャンス演出（当たり時は出やすく、ハズレ時は低確率）
-      const hypeChance = success ? (isBig ? 0.55 : 0.45) : 0.15;
+      const hypeChance = success ? (isBig ? 0.58 : 0.45) : 0.16;
       const hype = Math.random() < hypeChance;
       // 止まったと思ったら逆に動くフェイク停止演出（極端な確率では発生させない）
       const canFakeout = chance >= 10 && chance <= 90;
-      const fakeChance = success ? (isBig ? 0.38 : 0.25) : 0.08;
+      const fakeChance = success ? (isLethal ? 0.45 : isBig ? 0.38 : 0.25) : 0.09;
       const fakeout = canFakeout && Math.random() < fakeChance;
-      const spinMs = (isBig ? 1020 : 600) + (hype ? 120 : 0);
-      const extraWait = fakeout ? 760 : 0;
-      broadcastEvent({ kind: 'ROULETTE', label, chance, roll, success, spinMs, dmg, isBig, hype, fakeout });
-      // ゲスト側の受信・描画・結果余韻を保証する待機時間
-      await sleep(spinMs + extraWait + 480, sid);
+
+      // 大ダメージ・死亡瀬戸際・演出ありはグッとじっくり回す
+      const spinMs = isLethal
+        ? (2150 + (hype ? 250 : 0))
+        : (isBig || hype)
+          ? (1550 + (hype ? 220 : 0))
+          : 780;
+      const preRevealMs = isLethal ? 560 : (isBig || hype) ? 380 : 120;
+      const fakePauseMs = fakeout ? (isLethal ? 1050 : 880) : 0;
+      const fakeMoveMs = fakeout ? 520 : 0;
+      const lingerMs = (isLethal || isBig || fakeout) ? 900 : 560;
+      const timing = { isLethal, preRevealMs, fakePauseMs, fakeMoveMs, lingerMs };
+
+      broadcastEvent({ kind: 'ROULETTE', label, chance, roll, success, spinMs, dmg, isBig, hype, fakeout, timing });
+      // ゲスト側の受信・描画・結果余韻を保証する待機時間（アニメ時間と完全同期）
+      await sleep(spinMs + (fakeout ? (fakePauseMs + fakeMoveMs) : preRevealMs) + lingerMs + 180, sid);
       return success;
     }
 
-    async function animateRouletteUI(label, chance, roll, success, spinMs, isBig = false, hype = false, fakeout = false) {
+    async function animateRouletteUI(label, chance, roll, success, spinMs, isBig = false, hype = false, fakeout = false, timing = null) {
       const box = document.getElementById('rouletteBox');
       if (!box) return;
       const zone = document.getElementById('rouletteSuccessZone');
@@ -5439,36 +5772,45 @@
       const marker = document.getElementById('rouletteThresholdMarker');
       const pctLive = document.getElementById('roulettePctLive');
 
+      const tm = timing || { isLethal: false, preRevealMs: (isBig || hype) ? 340 : 120, fakePauseMs: 820, fakeMoveMs: 480, lingerMs: (isBig || fakeout) ? 860 : 540 };
+      const isLethal = !!tm.isLethal;
+      const isDramatic = isLethal || isBig || hype;
+
       // 前回の非表示タイマーと古いアニメーションを確実に破棄（連続ルーレットの非表示バグ防止）
       clearTimeout(box._t);
       const mySeq = (box._seq = (box._seq || 0) + 1);
 
-      lbl.textContent = isBig ? `🔥 ${label}` : label;
+      lbl.textContent = isLethal ? `💀 ${label}` : isBig ? `🔥 ${label}` : label;
       zone.style.width = `${chance}%`;
       if (marker) marker.style.left = `${chance}%`;
       if (pctLive) {
         pctLive.textContent = '--%';
         pctLive.className = 'font-num font-black text-xs px-1.5 py-0.5 rounded bg-black/60 border border-white/15 text-slate-200 shrink-0';
       }
-      resTxt.textContent = hype ? '！？' : '・・・';
-      resTxt.className = hype
-        ? 'font-num font-black text-xl text-amber-300 animate-pulse'
-        : 'font-num font-black text-xl text-slate-300';
+      resTxt.textContent = (hype || isLethal) ? '！？' : '・・・';
+      resTxt.className = isLethal
+        ? 'font-num font-black text-xl text-rose-300 animate-pulse'
+        : hype
+          ? 'font-num font-black text-xl text-amber-300 animate-pulse'
+          : 'font-num font-black text-xl text-slate-300';
 
       if (badge) {
-        badge.classList.toggle('hidden', !hype);
-        if (hype) badge.textContent = isBig ? '⚡ HYPER CHANCE' : '⚡ CHANCE UP';
+        badge.classList.toggle('hidden', !(hype || isLethal));
+        if (isLethal) badge.textContent = '💀 DEAD OR ALIVE!!';
+        else if (hype) badge.textContent = isBig ? '⚡ HYPER CHANCE' : '⚡ CHANCE UP';
       }
 
-      // 枠の見た目（通常 / 大ダメージ / チャンス演出）
-      box.className = hype
-        ? 'absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-1.5 z-40 border-2 border-amber-300 shadow-[0_0_32px_rgba(255,184,0,0.48)] px-3 transition-all duration-150'
-        : isBig
-          ? 'absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-1.5 z-40 border-2 border-rose-400 shadow-[0_0_24px_rgba(255,46,95,0.4)] px-3 transition-all duration-150'
-          : 'absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-1.5 z-40 border-2 border-amber-400/75 shadow-2xl px-3 transition-all duration-150';
+      // 枠の見た目（致死瀬戸際 / チャンス演出 / 大ダメージ / 通常）
+      box.className = isLethal
+        ? 'absolute inset-2 bg-rose-950/95 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-1.5 z-40 border-2 border-rose-400 shadow-[0_0_40px_rgba(255,46,95,0.72)] px-3 transition-all duration-150'
+        : hype
+          ? 'absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-1.5 z-40 border-2 border-amber-300 shadow-[0_0_32px_rgba(255,184,0,0.48)] px-3 transition-all duration-150'
+          : isBig
+            ? 'absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-1.5 z-40 border-2 border-rose-400 shadow-[0_0_24px_rgba(255,46,95,0.4)] px-3 transition-all duration-150'
+            : 'absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-1.5 z-40 border-2 border-amber-400/75 shadow-2xl px-3 transition-all duration-150';
 
-      if (hype) {
-        triggerFlash('rgba(255, 184, 0, 0.22)');
+      if (hype || isLethal) {
+        triggerFlash(isLethal ? 'rgba(255, 46, 95, 0.24)' : 'rgba(255, 184, 0, 0.22)');
         SoundFX.playTick(true);
       }
       if (isBig) triggerShake('sm');
@@ -5488,13 +5830,13 @@
           : 'font-num font-black text-xs px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-400/70 text-rose-300 shrink-0';
       };
 
-      // 前半はテンポ良く、後半はグッとスローダウンするステップ配列
-      const steps = isBig ? 18 : 13;
+      // 前半はテンポ良く、終盤はグッとスローモーション減速するステップ配列
+      const steps = isLethal ? 24 : isDramatic ? 20 : 13;
       const weights = [];
       let wSum = 0;
       for (let i = 0; i < steps; i++) {
         const t = i / Math.max(1, steps - 1);
-        const w = isBig ? (0.45 + Math.pow(t, 2.4) * 3.0) : (0.65 + Math.pow(t, 1.9) * 1.8);
+        const w = isDramatic ? (0.4 + Math.pow(t, 2.8) * 3.8) : (0.65 + Math.pow(t, 1.9) * 1.8);
         weights.push(w);
         wSum += w;
       }
@@ -5504,18 +5846,18 @@
         let pos;
         if (i === steps - 1) {
           pos = fakeout ? fakeStopPos : roll;
-        } else if (i >= steps - 4 && (isBig || hype || fakeout)) {
+        } else if (i >= steps - 5 && (isDramatic || fakeout)) {
           // 終盤は成功ゾーン境界付近をかすめてハラハラさせる
-          const jitter = ((i % 2 === 0 ? 1 : -1) * (4 + Math.random() * 10));
+          const jitter = ((i % 2 === 0 ? 1 : -1) * (3 + Math.random() * 9));
           pos = Math.max(2, Math.min(97, chance + jitter));
         } else {
           pos = Math.random() * 98;
         }
-        needle.style.transition = `left ${Math.max(40, Math.floor((weights[i] / wSum) * spinMs * 0.75))}ms ease-out`;
+        needle.style.transition = `left ${Math.max(40, Math.floor((weights[i] / wSum) * spinMs * 0.78))}ms ease-out`;
         needle.style.left = `calc(${pos}% - 4px)`;
         updateLivePct(pos);
-        if (i % (isBig ? 2 : 3) === 0 || i >= steps - 3) {
-          SoundFX.playTick(i >= steps - 3);
+        if (i % (isDramatic ? 2 : 3) === 0 || i >= steps - 4) {
+          SoundFX.playTick(i >= steps - 4);
         }
         const delay = Math.max(36, Math.floor((weights[i] / wSum) * spinMs));
         await new Promise(r => setTimeout(r, delay));
@@ -5523,28 +5865,27 @@
 
       if (box._seq !== mySeq) return;
 
-      // 確定遅延＆逆回転フェイク停止演出
+      // 確定遅延＆逆回転フェイク停止演出（じっくりタメ）
       if (fakeout) {
         resTxt.textContent = '……！？';
         resTxt.className = 'font-num font-black text-xl text-amber-200 animate-pulse';
-        await new Promise(r => setTimeout(r, 560));
+        await new Promise(r => setTimeout(r, tm.fakePauseMs));
         if (box._seq !== mySeq) return;
 
         SoundFX.playReversal();
-        triggerFlash('rgba(0, 229, 255, 0.35)');
+        triggerFlash('rgba(0, 229, 255, 0.38)');
         triggerShake('sm');
         if (badge) {
           badge.classList.remove('hidden');
           badge.textContent = '🔄 REVERSAL!!';
         }
-        needle.style.transition = 'left 360ms cubic-bezier(0.22, 1, 0.36, 1)';
+        needle.style.transition = `left ${tm.fakeMoveMs}ms cubic-bezier(0.22, 1, 0.36, 1)`;
         needle.style.left = `calc(${roll}% - 4px)`;
         updateLivePct(roll);
-        await new Promise(r => setTimeout(r, 420));
+        await new Promise(r => setTimeout(r, tm.fakeMoveMs));
         if (box._seq !== mySeq) return;
-      } else if (isBig || hype) {
-        // 決着直前のほんの一瞬のタメ
-        await new Promise(r => setTimeout(r, isBig ? 260 : 140));
+      } else if (tm.preRevealMs > 0) {
+        await new Promise(r => setTimeout(r, tm.preRevealMs));
         if (box._seq !== mySeq) return;
       }
 
@@ -5564,7 +5905,7 @@
 
       box._t = setTimeout(() => {
         if (box._seq === mySeq) box.classList.add('hidden');
-      }, isBig || fakeout ? 660 : 520);
+      }, tm.lingerMs);
     }
 
     async function applyDamageWithExplosion(victim, dealer, dmg, drain, sid) {
@@ -5601,15 +5942,20 @@
       if (victim.hp <= 0 && victim.alive) {
         victim.alive = false;
         victim.elimOrder = State.players.filter(p => !p.alive).length;
-        await sleep(320, sid);
+        const remainAlive = getAlivePlayers().length;
+        renderAll();
+        broadcastSync();
+        await sleep(340, sid);
         broadcastEvent({
           kind: 'PLAYER_DEATH',
           victimId: victim.id,
           victimName: victim.name,
-          victimAvatar: victim.avatar
+          victimAvatar: victim.avatar,
+          finalDmg: dmg,
+          remainAlive
         });
-        pushLog(`💀 ${victim.name} が脱落！（1回だけ「👻呪い介入」可能）`);
-        await sleep(360, sid);
+        pushLog(`💀 ${victim.name} が撃破・脱落！（残生存:${remainAlive}名）`);
+        await sleep(1650, sid);
       }
 
       renderAll();
@@ -5858,7 +6204,7 @@
         } catch (e) {
           console.warn('Optimistic main action skipped:', e);
         }
-        safeSend(Net.hostConn, { type: 'MAIN_ACTION', cardUid: card.uid, targetId });
+        sendGuestActionWithRetry({ type: 'MAIN_ACTION', cardUid: card.uid, targetId });
       } else if (State.humanMainResolve) {
         const fn = State.humanMainResolve;
         State.humanMainResolve = null;
@@ -5892,7 +6238,7 @@
         } catch (e) {
           console.warn('Optimistic override skipped:', e);
         }
-        Net.hostConn.send({ type: 'OVERRIDE_ACTION', cardUid: card.uid, newTargetId });
+        sendGuestActionWithRetry({ type: 'OVERRIDE_ACTION', cardUid: card.uid, newTargetId });
       } else {
         applyOverrideCard(State.players[State.viewingPlayerIdx], card, newTargetId);
       }
@@ -5907,7 +6253,7 @@
           me.curseUsed = true;
           renderAll();
         }
-        Net.hostConn.send({ type: 'CURSE_ACTION', curseType });
+        sendGuestActionWithRetry({ type: 'CURSE_ACTION', curseType });
       } else {
         applyCurseOverride(State.players[State.viewingPlayerIdx], curseType);
       }
@@ -5927,7 +6273,7 @@
       if (State.mode === 'online' && !Net.isHost && Net.hostConn) {
         State.passedOverrideIds.add(Net.myPlayerId);
         renderAll();
-        Net.hostConn.send({ type: 'OVERRIDE_PASS' });
+        sendGuestActionWithRetry({ type: 'OVERRIDE_PASS' });
         showToast('パスしました — 解決待ち');
         return;
       }
@@ -5938,7 +6284,7 @@
     function dispatchDefenseAction(card) {
       if (State.mode === 'online' && !Net.isHost && Net.hostConn) {
         State.pendingActionLock = true;
-        Net.hostConn.send({ type: 'DEFENSE_ACTION', cardUid: card ? card.uid : null });
+        sendGuestActionWithRetry({ type: 'DEFENSE_ACTION', cardUid: card ? card.uid : null });
         setTimeout(() => { State.pendingActionLock = false; }, 100);
       } else if (State.defenseResolveFn) {
         const fn = State.defenseResolveFn;
@@ -6022,18 +6368,18 @@
     }
 
     // ---------- 16. 演出ヘルパー ----------
-    function triggerCutin(sub, main, gradientCls) {
+    function triggerCutin(sub, main, gradientCls, fast = false) {
       const layer = document.getElementById('cutinLayer');
       const bar = document.getElementById('cutinBar');
       document.getElementById('cutinSub').textContent = sub;
       document.getElementById('cutinMain').textContent = main;
-      bar.className = `w-[125%] py-3.5 px-6 flex flex-col items-center justify-center border-y-4 border-white/90 shadow-2xl bg-gradient-to-r ${gradientCls}`;
+      bar.className = `w-[125%] ${fast ? 'py-2.5' : 'py-3.5'} px-6 flex flex-col items-center justify-center border-y-4 border-white/90 shadow-2xl bg-gradient-to-r ${gradientCls}`;
       layer.classList.remove('hidden');
-      bar.classList.remove('cutin-active');
+      bar.classList.remove('cutin-active', 'phase-cutin-active');
       void bar.offsetWidth;
-      bar.classList.add('cutin-active');
+      bar.classList.add(fast ? 'phase-cutin-active' : 'cutin-active');
       clearTimeout(layer._t);
-      layer._t = setTimeout(() => layer.classList.add('hidden'), 940);
+      layer._t = setTimeout(() => layer.classList.add('hidden'), fast ? 700 : 940);
     }
 
     function triggerFlash(color) {
@@ -6102,10 +6448,8 @@
 
       if (State.phase === 'defense' && isMeTarget) {
         vig.className = isLethalMe ? 'vig-danger' : 'vig-defense';
-      } else if (State.phase === 'override' && isLethalMe) {
-        vig.className = 'vig-danger';
-      } else if (State.phase === 'override') {
-        vig.className = 'vig-override';
+      } else if (State.phase === 'override' && isMeTarget) {
+        vig.className = isLethalMe ? 'vig-danger' : 'vig-override';
       } else {
         vig.className = '';
       }
@@ -6149,6 +6493,8 @@
       } else {
         roomPill.classList.add('hidden');
       }
+      const resyncBtn = document.getElementById('onlineResyncBtn');
+      if (resyncBtn) resyncBtn.classList.toggle('hidden', State.mode !== 'online');
       document.getElementById('battleLogTicker').textContent = State.latestLog;
       const pb = document.getElementById('phaseBanner');
       pb.textContent = State.phaseBannerText || '▶ 進行中';
@@ -6234,7 +6580,7 @@
 
         el.innerHTML = `
           <div id="emoteAnchor-${p.id}" class="pointer-events-none absolute -bottom-2 right-1 z-30"></div>
-          ${!p.alive ? '<div class="rival-tag left-1/2 -translate-x-1/2 bg-rose-900 border border-rose-500/80 text-rose-100">💀 DEAD</div>' : ''}
+          ${!p.alive ? '<div class="rival-tag left-1/2 -translate-x-1/2 bg-rose-700 border border-rose-300/90 text-white shadow-[0_0_12px_rgba(244,63,94,0.7)]">💀 K.O.</div>' : ''}
           ${isPickable ? `<div class="rival-tag left-1/2 -translate-x-1/2 ${isLethal ? 'bg-rose-600 text-white' : 'bg-amber-400 text-slate-950'}">${isLethal ? '💀 K.O.' : '👆 タップ'}</div>` : ''}
           ${isTarget && !isPickable && p.alive ? '<div class="rival-tag right-2 bg-rose-600 text-white">🎯 標的</div>' : ''}
           ${isLeader && !isPickable && p.alive ? '<div class="rival-tag left-2 bg-amber-400 text-slate-950">👑 1位</div>' : ''}
@@ -6242,18 +6588,18 @@
           ${isSpectated && !isTarget && !isTurn ? '<div class="rival-tag right-2 bg-cyan-400 text-slate-950">👁 観戦</div>' : ''}
           ${isPassed && p.alive && !isTarget && !isSpectated ? '<div class="absolute top-1 right-1.5 text-[8px] font-black text-slate-500">済</div>' : ''}
           <div class="flex items-center gap-2">
-            <div class="w-7 h-7 rounded-lg bg-white/[0.06] border border-white/10 flex items-center justify-center text-base leading-none shrink-0">${p.alive ? p.avatar : '💀'}</div>
+            <div class="rival-avatar-box w-7 h-7 rounded-lg bg-white/[0.06] border ${p.alive ? 'border-white/10' : 'border-rose-500/70'} flex items-center justify-center text-base leading-none shrink-0">${p.alive ? p.avatar : '💀'}</div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-[11px] font-black truncate ${p.alive ? 'text-white' : 'text-rose-200/70 line-through'}">${escapeHtml(p.name)}</span>
-                <span class="text-[9px] font-bold shrink-0 ${p.alive ? 'text-slate-400' : 'text-rose-400'}">${p.alive ? `🃏${cardCount}` : '死亡'}</span>
+                <span class="text-[11px] font-black truncate ${p.alive ? 'text-white' : 'text-rose-200/75 line-through'}">${escapeHtml(p.name)}</span>
+                <span class="text-[9px] font-bold shrink-0 ${p.alive ? 'text-slate-400' : 'text-rose-400 font-black'}">${p.alive ? `🃏${cardCount}` : '脱落'}</span>
               </div>
               <div class="flex items-center justify-between gap-1.5 mt-1">
                 <div class="hp-track flex-1 h-1.5">
                   <div class="hp-trail absolute inset-y-0 left-0 bg-amber-200/80" data-trail-id="${p.id}" style="width:${prevTrail}%"></div>
                   <div class="hp-main absolute inset-y-0 left-0 bg-gradient-to-r ${hpColor}" style="width:${hpPct}%"></div>
                 </div>
-                <span class="text-[10px] font-num font-black shrink-0 ${hpPct <= 25 ? 'text-rose-400' : 'text-emerald-300'}">${p.hp}</span>
+                <span class="text-[10px] font-num font-black shrink-0 ${!p.alive ? 'text-rose-500' : hpPct <= 25 ? 'text-rose-400' : 'text-emerald-300'}">${p.alive ? p.hp : 'DEAD'}</span>
               </div>
             </div>
           </div>
@@ -6883,6 +7229,7 @@
     window.onload = function () {
       FX.init();
       initProfileUI();
+      applyReactionUI();
       switchLobbyTab('online');
 
       // 最初のユーザー操作で音を自動解禁（ready になるまで維持）
