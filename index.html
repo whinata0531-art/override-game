@@ -320,10 +320,10 @@
 
         <!-- モード切替タブ（3択） -->
         <div class="grid grid-cols-3 gap-1.5 bg-slate-950/80 p-1 rounded-2xl border border-slate-800">
-          <button id="tabOnline" onclick="switchLobbyTab('online')" class="tab-btn py-2.5 rounded-xl text-xs font-black transition-all text-slate-400">
+          <button id="tabOnline" onclick="switchLobbyTab('online')" class="tab-btn py-2.5 rounded-xl text-xs font-black transition-all bg-violet-500/25 text-violet-200 border border-violet-400/60">
             🌐 友達と通信
           </button>
-          <button id="tabSolo" onclick="switchLobbyTab('solo')" class="tab-btn py-2.5 rounded-xl text-xs font-black transition-all bg-cyan-500/20 text-cyan-300 border border-cyan-400/50">
+          <button id="tabSolo" onclick="switchLobbyTab('solo')" class="tab-btn py-2.5 rounded-xl text-xs font-black transition-all text-slate-400">
             🤖 1人＋AI
           </button>
           <button id="tabLocal" onclick="switchLobbyTab('local')" class="tab-btn py-2.5 rounded-xl text-xs font-black transition-all text-slate-400">
@@ -332,7 +332,7 @@
         </div>
 
         <!-- タブA：1人＋AI戦 -->
-        <div id="panelSolo" class="space-y-3">
+        <div id="panelSolo" class="hidden space-y-3">
           <div>
             <div class="flex items-center justify-between mb-1.5">
               <span class="text-[11px] font-bold text-slate-400">参加人数（自分＋AI）</span>
@@ -352,8 +352,16 @@
         </div>
 
         <!-- タブB：オンライン部屋対戦（PeerJS WebRTC） -->
-        <div id="panelOnline" class="hidden space-y-3">
-          <div id="onlineStatusNotice" class="hidden p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/50 text-[11px] text-amber-200 leading-snug">
+        <div id="panelOnline" class="space-y-3">
+          <div id="inAppBrowserTip" class="hidden p-2 rounded-xl bg-cyan-500/10 border border-cyan-400/40 text-[10px] text-cyan-200 leading-snug">
+            💡 LINE/Instagram内ブラウザでは通信が不安定になることがあります。うまく繋がらない場合はSafari/Chrome等の標準ブラウザで開いてみてください。
+          </div>
+
+          <div id="onlineStatusNotice" class="hidden p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/50 text-[11px] text-amber-200 leading-snug flex items-center justify-between gap-2">
+            <span id="onlineStatusText" class="flex-1 min-w-0"></span>
+            <button id="cancelJoinBtn" onclick="cancelJoinRoom()" class="hidden px-2.5 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white text-[10px] font-black shrink-0">
+              ✕ 中止
+            </button>
           </div>
 
           <div class="space-y-2.5">
@@ -369,18 +377,24 @@
             </div>
 
             <!-- 部屋に入る -->
-            <div class="flex gap-2">
-              <input id="joinCodeInput" type="tel" maxlength="4" inputmode="numeric" placeholder="4桁コード"
-                class="flex-1 min-w-0 bg-slate-950/90 border-2 border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2.5 text-center font-num font-black text-lg tracking-[0.25em] text-cyan-300 focus:outline-none">
-              <button id="joinRoomBtn" onclick="joinOnlineRoom()" class="btn-3d px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shrink-0 shadow-[0_4px_0_#065f46]">
+            <div class="flex gap-1.5">
+              <input id="joinCodeInput" type="text" maxlength="12" inputmode="numeric" placeholder="4桁コード"
+                oninput="onJoinCodeInput(this)"
+                onpaste="onJoinCodePaste(event)"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();joinOnlineRoom();}"
+                class="flex-1 min-w-0 bg-slate-950/90 border-2 border-slate-700 focus:border-cyan-400 rounded-xl px-2.5 py-2.5 text-center font-num font-black text-lg tracking-[0.22em] text-cyan-300 focus:outline-none">
+              <button id="pasteCodeBtn" onclick="pasteRoomCode()" class="btn-3d px-2.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-black text-xs shrink-0 border border-slate-600" title="クリップボードから貼り付け">
+                📋 貼付
+              </button>
+              <button id="joinRoomBtn" onclick="joinOnlineRoom()" class="btn-3d px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shrink-0 shadow-[0_4px_0_#065f46]">
                 参加
               </button>
             </div>
           </div>
 
           <p class="text-[10px] text-slate-400 text-center leading-relaxed">
-            ※ 同じHTMLファイル／URLを開いた友達と2〜5人でP2P直接対戦できます。<br>
-            ホストが接続できない環境では「端末回し」をお使いください。
+            ※ 同じURLを開いた友達と2〜5人でP2P直接対戦できます。<br>
+            ホストが待合室に戻ると自動で繋がります。
           </p>
         </div>
 
@@ -424,14 +438,22 @@
     <section id="roomLobbyScreen" class="hidden flex-1 flex flex-col items-center justify-center py-4 gap-4">
       <div class="w-full max-w-md glass-panel rounded-3xl p-4 sm:p-5 space-y-4">
         <!-- ヘッダー -->
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-[10px] font-black tracking-widest text-cyan-400 uppercase" id="roomRoleLabel">HOST LOBBY</div>
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] font-black tracking-widest text-cyan-400 uppercase" id="roomRoleLabel">HOST LOBBY</span>
+              <span id="roomSignalBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 whitespace-nowrap">🟢 接続OK</span>
+            </div>
             <h2 class="text-lg font-black text-white">オンライン待合室</h2>
           </div>
-          <button onclick="leaveOnlineRoom()" class="px-3 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-700/60 text-rose-200 text-xs font-bold">
-            退室
-          </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="hostReconnectBtn" onclick="manualHostReconnect()" class="hidden px-2.5 py-1.5 rounded-xl bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/50 text-cyan-200 text-xs font-bold" title="電波・公開状態を更新">
+              🔄
+            </button>
+            <button onclick="leaveOnlineRoom()" class="px-3 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-700/60 text-rose-200 text-xs font-bold">
+              退室
+            </button>
+          </div>
         </div>
 
         <!-- 部屋コード＋コピーボタン -->
@@ -440,13 +462,19 @@
           <div id="displayRoomCode" class="font-num font-black text-4xl tracking-[0.28em] text-amber-300 drop-shadow-[0_0_12px_rgba(255,184,0,0.4)]">
             ----
           </div>
-          <div class="grid grid-cols-2 gap-2 pt-1">
-            <button onclick="copyRoomCode()" class="btn-3d py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-600">
-              🔑 コードをコピー
+          <div class="grid grid-cols-3 gap-1.5 pt-1">
+            <button onclick="copyInviteLink()" class="btn-3d py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 text-[11px] font-bold border border-cyan-400/50">
+              🔗 URLコピー
             </button>
-            <button onclick="copyInviteLink()" class="btn-3d py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 text-xs font-bold border border-cyan-400/50">
-              🔗 招待URLをコピー
+            <button onclick="copyRoomCode()" class="btn-3d py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold border border-slate-600">
+              🔑 コード
             </button>
+            <button onclick="shareInviteNative()" class="btn-3d py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-[11px] font-bold border border-emerald-400/50">
+              📤 送る
+            </button>
+          </div>
+          <div id="hostSwitchReminder" class="hidden text-[10px] text-amber-200/90 font-bold pt-0.5">
+            💡 LINE等で送った後は、この画面に戻ってお待ちください
           </div>
         </div>
 
@@ -683,6 +711,9 @@
         <div class="flex flex-col gap-2 pt-1">
           <button id="rematchBtn" onclick="handleRematchClick()" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 via-amber-500 to-purple-600 text-white font-black text-sm sm:text-base tracking-wider shadow-[0_5px_0_#7f1d1d]">
             🔥 もう1戦すぐやる！
+          </button>
+          <button id="returnToRoomBtn" onclick="hostReturnToRoomLobby()" class="hidden btn-3d w-full py-2.5 rounded-xl bg-cyan-600/30 hover:bg-cyan-600/45 text-cyan-200 font-black text-xs border border-cyan-400/60">
+            🏠 同じ部屋コードのまま待合室へ戻る
           </button>
           <button onclick="exitFromResult()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs border border-slate-700">
             ロビーへ戻る
@@ -1017,7 +1048,7 @@
     };
 
     const LobbyCfg = {
-      tab: 'solo',         // 'solo' | 'online' | 'local'
+      tab: 'online',       // 'online' | 'solo' | 'local'
       soloCount: 5,
       localCount: 3,
       localNames: ['プレイヤー1', 'プレイヤー2', 'プレイヤー3', 'プレイヤー4', 'プレイヤー5']
@@ -1036,7 +1067,15 @@
       settings: { startHp: 50, overrideSec: 7, fillAi: true },
       clockOffset: 0,      // guest用: serverNow - Date.now()
       lastEmoteAt: 0,
-      connectingTimer: null
+      connectingTimer: null,
+      signalingState: 'idle', // 'idle' | 'connecting' | 'online' | 'reconnecting' | 'error'
+      rebindTimer: null,
+      rebindAttempts: 0,
+      heartbeatTimer: null,
+      joinRetryTimer: null,
+      joinHandshakeTimer: null,
+      joinCancelled: false,
+      wakeLock: null
     };
 
     const State = {
@@ -1301,14 +1340,78 @@
       showScreen('title');
     }
 
-    // ---------- 7. オンライン部屋機能（PeerJS WebRTC P2P） ----------
-    function showOnlineNotice(msg) {
+    // ---------- 7. オンライン部屋機能（PeerJS WebRTC P2P / 切断・バックグラウンド耐性強化） ----------
+    function showOnlineNotice(msg, opts = {}) {
       const el = document.getElementById('onlineStatusNotice');
+      const textEl = document.getElementById('onlineStatusText');
+      const cancelBtn = document.getElementById('cancelJoinBtn');
+      if (!el) return;
       if (!msg) {
         el.classList.add('hidden');
+        if (cancelBtn) cancelBtn.classList.add('hidden');
       } else {
-        el.textContent = msg;
+        if (textEl) textEl.textContent = msg;
+        else el.textContent = msg;
+        if (cancelBtn) cancelBtn.classList.toggle('hidden', !opts.showCancel);
         el.classList.remove('hidden');
+      }
+    }
+
+    function toAsciiDigits(str) {
+      return String(str || '').replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+    }
+
+    function normalizeRoomCode(raw) {
+      return toAsciiDigits(raw).replace(/\D/g, '').slice(0, 4);
+    }
+
+    function extractRoomCodeFromText(raw) {
+      const ascii = toAsciiDigits(raw);
+      const urlMatch = ascii.match(/[?&]room=(\d{4})/);
+      if (urlMatch) return urlMatch[1];
+      const wordMatch = ascii.match(/\b(\d{4})\b/);
+      if (wordMatch) return wordMatch[1];
+      return normalizeRoomCode(ascii);
+    }
+
+    function onJoinCodeInput(inputEl) {
+      const raw = inputEl.value;
+      const code = raw.length > 4 ? extractRoomCodeFromText(raw) : normalizeRoomCode(raw);
+      if (inputEl.value !== code) inputEl.value = code;
+    }
+
+    function onJoinCodePaste(event) {
+      try {
+        const text = (event.clipboardData || window.clipboardData).getData('text');
+        if (!text) return;
+        const code = extractRoomCodeFromText(text);
+        if (code) {
+          event.preventDefault();
+          const input = document.getElementById('joinCodeInput');
+          input.value = code;
+          if (code.length === 4) showToast(`部屋コード「${code}」を読み込みました`);
+        }
+      } catch {}
+    }
+
+    async function pasteRoomCode() {
+      SoundFX.init();
+      SoundFX.playClick();
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const text = await navigator.clipboard.readText();
+          const code = extractRoomCodeFromText(text);
+          if (code.length === 4) {
+            document.getElementById('joinCodeInput').value = code;
+            showToast(`コード「${code}」を貼り付けました！`);
+            return;
+          }
+        }
+        showToast('入力欄を長押しして貼り付けてください');
+        document.getElementById('joinCodeInput').focus();
+      } catch {
+        showToast('入力欄を長押しして貼り付けてください');
+        document.getElementById('joinCodeInput').focus();
       }
     }
 
@@ -1316,19 +1419,104 @@
       return String(Math.floor(1000 + Math.random() * 9000));
     }
 
-    const PEER_CONFIG = { debug: 0, config: { iceServers: [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' },
-      { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
-      { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
-      { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
-    ] } };
+    const PEER_CONFIG = {
+      debug: 0,
+      pingInterval: 5000,
+      config: {
+        iceCandidatePoolSize: 4,
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun.cloudflare.com:3478' },
+          { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+          { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+          { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' },
+          { urls: 'turns:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+        ]
+      }
+    };
     function peerIdFromCode(code) {
       return `override-card-game-2026-room-${code}`;
     }
 
-    function cleanupPeer() {
+    async function requestScreenWakeLock() {
+      try {
+        if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+          if (Net.wakeLock) return;
+          const lock = await navigator.wakeLock.request('screen');
+          Net.wakeLock = lock;
+          lock.addEventListener('release', () => {
+            if (Net.wakeLock === lock) Net.wakeLock = null;
+          });
+        }
+      } catch {}
+    }
+
+    function releaseScreenWakeLock() {
+      try {
+        if (Net.wakeLock) {
+          Net.wakeLock.release().catch(() => {});
+          Net.wakeLock = null;
+        }
+      } catch {}
+    }
+
+    function clearNetTimers() {
       clearTimeout(Net.connectingTimer);
+      clearTimeout(Net.rebindTimer);
+      clearTimeout(Net.joinRetryTimer);
+      clearInterval(Net.joinHandshakeTimer);
+      clearInterval(Net.heartbeatTimer);
+      Net.connectingTimer = null;
+      Net.rebindTimer = null;
+      Net.joinRetryTimer = null;
+      Net.joinHandshakeTimer = null;
+      Net.heartbeatTimer = null;
+    }
+
+    function startNetHeartbeat() {
+      clearInterval(Net.heartbeatTimer);
+      Net.heartbeatTimer = setInterval(() => {
+        if (!Net.active) return;
+        if (Net.isHost) {
+          const payload = { type: 'PING', t: Date.now() };
+          Net.conns.forEach(entry => {
+            try { if (entry.conn && entry.conn.open) entry.conn.send(payload); } catch {}
+          });
+          // シグナリングが切れていたら静かに復旧を試みる
+          if (Net.peer && !Net.peer.destroyed && Net.peer.disconnected && Net.signalingState !== 'reconnecting') {
+            ensureHostSignalingAlive();
+          }
+        } else if (Net.hostConn && Net.hostConn.open) {
+          try { Net.hostConn.send({ type: 'PING', t: Date.now() }); } catch {}
+        }
+      }, 4000);
+    }
+
+    function updateRoomSignalUI() {
+      const badge = document.getElementById('roomSignalBadge');
+      if (!badge) return;
+      if (Net.signalingState === 'online') {
+        badge.textContent = Net.isHost ? '🟢 公開中・接続OK' : '🟢 接続OK';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 whitespace-nowrap';
+      } else if (Net.signalingState === 'reconnecting' || Net.signalingState === 'connecting') {
+        badge.textContent = '🟡 電波復帰中…';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 whitespace-nowrap animate-pulse';
+      } else if (Net.signalingState === 'error') {
+        badge.textContent = '🔴 要再接続（🔄を押す）';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40 whitespace-nowrap';
+      } else {
+        badge.textContent = '⚪ 待機中';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700/60 text-slate-300 border border-slate-600 whitespace-nowrap';
+      }
+    }
+
+    function cleanupPeer() {
+      clearNetTimers();
+      releaseScreenWakeLock();
+      Net.joinCancelled = false;
+      Net.rebindAttempts = 0;
+      Net.signalingState = 'idle';
       try {
         if (Net.hostConn) Net.hostConn.close();
       } catch {}
@@ -1354,6 +1542,202 @@
       showToast('部屋から退室しました');
     }
 
+    function cancelJoinRoom() {
+      SoundFX.playClick();
+      Net.joinCancelled = true;
+      document.getElementById('joinRoomBtn').disabled = false;
+      cleanupPeer();
+      showOnlineNotice('参加検索を中止しました。');
+    }
+
+    function scheduleHostRebindIfNeeded(reason = '') {
+      if (!Net.active || !Net.isHost || !Net.roomCode) return;
+      clearTimeout(Net.rebindTimer);
+
+      // まず既存Peerが生きていれば reconnect() を優先（既存ゲスト接続を切らないため）
+      if (Net.peer && !Net.peer.destroyed && Net.peer.disconnected && reason !== 'unavailable-id') {
+        try { Net.peer.reconnect(); } catch {}
+      }
+
+      Net.rebindTimer = setTimeout(() => {
+        if (!Net.active || !Net.isHost) return;
+        const p = Net.peer;
+        if (p && !p.destroyed && !p.disconnected && p.open) {
+          Net.signalingState = 'online';
+          Net.rebindAttempts = 0;
+          updateRoomSignalUI();
+          return;
+        }
+
+        // アクティブなゲスト接続がある間は Peer を destroy せず reconnect() のみ試みる
+        if (Net.conns.size > 0 && p && !p.destroyed) {
+          try { p.reconnect(); } catch {}
+          if (Net.rebindAttempts < 10) {
+            Net.rebindAttempts++;
+            scheduleHostRebindIfNeeded('retry');
+          } else {
+            Net.signalingState = 'error';
+            updateRoomSignalUI();
+          }
+          return;
+        }
+
+        // ゲスト接続ゼロなら同じ部屋コードで安全に Peer を張り直す
+        if (Net.rebindAttempts >= 10) {
+          Net.signalingState = 'error';
+          updateRoomSignalUI();
+          return;
+        }
+        Net.rebindAttempts++;
+        try { if (p) p.destroy(); } catch {}
+        Net.peer = null;
+        bindHostPeer(Net.roomCode, { isInitial: false, retryCount: 0 });
+      }, 2400);
+    }
+
+    function ensureHostSignalingAlive() {
+      if (!Net.active || !Net.isHost || !Net.roomCode) return;
+      const p = Net.peer;
+      if (!p || p.destroyed) {
+        if (Net.conns.size === 0) {
+          Net.signalingState = 'reconnecting';
+          updateRoomSignalUI();
+          bindHostPeer(Net.roomCode, { isInitial: false, retryCount: 0 });
+        }
+        return;
+      }
+      if (p.disconnected) {
+        Net.signalingState = 'reconnecting';
+        updateRoomSignalUI();
+        try { p.reconnect(); } catch {}
+        scheduleHostRebindIfNeeded('disconnected');
+      } else if (p.open) {
+        Net.signalingState = 'online';
+        updateRoomSignalUI();
+      }
+    }
+
+    function manualHostReconnect() {
+      SoundFX.init();
+      SoundFX.playClick();
+      if (!Net.active || !Net.isHost) return;
+      Net.rebindAttempts = 0;
+      Net.signalingState = 'reconnecting';
+      updateRoomSignalUI();
+      showToast('部屋の公開状態を更新しています…');
+      if (State.phase === 'room') broadcastLobby();
+      if (Net.peer && !Net.peer.destroyed && !Net.peer.disconnected && Net.peer.open) {
+        Net.signalingState = 'online';
+        updateRoomSignalUI();
+        showToast(`🟢 部屋コード ${Net.roomCode} は正常に公開中です！`);
+        return;
+      }
+      ensureHostSignalingAlive();
+    }
+
+    function bindHostPeer(code, { isInitial = true, retryCount = 0 } = {}) {
+      const pid = peerIdFromCode(code);
+      Net.signalingState = isInitial ? 'connecting' : 'reconnecting';
+      if (!isInitial) updateRoomSignalUI();
+
+      try {
+        const peer = new Peer(pid, PEER_CONFIG);
+        Net.peer = peer;
+
+        if (isInitial) {
+          clearTimeout(Net.connectingTimer);
+          Net.connectingTimer = setTimeout(() => {
+            if (!Net.active && Net.peer === peer) {
+              document.getElementById('createRoomBtn').disabled = false;
+              cleanupPeer();
+              showOnlineNotice('P2Pサーバーへの接続がタイムアウトしました。電波を確認してもう一度押すか、「端末回し」をお試しください。');
+            }
+          }, 12000);
+        }
+
+        peer.on('open', (id) => {
+          if (Net.peer !== peer) return;
+          clearTimeout(Net.connectingTimer);
+          clearTimeout(Net.rebindTimer);
+          document.getElementById('createRoomBtn').disabled = false;
+          showOnlineNotice('');
+
+          Net.myPeerId = id;
+          Net.signalingState = 'online';
+          Net.rebindAttempts = 0;
+
+          if (isInitial) {
+            Net.active = true;
+            Net.isHost = true;
+            Net.roomCode = code;
+            Net.members = [{
+              peerId: id,
+              name: getMyDisplayName(),
+              avatar: Profile.avatar,
+              isHost: true
+            }];
+            Net.settings = { startHp: 50, overrideSec: 7, fillAi: true };
+            State.phase = 'room';
+            startNetHeartbeat();
+            requestScreenWakeLock();
+            showScreen('room');
+            renderRoomLobby();
+            showToast(`部屋コード ${code} を作成しました！`);
+          } else {
+            updateRoomSignalUI();
+            showToast(`🟢 電波復帰！部屋コード ${code} で待機中`);
+          }
+        });
+
+        peer.on('disconnected', () => {
+          if (Net.peer !== peer || !Net.active || !Net.isHost) return;
+          Net.signalingState = 'reconnecting';
+          updateRoomSignalUI();
+          try { peer.reconnect(); } catch {}
+          scheduleHostRebindIfNeeded('disconnected');
+        });
+
+        peer.on('connection', (conn) => {
+          if (Net.peer !== peer) return;
+          handleHostIncomingConnection(conn);
+        });
+
+        peer.on('error', (err) => {
+          if (Net.peer !== peer) return;
+          const etype = (err && err.type) || 'unknown';
+
+          if (!Net.active) {
+            // 初回部屋作成中のエラー
+            clearTimeout(Net.connectingTimer);
+            document.getElementById('createRoomBtn').disabled = false;
+            if (etype === 'unavailable-id' && retryCount < 6) {
+              cleanupPeer();
+              createOnlineRoom(retryCount + 1);
+              return;
+            }
+            cleanupPeer();
+            showOnlineNotice(`部屋の作成に失敗しました (${etype})。もう一度お試しください。`);
+            return;
+          }
+
+          // ★ 既に部屋が立っている／試合中のエラーでは絶対に部屋を破棄しない！
+          if (etype === 'peer-unavailable') return;
+          Net.signalingState = 'reconnecting';
+          updateRoomSignalUI();
+          scheduleHostRebindIfNeeded(etype);
+        });
+      } catch (e) {
+        clearTimeout(Net.connectingTimer);
+        document.getElementById('createRoomBtn').disabled = false;
+        if (isInitial) {
+          showOnlineNotice('WebRTC通信がこの環境ではブロックされている可能性があります。「端末回し」モードでお楽しみください。');
+        } else {
+          Net.signalingState = 'error';
+          updateRoomSignalUI();
+        }
+      }
+    }
+
     async function createOnlineRoom(retryCount = 0) {
       await SoundFX.init();
       SoundFX.playClick();
@@ -1367,94 +1751,75 @@
       document.getElementById('createRoomBtn').disabled = true;
 
       const code = genRoomCode();
-      const pid = peerIdFromCode(code);
-
-      try {
-        const peer = new Peer(pid, PEER_CONFIG);
-        Net.peer = peer;
-
-        Net.connectingTimer = setTimeout(() => {
-          if (!Net.active) {
-            document.getElementById('createRoomBtn').disabled = false;
-            cleanupPeer();
-            showOnlineNotice('P2Pサーバーへの接続がタイムアウトしました。別タブで開くか、「端末回し」モードをご利用ください。');
-          }
-        }, 10000);
-
-        peer.on('open', (id) => {
-          clearTimeout(Net.connectingTimer);
-          document.getElementById('createRoomBtn').disabled = false;
-          showOnlineNotice('');
-
-          Net.active = true;
-          Net.isHost = true;
-          Net.roomCode = code;
-          Net.myPeerId = id;
-          Net.members = [{
-            peerId: id,
-            name: getMyDisplayName(),
-            avatar: Profile.avatar,
-            isHost: true
-          }];
-          Net.settings = { startHp: 50, overrideSec: 7, fillAi: true };
-          State.phase = 'room';
-          showScreen('room');
-          renderRoomLobby();
-          showToast(`部屋コード ${code} を作成しました！`);
-        });
-
-        peer.on('disconnected', () => { try { peer.reconnect(); } catch {} });
-        peer.on('connection', (conn) => {
-          handleHostIncomingConnection(conn);
-        });
-
-        peer.on('error', (err) => {
-          clearTimeout(Net.connectingTimer);
-          document.getElementById('createRoomBtn').disabled = false;
-          if (err && err.type === 'unavailable-id' && retryCount < 4) {
-            cleanupPeer();
-            createOnlineRoom(retryCount + 1);
-            return;
-          }
-          cleanupPeer();
-          showOnlineNotice(`接続エラーが発生しました (${err.type || 'unknown'})。別ブラウザで開くか「端末回し」をお試しください。`);
-        });
-      } catch (e) {
-        clearTimeout(Net.connectingTimer);
-        document.getElementById('createRoomBtn').disabled = false;
-        showOnlineNotice('WebRTC通信がこの環境ではブロックされている可能性があります。「端末回し」モードでお楽しみください。');
-      }
+      bindHostPeer(code, { isInitial: true, retryCount });
     }
 
     function handleHostIncomingConnection(conn) {
       conn.on('open', () => {
-        // 満員または試合中チェック
-        if (State.phase !== 'room') {
-          conn.send({ type: 'ERR', msg: 'すでにバトルが始まっています。終了後に参加してください。' });
-          setTimeout(() => conn.close(), 300);
-          return;
-        }
-        if (Net.members.length >= 5) {
-          conn.send({ type: 'ERR', msg: '部屋が満員です（最大5人）' });
-          setTimeout(() => conn.close(), 300);
-          return;
-        }
+        try { conn.send({ type: 'HELLO' }); } catch {}
       });
 
       conn.on('data', (msg) => {
         if (!msg || typeof msg !== 'object') return;
 
+        if (msg.type === 'PING') {
+          try { conn.send({ type: 'PONG', t: msg.t || Date.now() }); } catch {}
+          return;
+        }
+        if (msg.type === 'PONG') return;
+
         if (msg.type === 'JOIN') {
-          if (Net.members.some(m => m.peerId === conn.peer)) return;
           const cleanName = String(msg.name || 'ゲスト').trim().slice(0, 10) || 'ゲスト';
           const cleanAvatar = AVATAR_POOL.includes(msg.avatar) ? msg.avatar : '👾';
-          const member = { peerId: conn.peer, name: cleanName, avatar: cleanAvatar, isHost: false };
-          Net.members.push(member);
-          Net.conns.set(conn.peer, { conn, playerId: -1, name: cleanName, avatar: cleanAvatar });
-          SoundFX.playClick();
-          showToast(`${cleanAvatar} ${cleanName} が参加しました！`);
-          broadcastLobby();
-          renderRoomLobby();
+
+          if (State.phase === 'room') {
+            // ゲストからのJOIN再送に対する冪等応答
+            if (Net.members.some(m => m.peerId === conn.peer)) {
+              try {
+                conn.send({ type: 'LOBBY', members: Net.members, settings: Net.settings });
+              } catch {}
+              return;
+            }
+            if (Net.members.length >= 5) {
+              try { conn.send({ type: 'ERR', msg: '部屋が満員です（最大5人）' }); } catch {}
+              setTimeout(() => { try { conn.close(); } catch {} }, 350);
+              return;
+            }
+            const member = { peerId: conn.peer, name: cleanName, avatar: cleanAvatar, isHost: false };
+            Net.members.push(member);
+            Net.conns.set(conn.peer, { conn, playerId: -1, name: cleanName, avatar: cleanAvatar });
+            SoundFX.playClick();
+            showToast(`${cleanAvatar} ${cleanName} が参加しました！`);
+            broadcastLobby();
+            renderRoomLobby();
+            return;
+          }
+
+          // 試合中／リザルト中の再合流（切断された人間の席を復帰させる）
+          if (Net.conns.has(conn.peer)) {
+            broadcastSync(State.phase === 'gameover' ? State.lastResult : null);
+            return;
+          }
+          const seat = State.players.find(p => p.disconnectedHuman && p.originalName === cleanName)
+            || State.players.find(p => p.disconnectedHuman);
+          if (seat) {
+            seat.isAI = false;
+            seat.disconnectedHuman = false;
+            seat.name = cleanName;
+            seat.avatar = cleanAvatar;
+            Net.conns.set(conn.peer, { conn, playerId: seat.id, name: cleanName, avatar: cleanAvatar });
+            if (!Net.members.some(m => m.peerId === conn.peer)) {
+              Net.members.push({ peerId: conn.peer, name: cleanName, avatar: cleanAvatar, isHost: false });
+            }
+            pushLog(`🎉 ${cleanName} が通信復帰しました！`);
+            showToast(`${cleanAvatar} ${cleanName} が復帰しました！`);
+            renderAll();
+            broadcastSync(State.phase === 'gameover' ? State.lastResult : null);
+            return;
+          }
+
+          try { conn.send({ type: 'ERR', msg: 'すでにバトルが進行中です。次の試合までお待ちください。' }); } catch {}
+          setTimeout(() => { try { conn.close(); } catch {} }, 350);
           return;
         }
 
@@ -1506,20 +1871,24 @@
 
       conn.on('close', () => {
         const entry = Net.conns.get(conn.peer);
+        if (!entry) return;
         Net.conns.delete(conn.peer);
         Net.members = Net.members.filter(m => m.peerId !== conn.peer);
 
         if (State.phase === 'room') {
           broadcastLobby();
           renderRoomLobby();
-          if (entry) showToast(`${entry.name} が退室しました`);
-        } else if (entry && entry.playerId >= 0 && State.players[entry.playerId]) {
-          // ★ 途中切断時はAI引き継ぎで絶対に試合をフリーズさせない！
+          showToast(`${entry.name} が退室しました`);
+        } else if (entry.playerId >= 0 && State.players[entry.playerId]) {
+          // ★ 途中切断時はAI引き継ぎ＆再合流できるように印を残す！
           const p = State.players[entry.playerId];
+          p.originalName = entry.name;
+          p.disconnectedHuman = true;
           p.isAI = true;
           p.trait = 'tactician';
-          p.name = `${p.name}(AI)`;
-          pushLog(`⚠️ ${p.name} が切断されたためAIが引き継ぎました！`);
+          p.name = `${entry.name}(AI)`;
+          pushLog(`⚠️ ${entry.name} が切断されたためAIが引き継ぎました（再参加で復帰可）`);
+          renderAll();
           broadcastSync();
           // もし切断者のターン待ち/防御待ちなら即AIで進める
           if (State.phase === 'main' && State.activeTurnIdx === p.id && State.humanMainResolve) {
@@ -1543,74 +1912,180 @@
         return;
       }
 
-      const code = document.getElementById('joinCodeInput').value.replace(/\D/g, '').slice(0, 4);
+      const inputEl = document.getElementById('joinCodeInput');
+      const code = extractRoomCodeFromText(inputEl.value);
+      inputEl.value = code;
       if (code.length !== 4) {
         showToast('4桁の部屋コードを入力してください');
         return;
       }
 
       cleanupPeer();
-      showOnlineNotice(`部屋 ${code} へ接続中…`);
+      Net.joinCancelled = false;
+      const maxAttempts = 10;
+      showOnlineNotice(`🔍 部屋【${code}】へ接続準備中…`, { showCancel: true });
       document.getElementById('joinRoomBtn').disabled = true;
+
+      let currentAttempt = 0;
+      let activeConn = null;
+      let handshakeDone = false;
+
+      const failJoin = (msg) => {
+        if (Net.active) return;
+        clearNetTimers();
+        document.getElementById('joinRoomBtn').disabled = false;
+        cleanupPeer();
+        showOnlineNotice(msg);
+      };
+
+      const scheduleRetry = (reason) => {
+        if (Net.active || Net.joinCancelled || !Net.peer || Net.peer.destroyed) return;
+        clearTimeout(Net.connectingTimer);
+        try { if (activeConn) activeConn.close(); } catch {}
+        activeConn = null;
+        if (currentAttempt >= maxAttempts) {
+          failJoin(`部屋【${code}】が見つかりませんでした。①ホストが待合室を開いたままか（LINE等を閉じて戻っているか） ②4桁コードが合っているか ご確認ください。`);
+          return;
+        }
+        showOnlineNotice(`🔍 部屋【${code}】を検索中… (${currentAttempt}/${maxAttempts}) — ホストが画面に戻ると自動で繋がります`, { showCancel: true });
+        clearTimeout(Net.joinRetryTimer);
+        Net.joinRetryTimer = setTimeout(() => tryConnectToHost(currentAttempt + 1), reason === 'timeout' ? 1000 : 2000);
+      };
+
+      const sendJoinPacket = (conn) => {
+        try {
+          if (conn && conn.open) {
+            conn.send({ type: 'JOIN', name: getMyDisplayName(), avatar: Profile.avatar });
+          }
+        } catch {}
+      };
+
+      const tryConnectToHost = (attempt) => {
+        if (Net.active || Net.joinCancelled || !Net.peer || Net.peer.destroyed) return;
+        currentAttempt = attempt;
+        showOnlineNotice(`🔍 部屋【${code}】を検索中… (${attempt}/${maxAttempts})`, { showCancel: true });
+
+        try {
+          const conn = Net.peer.connect(peerIdFromCode(code), { reliable: true });
+          activeConn = conn;
+          Net.hostConn = conn;
+
+          clearTimeout(Net.connectingTimer);
+          Net.connectingTimer = setTimeout(() => {
+            if (!Net.active && activeConn === conn) {
+              scheduleRetry('timeout');
+            }
+          }, 7500);
+
+          conn.on('open', () => {
+            if (activeConn !== conn || Net.joinCancelled) {
+              try { conn.close(); } catch {}
+              return;
+            }
+            clearTimeout(Net.connectingTimer);
+            clearTimeout(Net.joinRetryTimer);
+            document.getElementById('joinRoomBtn').disabled = false;
+            showOnlineNotice('');
+
+            Net.active = true;
+            Net.isHost = false;
+            Net.roomCode = code;
+            Net.signalingState = 'online';
+            startNetHeartbeat();
+            requestScreenWakeLock();
+
+            // JOIN を即送信し、ホスト応答(LOBBY/SYNC/ERR)が来るまで確実に再送する
+            let retries = 0;
+            handshakeDone = false;
+            sendJoinPacket(conn);
+            clearInterval(Net.joinHandshakeTimer);
+            Net.joinHandshakeTimer = setInterval(() => {
+              if (handshakeDone || !Net.active || !conn.open || retries >= 6) {
+                clearInterval(Net.joinHandshakeTimer);
+                Net.joinHandshakeTimer = null;
+                return;
+              }
+              retries++;
+              sendJoinPacket(conn);
+            }, 1100);
+
+            State.phase = 'room';
+            showScreen('room');
+            renderRoomLobby();
+            showToast(`部屋 ${code} に接続中…`);
+          });
+
+          conn.on('data', (msg) => {
+            if (msg && (msg.type === 'LOBBY' || msg.type === 'SYNC' || msg.type === 'ERR')) {
+              if (!handshakeDone) {
+                handshakeDone = true;
+                clearInterval(Net.joinHandshakeTimer);
+                Net.joinHandshakeTimer = null;
+                if (msg.type === 'LOBBY') showToast(`🎉 部屋 ${code} に参加しました！`);
+              }
+            }
+            handleGuestMessage(msg);
+          });
+
+          conn.on('close', () => {
+            if (activeConn !== conn) return;
+            if (Net.active) {
+              cleanupPeer();
+              abortMatchToTitle();
+              showToast('ホストとの接続が切れました');
+            } else if (!Net.joinCancelled) {
+              scheduleRetry('close');
+            }
+          });
+
+          conn.on('error', () => {
+            if (activeConn !== conn) return;
+            if (!Net.active && !Net.joinCancelled) {
+              scheduleRetry('conn-error');
+            }
+          });
+        } catch {
+          scheduleRetry('exception');
+        }
+      };
 
       try {
         const peer = new Peer(PEER_CONFIG);
         Net.peer = peer;
 
-        Net.connectingTimer = setTimeout(() => {
-          if (!Net.active) {
-            document.getElementById('joinRoomBtn').disabled = false;
-            cleanupPeer();
-            showOnlineNotice('接続できませんでした。ホストが待合室の画面を開いたままか確認して、もう一度参加を押してください。');
-          }
-        }, 25000);
-
         peer.on('open', (id) => {
+          if (Net.peer !== peer) return;
           Net.myPeerId = id;
-          const conn = peer.connect(peerIdFromCode(code), { reliable: true });
-          Net.hostConn = conn;
-
-          conn.on('open', () => {
-            clearTimeout(Net.connectingTimer);
-            document.getElementById('joinRoomBtn').disabled = false;
-            showOnlineNotice('');
-            Net.active = true;
-            Net.isHost = false;
-            Net.roomCode = code;
-            conn.send({ type: 'JOIN', name: getMyDisplayName(), avatar: Profile.avatar });
-            State.phase = 'room';
-            showScreen('room');
-            renderRoomLobby();
-            showToast(`部屋 ${code} に接続しました！`);
-          });
-
-          conn.on('data', (msg) => handleGuestMessage(msg));
-
-          conn.on('close', () => {
-            if (Net.active) {
-              cleanupPeer();
-              abortMatchToTitle();
-              showToast('ホストとの接続が切れました');
-            }
-          });
-
-          conn.on('error', () => {
-            clearTimeout(Net.connectingTimer);
-            document.getElementById('joinRoomBtn').disabled = false;
-            cleanupPeer();
-            showOnlineNotice('接続に失敗しました。部屋コードを確認してください。');
-          });
+          tryConnectToHost(1);
         });
 
-        peer.on('disconnected', () => { try { peer.reconnect(); } catch {} });
+        peer.on('disconnected', () => {
+          if (Net.peer !== peer || Net.joinCancelled) return;
+          if (Net.active) {
+            Net.signalingState = 'reconnecting';
+            updateRoomSignalUI();
+          }
+          try { peer.reconnect(); } catch {}
+        });
+
         peer.on('error', (err) => {
-          clearTimeout(Net.connectingTimer);
-          document.getElementById('joinRoomBtn').disabled = false;
-          cleanupPeer();
-          showOnlineNotice(`接続エラー (${err.type || 'peer-unavailable'})。部屋コードをご確認ください。`);
+          if (Net.peer !== peer) return;
+          const etype = (err && err.type) || 'unknown';
+          if (!Net.active) {
+            if (etype === 'peer-unavailable' && !Net.joinCancelled) {
+              scheduleRetry('peer-unavailable');
+              return;
+            }
+            failJoin(`接続エラー (${etype})。部屋コードや電波状況をご確認ください。`);
+            return;
+          }
+          // ★ 接続確立後のシグナリング一時切断では絶対に試合を落とさない！
+          if (peer.disconnected && !peer.destroyed) {
+            try { peer.reconnect(); } catch {}
+          }
         });
       } catch {
-        clearTimeout(Net.connectingTimer);
+        clearNetTimers();
         document.getElementById('joinRoomBtn').disabled = false;
         showOnlineNotice('WebRTC通信が制限されています。「端末回し」をお使いください。');
       }
@@ -1618,6 +2093,12 @@
 
     function handleGuestMessage(msg) {
       if (!msg || typeof msg !== 'object') return;
+
+      if (msg.type === 'HELLO' || msg.type === 'PONG') return;
+      if (msg.type === 'PING') {
+        try { if (Net.hostConn && Net.hostConn.open) Net.hostConn.send({ type: 'PONG', t: msg.t || Date.now() }); } catch {}
+        return;
+      }
 
       if (msg.type === 'ERR') {
         cleanupPeer();
@@ -1629,7 +2110,10 @@
       if (msg.type === 'LOBBY') {
         Net.members = msg.members || [];
         Net.settings = msg.settings || Net.settings;
+        Net.signalingState = 'online';
         State.phase = 'room';
+        State.stack = null;
+        clearOverrideTimer();
         showScreen('room');
         renderRoomLobby();
         return;
@@ -1687,6 +2171,22 @@
       Net.conns.forEach(entry => {
         try { entry.conn.send(payload); } catch {}
       });
+    }
+
+    function hostReturnToRoomLobby() {
+      if (!Net.isHost) return;
+      SoundFX.init();
+      SoundFX.playClick();
+      State.sessionId++;
+      clearOverrideTimer();
+      State.phase = 'room';
+      State.stack = null;
+      State.selectedCardUid = null;
+      ensureHostSignalingAlive();
+      showScreen('room');
+      renderRoomLobby();
+      broadcastLobby();
+      showToast('待合室に戻りました！');
     }
 
     function broadcastEvent(evt) {
@@ -1754,6 +2254,12 @@
       document.getElementById('displayRoomCode').textContent = Net.roomCode || '----';
       document.getElementById('roomRoleLabel').textContent = Net.isHost ? 'HOST LOBBY' : 'GUEST LOBBY';
       document.getElementById('roomCountBadge').textContent = `${Net.members.length} / 5`;
+      updateRoomSignalUI();
+
+      const recBtn = document.getElementById('hostReconnectBtn');
+      if (recBtn) recBtn.classList.toggle('hidden', !Net.isHost);
+      const reminder = document.getElementById('hostSwitchReminder');
+      if (reminder) reminder.classList.toggle('hidden', !Net.isHost);
 
       const list = document.getElementById('roomMembersList');
       list.innerHTML = '';
@@ -1803,6 +2309,15 @@
       }
     }
 
+    function getInviteUrl() {
+      if (window.location.protocol.startsWith('http')) {
+        const u = new URL(window.location.href);
+        u.searchParams.set('room', Net.roomCode);
+        return u.toString();
+      }
+      return '';
+    }
+
     function copyRoomCode() {
       SoundFX.playClick();
       const ok = copyTextSafe(Net.roomCode);
@@ -1811,17 +2326,48 @@
 
     function copyInviteLink() {
       SoundFX.playClick();
-      let shareText = Net.roomCode;
-      if (window.location.protocol.startsWith('http')) {
-        const u = new URL(window.location.href);
-        u.searchParams.set('room', Net.roomCode);
-        shareText = u.toString();
-      } else {
-        shareText = `OVERRIDE 部屋コード: ${Net.roomCode}`;
-      }
+      const url = getInviteUrl();
+      const shareText = url || `OVERRIDE 部屋コード: ${Net.roomCode}`;
       const ok = copyTextSafe(shareText);
-      showToast(ok ? '招待リンク（コード）をコピーしました！' : `部屋コード：${Net.roomCode}`);
+      showToast(ok ? '招待リンクをコピーしました！送った後はこの画面に戻ってね' : `部屋コード：${Net.roomCode}`);
     }
+
+    async function shareInviteNative() {
+      SoundFX.playClick();
+      const url = getInviteUrl();
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'OVERRIDE 対戦招待',
+            text: `OVERRIDEで対戦しよう！部屋コード: ${Net.roomCode}`,
+            url: url || undefined
+          });
+          showToast('招待を共有しました！この画面でお待ちください');
+          return;
+        } catch {}
+      }
+      copyInviteLink();
+    }
+
+    // アプリ切替・復帰・回線復活時にホスト公開＆WakeLockを自動回復
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && Net.active) {
+        requestScreenWakeLock();
+        if (Net.isHost) ensureHostSignalingAlive();
+        else if (Net.hostConn && Net.hostConn.open) {
+          try { Net.hostConn.send({ type: 'PING', t: Date.now() }); } catch {}
+        }
+      }
+    });
+    window.addEventListener('focus', () => {
+      if (Net.active && Net.isHost) ensureHostSignalingAlive();
+    });
+    window.addEventListener('online', () => {
+      if (Net.active && Net.isHost) {
+        Net.rebindAttempts = 0;
+        ensureHostSignalingAlive();
+      }
+    });
 
     // ---------- 8. クライアント共通エフェクト＆スタンプ ----------
     function playClientVisualEvent(evt) {
@@ -3321,6 +3867,10 @@
       `).join('');
 
       const rematchBtn = document.getElementById('rematchBtn');
+      const returnRoomBtn = document.getElementById('returnToRoomBtn');
+      if (returnRoomBtn) {
+        returnRoomBtn.classList.toggle('hidden', !(State.mode === 'online' && Net.isHost));
+      }
       if (State.mode === 'online' && !Net.isHost) {
         rematchBtn.textContent = '⏳ ホストの次戦開始待ち…';
         rematchBtn.disabled = true;
@@ -3352,15 +3902,36 @@
     window.onload = function () {
       FX.init();
       initProfileUI();
+      switchLobbyTab('online');
 
-      // ?room=XXXX がURLにあれば自動でオンラインタブへ切替＆入力
+      // 最初のユーザー操作で音を自動解禁
+      const unlockAudioOnce = () => {
+        SoundFX.init();
+        window.removeEventListener('pointerdown', unlockAudioOnce);
+      };
+      window.addEventListener('pointerdown', unlockAudioOnce, { once: true });
+
+      // LINE / Instagram などのアプリ内ブラウザ検知ヒント
+      try {
+        if (/Line\/|Instagram|FBAN|FBAV/i.test(navigator.userAgent || '')) {
+          const tip = document.getElementById('inAppBrowserTip');
+          if (tip) tip.classList.remove('hidden');
+        }
+      } catch {}
+
+      // ?room=XXXX がURLにあれば自動でオンラインタブへ切替＆入力＆自動接続
       try {
         const params = new URLSearchParams(window.location.search);
-        const room = (params.get('room') || '').replace(/\D/g, '').slice(0, 4);
+        const room = normalizeRoomCode(params.get('room') || '');
         if (room.length === 4) {
           switchLobbyTab('online');
           document.getElementById('joinCodeInput').value = room;
-          showToast(`招待コード ${room} を入力済み！「参加」を押してください`);
+          showToast(`招待コード ${room} を自動接続中…`);
+          setTimeout(() => {
+            if (!Net.active && State.phase === 'lobby') {
+              joinOnlineRoom();
+            }
+          }, 300);
         }
       } catch {}
     };
