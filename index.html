@@ -287,15 +287,24 @@
       border-color: rgba(251, 113, 133, 0.68);
     }
 
-    /* カードが前に飛び出すアニメーション */
+    /* カードが前に飛び出すアニメーション（コンパクト＆短め） */
     @keyframes card-thrust {
-      0% { transform: translateY(34px) scale(0.72); opacity: 0; }
-      20% { transform: translateY(-4px) scale(1.06); opacity: 1; }
+      0% { transform: translateY(16px) scale(0.75); opacity: 0; }
+      18% { transform: translateY(0) scale(1.03); opacity: 1; }
       82% { transform: translateY(0) scale(1); opacity: 1; }
-      100% { transform: translateY(-10px) scale(0.95); opacity: 0; }
+      100% { transform: translateY(6px) scale(0.86); opacity: 0; }
     }
     .card-thrust-anim {
-      animation: card-thrust 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: card-thrust 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* 盤面右端に残るミニカードの登場アニメーション */
+    @keyframes mini-card-in {
+      0% { transform: translateX(14px) scale(0.78); opacity: 0; }
+      100% { transform: translateX(0) scale(1); opacity: 0.92; }
+    }
+    .mini-card-anim {
+      animation: mini-card-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
     /* 自分が死んだ時の YOU DIED 演出 */
@@ -334,11 +343,11 @@
   <canvas id="fxCanvas"></canvas>
   <div id="flashOverlay"></div>
 
-  <!-- カットイン帯（数値やライバルHPを隠さない上部コンパクト配置） -->
-  <div id="cutinLayer" class="fixed inset-x-0 top-[3.25rem] sm:top-[3.75rem] pointer-events-none z-50 flex items-center justify-center overflow-hidden hidden">
-    <div id="cutinBar" class="w-[125%] py-1.5 sm:py-2 px-5 flex flex-col items-center justify-center border-y-2 border-white/85 shadow-2xl">
-      <div id="cutinSub" class="text-[10px] font-black tracking-[0.22em] uppercase text-white/90 leading-tight"></div>
-      <div id="cutinMain" class="text-lg sm:text-2xl font-black tracking-tight text-white leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]"></div>
+  <!-- 巨大カットインオーバーレイ（手札操作を邪魔しない上部寄り配置） -->
+  <div id="cutinLayer" class="fixed inset-x-0 top-[24%] pointer-events-none z-50 flex items-center justify-center overflow-hidden hidden">
+    <div id="cutinBar" class="w-[125%] py-3 px-6 flex flex-col items-center justify-center border-y-4 border-white/90 shadow-2xl">
+      <div id="cutinSub" class="text-[11px] sm:text-xs font-black tracking-[0.26em] uppercase text-white/90"></div>
+      <div id="cutinMain" class="text-2xl sm:text-4xl font-black tracking-tight text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)]"></div>
     </div>
   </div>
 
@@ -357,7 +366,7 @@
     <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-4 sm:py-6 gap-4 relative">
       <!-- バージョン表示（画面右下） -->
       <div class="fixed bottom-2 right-3 text-[10px] font-num font-bold text-slate-500/80 pointer-events-none select-none z-20">
-        v2.6
+        v2.7
       </div>
       <!-- タイトルロゴ -->
       <div class="text-center space-y-1.5">
@@ -706,20 +715,21 @@
           </div>
         </div>
 
-        <!-- 飛び出しカード演出ステージ（中央DMG数値を隠さない右上コンパクト配置） -->
-        <div id="cardStageOverlay" class="hidden absolute top-1.5 right-1.5 pointer-events-none z-30 flex items-start justify-end max-w-[68%] sm:max-w-[56%]"></div>
+        <!-- 飛び出しカード演出ステージ（中央DMG数値を隠さない右上ミニ配置） -->
+        <div id="cardStageOverlay" class="hidden absolute top-1.5 right-1.5 pointer-events-none z-30 flex items-start justify-end max-w-[52%] sm:max-w-[44%]"></div>
 
-        <!-- 確率ルーレット（下段コンパクト配置・上のDMG数値を隠さない） -->
-        <div id="rouletteBox" class="hidden shrink-0 mx-2 mb-1.5 bg-slate-950/92 rounded-xl flex flex-col items-center justify-center gap-1 py-1.5 px-3 z-20 border-2 border-amber-400/85 shadow-xl transition-all duration-150">
-          <div class="w-full flex items-center justify-center gap-2">
-            <div id="rouletteChanceBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300 text-amber-200 text-[9px] font-black tracking-[0.14em] animate-pulse shrink-0">⚡ CHANCE</div>
-            <div id="rouletteLabel" class="text-[10px] sm:text-[11px] font-black tracking-[0.1em] text-amber-300 uppercase text-center truncate">JUDGING...</div>
-            <div id="rouletteResultText" class="font-num font-black text-sm sm:text-base text-white shrink-0">・・・</div>
-          </div>
-          <div class="w-full max-w-xs h-3.5 bg-slate-800 rounded-full overflow-hidden border border-slate-600 relative shadow-inner">
+        <!-- 盤面右端の連鎖スタック（連鎖中だけ表示・誰が何をやったか重ねて可視化） -->
+        <div id="playedCardsTrail" class="hidden absolute right-1.5 top-8 bottom-7 pointer-events-none z-20 flex flex-col justify-center items-end gap-0 max-w-[116px] sm:max-w-[144px] overflow-hidden"></div>
+
+        <!-- 確率ルーレットオーバーレイ（arenaPanel直下・最前面で見切れ防止） -->
+        <div id="rouletteBox" class="hidden absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-1.5 z-40 border-2 border-amber-400/85 shadow-2xl px-3 transition-all duration-150">
+          <div id="rouletteChanceBadge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300 text-amber-200 text-[10px] font-black tracking-[0.18em] animate-pulse">⚡ CHANCE UP</div>
+          <div id="rouletteLabel" class="text-xs font-black tracking-[0.14em] text-amber-300 uppercase text-center">JUDGING...</div>
+          <div class="w-4/5 max-w-xs h-5 bg-slate-800 rounded-full overflow-hidden border border-slate-600 relative shadow-inner">
             <div id="rouletteSuccessZone" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 opacity-85"></div>
             <div id="rouletteNeedle" class="absolute top-0 bottom-0 w-1.5 bg-white shadow-[0_0_10px_#fff]"></div>
           </div>
+          <div id="rouletteResultText" class="font-num font-black text-xl text-white">・・・</div>
         </div>
 
         <!-- アリーナ下段：1行ライブティッカー（タップでログ全体表示） -->
@@ -3150,17 +3160,21 @@
         ? `${escapeHtml(evt.actorName || '')} ▶ ${escapeHtml(evt.targetName)}`
         : escapeHtml(evt.actorName || '');
 
+      const cardIcon = evt.cardIcon || '🃏';
+      const cardName = escapeHtml(evt.cardName || '');
+      const effectText = evt.effectText ? escapeHtml(evt.effectText) : '';
+
       SoundFX.playCardThrust();
       stage.innerHTML = `
-        <div class="card-thrust-anim flex items-center gap-2 rounded-xl border-2 ${rs.top} bg-gradient-to-r ${rs.color} px-2.5 py-1.5 shadow-[0_10px_28px_rgba(0,0,0,0.75)] max-w-full">
-          <div class="text-2xl sm:text-3xl leading-none drop-shadow shrink-0">${evt.cardIcon || '🃏'}</div>
+        <div class="card-thrust-anim flex items-center gap-1.5 rounded-lg border ${rs.top} bg-gradient-to-r ${rs.color} px-2 py-1 shadow-[0_6px_18px_rgba(0,0,0,0.7)] max-w-full">
+          <div class="text-lg sm:text-xl leading-none drop-shadow shrink-0">${cardIcon}</div>
           <div class="min-w-0 flex-1 text-left leading-tight">
             <div class="flex items-center gap-1">
-              <span class="text-[8.5px] font-black px-1 py-0.5 rounded ${rs.badge} shrink-0">${rs.label}</span>
-              <span class="text-[9.5px] font-bold text-white/90 truncate">${route}</span>
+              <span class="text-[7.5px] font-black px-1 py-0.2 rounded ${rs.badge} shrink-0">${rs.label}</span>
+              <span class="text-[8.5px] font-bold text-white/90 truncate">${route}</span>
             </div>
-            <div class="text-xs sm:text-sm font-black text-white truncate mt-0.5">${escapeHtml(evt.cardName || '')}</div>
-            ${evt.effectText ? `<div class="text-[10px] font-black text-amber-200 truncate">${escapeHtml(evt.effectText)}</div>` : ''}
+            <div class="text-[10.5px] sm:text-xs font-black text-white truncate">${cardName}</div>
+            ${effectText ? `<div class="text-[9px] font-black text-amber-200 truncate">${effectText}</div>` : ''}
           </div>
         </div>
       `;
@@ -3170,7 +3184,7 @@
           stage.classList.add('hidden');
           stage.innerHTML = '';
         }
-      }, 1080);
+      }, 820);
     }
 
     function triggerYouDiedOverlay() {
@@ -4125,20 +4139,20 @@
       zone.style.width = `${chance}%`;
       resTxt.textContent = hype ? '！？' : '・・・';
       resTxt.className = hype
-        ? 'font-num font-black text-sm sm:text-base text-amber-300 animate-pulse shrink-0'
-        : 'font-num font-black text-sm sm:text-base text-slate-300 shrink-0';
+        ? 'font-num font-black text-xl text-amber-300 animate-pulse'
+        : 'font-num font-black text-xl text-slate-300';
 
       if (badge) {
         badge.classList.toggle('hidden', !hype);
-        if (hype) badge.textContent = isBig ? '⚡ HYPER' : '⚡ CHANCE';
+        if (hype) badge.textContent = isBig ? '⚡ HYPER CHANCE' : '⚡ CHANCE UP';
       }
 
-      // 枠の見た目（通常 / 大ダメージ / チャンス演出・下段コンパクト表示）
+      // 枠の見た目（通常 / 大ダメージ / チャンス演出）
       box.className = hype
-        ? 'shrink-0 mx-2 mb-1.5 bg-slate-950/92 rounded-xl flex flex-col items-center justify-center gap-1 py-1.5 px-3 z-20 border-2 border-amber-300 shadow-[0_0_24px_rgba(255,184,0,0.45)] transition-all duration-150'
+        ? 'absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-1.5 z-40 border-2 border-amber-300 shadow-[0_0_32px_rgba(255,184,0,0.48)] px-3 transition-all duration-150'
         : isBig
-          ? 'shrink-0 mx-2 mb-1.5 bg-slate-950/92 rounded-xl flex flex-col items-center justify-center gap-1 py-1.5 px-3 z-20 border-2 border-rose-400 shadow-[0_0_20px_rgba(255,46,95,0.38)] transition-all duration-150'
-          : 'shrink-0 mx-2 mb-1.5 bg-slate-950/92 rounded-xl flex flex-col items-center justify-center gap-1 py-1.5 px-3 z-20 border-2 border-amber-400/75 shadow-xl transition-all duration-150';
+          ? 'absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-1.5 z-40 border-2 border-rose-400 shadow-[0_0_24px_rgba(255,46,95,0.4)] px-3 transition-all duration-150'
+          : 'absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-1.5 z-40 border-2 border-amber-400/75 shadow-2xl px-3 transition-all duration-150';
 
       if (hype) {
         triggerFlash('rgba(255, 184, 0, 0.22)');
@@ -4188,7 +4202,7 @@
       // 確定遅延＆逆回転フェイク停止演出
       if (fakeout) {
         resTxt.textContent = '……！？';
-        resTxt.className = 'font-num font-black text-sm sm:text-base text-amber-200 animate-pulse shrink-0';
+        resTxt.className = 'font-num font-black text-xl text-amber-200 animate-pulse';
         await new Promise(r => setTimeout(r, 560));
         if (box._seq !== mySeq) return;
 
@@ -4216,8 +4230,8 @@
 
       resTxt.textContent = success ? 'SUCCESS!!' : 'FAILED...';
       resTxt.className = success
-        ? 'font-num font-black text-sm sm:text-base text-emerald-400 animate-pop shrink-0'
-        : 'font-num font-black text-sm sm:text-base text-rose-500 animate-pop shrink-0';
+        ? 'font-num font-black text-2xl text-emerald-400 animate-pop'
+        : 'font-num font-black text-2xl text-rose-500 animate-pop';
 
       box._t = setTimeout(() => {
         if (box._seq === mySeq) box.classList.add('hidden');
@@ -4653,7 +4667,7 @@
       const bar = document.getElementById('cutinBar');
       document.getElementById('cutinSub').textContent = sub;
       document.getElementById('cutinMain').textContent = main;
-      bar.className = `w-[125%] py-1.5 sm:py-2 px-5 flex flex-col items-center justify-center border-y-2 border-white/85 shadow-2xl bg-gradient-to-r ${gradientCls}`;
+      bar.className = `w-[125%] py-3.5 px-6 flex flex-col items-center justify-center border-y-4 border-white/90 shadow-2xl bg-gradient-to-r ${gradientCls}`;
       layer.classList.remove('hidden');
       bar.classList.remove('cutin-active');
       void bar.offsetWidth;
@@ -4823,6 +4837,7 @@
       panel.classList.toggle('arena-override', State.phase === 'override');
 
       const koBadge = document.getElementById('koReachBadge');
+      const chainTrail = document.getElementById('playedCardsTrail');
       if (!State.stack) {
         panel.classList.remove('rainbow-border');
         document.getElementById('stackIdleView').classList.remove('hidden');
@@ -4830,6 +4845,10 @@
         document.getElementById('idleMainMsg').textContent = State.idleMain || 'ターン進行中…';
         document.getElementById('idleSubMsg').textContent = State.idleSub || '';
         if (koBadge) koBadge.classList.add('hidden');
+        if (chainTrail) {
+          chainTrail.classList.add('hidden');
+          chainTrail.innerHTML = '';
+        }
         return;
       }
 
@@ -4881,6 +4900,56 @@
       document.getElementById('stackChainHistory').innerHTML = st.history.map(h =>
         `<span class="px-1.5 py-0.5 rounded-full bg-slate-950/90 border border-amber-400/45 text-[9px] font-bold text-amber-200 whitespace-nowrap">${h.icon}${escapeHtml(h.actorName)}:${escapeHtml(h.label)}</span>`
       ).join('');
+
+      // 右端の連鎖スタック：連鎖（2枚以上）の時だけ、誰が何をやったかをミニカードで重ねて表示
+      if (chainTrail) {
+        const items = [
+          {
+            role: 'attack',
+            who: State.players[st.attackerId]?.name || '?',
+            icon: st.cardIcon || '⚔️',
+            act: st.cardName || '攻撃'
+          }
+        ];
+        st.history.forEach(h => {
+          items.push({
+            role: 'override',
+            who: h.actorName || '?',
+            icon: h.icon || '⚡',
+            act: h.label || ''
+          });
+        });
+        if (st.defenseCard) {
+          items.push({
+            role: 'defense',
+            who: State.players[st.targetId]?.name || '?',
+            icon: st.defenseCard.icon || '🛡️',
+            act: st.defenseCard.name || '防御'
+          });
+        }
+
+        if (items.length >= 2) {
+          const shown = items.slice(-6);
+          chainTrail.innerHTML = shown.map((it, idx) => {
+            const rs = ROLE_STYLE[it.role] || ROLE_STYLE.override;
+            const z = 10 + idx;
+            const overlap = idx === 0 ? '' : '-mt-0.5';
+            return `
+              <div class="${overlap} w-full flex items-center gap-1 rounded-md border ${rs.top} bg-gradient-to-r ${rs.color} px-1.5 py-0.5 shadow-[0_3px_10px_rgba(0,0,0,0.65)]" style="z-index:${z}">
+                <span class="text-[11px] leading-none shrink-0">${it.icon}</span>
+                <div class="min-w-0 flex-1 leading-tight text-left">
+                  <div class="text-[7.5px] font-bold text-white/85 truncate">${escapeHtml(it.who)}</div>
+                  <div class="text-[9px] font-black text-amber-100 truncate">${escapeHtml(it.act)}</div>
+                </div>
+              </div>
+            `;
+          }).join('');
+          chainTrail.classList.remove('hidden');
+        } else {
+          chainTrail.classList.add('hidden');
+          chainTrail.innerHTML = '';
+        }
+      }
 
       const defEl = document.getElementById('stackDefenseBadge');
       if (st.defenseCard) {
