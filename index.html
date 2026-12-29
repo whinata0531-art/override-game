@@ -366,7 +366,7 @@
     <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-4 sm:py-6 gap-4 relative">
       <!-- バージョン表示（画面右下） -->
       <div class="fixed bottom-2 right-3 text-[10px] font-num font-bold text-slate-500/80 pointer-events-none select-none z-20">
-        v2.7
+        v2.8
       </div>
       <!-- タイトルロゴ -->
       <div class="text-center space-y-1.5">
@@ -1260,6 +1260,7 @@
       heartbeatTimer: null,
       joinRetryTimer: null,
       joinHandshakeTimer: null,
+      joinPeerDelayTimer: null,
       joinCancelled: false,
       wakeLock: null,
       // Hybrid WSSリレー（MQTT-over-WSS）+ PeerJS併用
@@ -1755,16 +1756,18 @@
           });
         },
         updateBroker(newBrokerEntry) {
-          if (newBrokerEntry) conn.brokerEntry = newBrokerEntry;
+          if (newBrokerEntry && newBrokerEntry.connected && newBrokerEntry.subscribed) {
+            conn.brokerEntry = newBrokerEntry;
+          }
           conn.lastSeen = Date.now();
         },
         send(msg) {
           if (!conn.open) return false;
           const b = conn.brokerEntry;
-          if (!b || !b.client || !b.client.connected) {
-            // 接続中の代替ブローカーへ自動フォールバック
-            const alt = Net.mqttClients.find(m => m.connected && m.subscribed);
-            if (!alt || !alt.client || !alt.client.connected) return false;
+          if (!b || !b.client || !b.client.connected || !b.subscribed) {
+            // 接続済＆購読済の代替ブローカーへ自動フォールバック
+            const alt = Net.mqttClients.find(m => m.connected && m.subscribed && m.client && m.client.connected);
+            if (!alt) return false;
             conn.brokerEntry = alt;
           }
           try {
@@ -1820,11 +1823,13 @@
       clearTimeout(Net.connectingTimer);
       clearTimeout(Net.rebindTimer);
       clearTimeout(Net.joinRetryTimer);
+      clearTimeout(Net.joinPeerDelayTimer);
       clearInterval(Net.joinHandshakeTimer);
       clearInterval(Net.heartbeatTimer);
       Net.connectingTimer = null;
       Net.rebindTimer = null;
       Net.joinRetryTimer = null;
+      Net.joinPeerDelayTimer = null;
       Net.joinHandshakeTimer = null;
       Net.heartbeatTimer = null;
     }
@@ -1857,6 +1862,26 @@
             });
           }
         } else if (Net.hostConn && Net.hostConn.open) {
+          if (Net.transport === 'wss' && Net.myClientId && Net.roomCode) {
+            const myTopic = wssGuestTopic(Net.roomCode, Net.myClientId);
+            Net.mqttClients.forEach(m => {
+              if (!m.client) return;
+              if (!m.client.connected) {
+                try { m.client.reconnect(); } catch {}
+              } else if (!m.subscribed) {
+                try {
+                  m.client.subscribe(myTopic, { qos: 0 }, (err) => {
+                    if (!err) {
+                      m.connected = true;
+                      m.subscribed = true;
+                      Net.signalingState = 'online';
+                      updateRoomSignalUI();
+                    }
+                  });
+                } catch {}
+              }
+            });
+          }
           try { Net.hostConn.send({ type: 'PING', t: now }); } catch {}
           if (Net.transport === 'wss' && Net.lastHostSeen > 0) {
             const silentMs = now - Net.lastHostSeen;
@@ -2328,15 +2353,24 @@
         if (msg.type === 'JOIN') {
           const cleanName = String(msg.name || 'ゲスト').trim().slice(0, 10) || 'ゲスト';
           const cleanAvatar = AVATAR_POOL.includes(msg.avatar) ? msg.avatar : '👾';
+          // WSSとP2Pでconn.peerが別々になるため、ゲスト固有のclientIdで同一人物判定する（増殖防止）
+          const guestKey = String(msg.clientId || conn.peer || '').trim() || conn.peer;
+          conn._guestKey = guestKey;
 
           if (State.phase === 'room') {
-            // ゲストからのJOIN再送に対する冪等応答（EMQX/HiveMQ/P2P競合時の重複防止）
-            if (Net.members.some(m => m.peerId === conn.peer)) {
-              const existingEntry = Net.conns.get(conn.peer);
-              if (existingEntry) existingEntry.conn = conn;
+            // ゲストからのJOIN再送／別トランスポート競合に対する冪等応答（重複登録を完全防止）
+            if (Net.members.some(m => m.peerId === guestKey)) {
+              const existingEntry = Net.conns.get(guestKey);
+              if (existingEntry && (!existingEntry.conn || !existingEntry.conn.open)) {
+                existingEntry.conn = conn;
+              }
               try {
                 conn.send({ type: 'LOBBY', members: Net.members, settings: Net.settings });
               } catch {}
+              // 既存接続が生きていて別接続から来た重複JOINなら、副接続側を静かに閉じる
+              if (existingEntry && existingEntry.conn && existingEntry.conn !== conn && existingEntry.conn.open) {
+                setTimeout(() => { try { conn.close(); } catch {} }, 120);
+              }
               return;
             }
             if (Net.members.length >= 5) {
@@ -2344,9 +2378,9 @@
               setTimeout(() => { try { conn.close(); } catch {} }, 350);
               return;
             }
-            const member = { peerId: conn.peer, name: cleanName, avatar: cleanAvatar, isHost: false };
+            const member = { peerId: guestKey, name: cleanName, avatar: cleanAvatar, isHost: false };
             Net.members.push(member);
-            Net.conns.set(conn.peer, { conn, playerId: -1, name: cleanName, avatar: cleanAvatar });
+            Net.conns.set(guestKey, { conn, playerId: -1, name: cleanName, avatar: cleanAvatar });
             SoundFX.playClick();
             showToast(`${cleanAvatar} ${cleanName} が参加しました！`);
             broadcastLobby();
@@ -2355,8 +2389,8 @@
           }
 
           // 試合中／リザルト中の再合流（切断された人間の席を復帰させる）
-          if (Net.conns.has(conn.peer)) {
-            Net.conns.get(conn.peer).conn = conn;
+          if (Net.conns.has(guestKey)) {
+            Net.conns.get(guestKey).conn = conn;
             broadcastSync(State.phase === 'gameover' ? State.lastResult : null);
             return;
           }
@@ -2367,9 +2401,9 @@
             seat.disconnectedHuman = false;
             seat.name = cleanName;
             seat.avatar = cleanAvatar;
-            Net.conns.set(conn.peer, { conn, playerId: seat.id, name: cleanName, avatar: cleanAvatar });
-            if (!Net.members.some(m => m.peerId === conn.peer)) {
-              Net.members.push({ peerId: conn.peer, name: cleanName, avatar: cleanAvatar, isHost: false });
+            Net.conns.set(guestKey, { conn, playerId: seat.id, name: cleanName, avatar: cleanAvatar });
+            if (!Net.members.some(m => m.peerId === guestKey)) {
+              Net.members.push({ peerId: guestKey, name: cleanName, avatar: cleanAvatar, isHost: false });
             }
             pushLog(`🎉 ${cleanName} が通信復帰しました！`);
             showToast(`${cleanAvatar} ${cleanName} が復帰しました！`);
@@ -2384,7 +2418,8 @@
         }
 
         // 試合中のクライアント入力処理
-        const entry = Net.conns.get(conn.peer);
+        const entryKey = conn._guestKey || conn.peer;
+        const entry = Net.conns.get(entryKey);
         if (!entry || entry.playerId < 0) return;
         const player = State.players[entry.playerId];
         if (!player) return;
@@ -2430,11 +2465,16 @@
       });
 
       conn.on('close', () => {
-        if (conn.transport === 'wss') Net.wssConns.delete(conn.peer);
-        const entry = Net.conns.get(conn.peer);
-        if (!entry) return;
-        Net.conns.delete(conn.peer);
-        Net.members = Net.members.filter(m => m.peerId !== conn.peer);
+        if (conn.transport === 'wss') {
+          const curWss = Net.wssConns.get(conn.peer);
+          if (curWss === conn) Net.wssConns.delete(conn.peer);
+        }
+        const entryKey = conn._guestKey || conn.peer;
+        const entry = Net.conns.get(entryKey);
+        // 古い副接続のcloseで、すでに切り替わった正規接続を消さない
+        if (!entry || entry.conn !== conn) return;
+        Net.conns.delete(entryKey);
+        Net.members = Net.members.filter(m => m.peerId !== entryKey);
 
         if (State.phase === 'room') {
           broadcastLobby();
@@ -2787,7 +2827,11 @@
       };
 
       startWssJoin();
-      startPeerJsJoin();
+      // WSSとP2Pの同時JOIN競合を防ぐため、3.5秒経っても未接続ならPeerJSをフォールバック起動する
+      clearTimeout(Net.joinPeerDelayTimer);
+      Net.joinPeerDelayTimer = setTimeout(() => {
+        if (!settled && !Net.joinCancelled) startPeerJsJoin();
+      }, 3500);
     }
 
     function handleGuestMessage(msg) {
