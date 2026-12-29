@@ -653,7 +653,8 @@
         </div>
 
         <!-- 確率ルーレットオーバーレイ（arenaPanel直下・最前面で見切れ防止） -->
-        <div id="rouletteBox" class="hidden absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-2 z-40 border-2 border-amber-400/85 shadow-2xl px-3">
+        <div id="rouletteBox" class="hidden absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-1.5 z-40 border-2 border-amber-400/85 shadow-2xl px-3 transition-all duration-150">
+          <div id="rouletteChanceBadge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300 text-amber-200 text-[10px] font-black tracking-[0.18em] animate-pulse">⚡ CHANCE UP</div>
           <div id="rouletteLabel" class="text-xs font-black tracking-[0.14em] text-amber-300 uppercase text-center">JUDGING...</div>
           <div class="w-4/5 max-w-xs h-5 bg-slate-800 rounded-full overflow-hidden border border-slate-600 relative shadow-inner">
             <div id="rouletteSuccessZone" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 opacity-85"></div>
@@ -722,8 +723,8 @@
         <!-- 脱落時・観戦対象切替バー -->
         <div id="spectateBar" class="hidden flex items-center gap-1 overflow-x-auto no-scrollbar pt-0.5"></div>
 
-        <!-- 手札コンテナ（pt-2.5 pb-0.5で選択浮き上がりが切れない＆5枚一望） -->
-        <div id="handContainer" class="flex items-stretch justify-between gap-1.5 sm:gap-2 pt-2.5 pb-0.5 min-h-[108px] sm:min-h-[124px]">
+        <!-- 手札コンテナ（5枚は一望、6枚以上は横スクロール対応） -->
+        <div id="handContainer" class="flex items-stretch justify-between gap-1.5 sm:gap-2 pt-2.5 pb-0.5 min-h-[108px] sm:min-h-[124px] overflow-x-auto no-scrollbar">
           <!-- JS生成 -->
         </div>
       </div>
@@ -1093,7 +1094,7 @@
       { id: 'atk_snipe',   type: 'attack',   name: '貫通槍',   icon: '🔱', dmg: 9,  acc: 95,  pierce: true, weight: 7, short: '盾を無視', desc: '盾軽減を無視！', color: 'from-rose-600 to-purple-950 border-fuchsia-400/85', glow: 'rgba(232,121,249,0.35)' },
       { id: 'atk_aoe',     type: 'attack',   name: '大地震',   icon: '🌋', dmg: 6,  acc: 90,  aoe: true,    weight: 8, short: '全体攻撃', desc: '自分以外全員に6ダメ', color: 'from-orange-700 to-red-950 border-amber-400/90', glow: 'rgba(249,115,22,0.42)' },
       { id: 'sup_heal',    type: 'support',  name: '秘薬',     icon: '🧪', heal: 12, weight: 9, short: 'HP+12', desc: 'HPを12回復', color: 'from-emerald-700 to-teal-950 border-emerald-400/80', glow: 'rgba(16,185,129,0.35)' },
-      { id: 'sup_greed',   type: 'support',  name: '強欲の壺', icon: '🏺', draw: 2, heal: 5, weight: 6, short: '+5＆引2', desc: 'HP+5＆2枚補充', color: 'from-teal-700 to-emerald-950 border-teal-300/80', glow: 'rgba(45,212,191,0.35)' },
+      { id: 'sup_greed',   type: 'support',  name: '強欲の壺', icon: '🏺', heal: 5, drawChance: 25, weight: 6, short: '+5/25%連引', desc: 'HP+5＆25%で連続ドロー', color: 'from-teal-700 to-emerald-950 border-teal-300/80', glow: 'rgba(45,212,191,0.35)' },
 
       // 割り込み (OVERRIDE)
       { id: 'ovr_x2',      type: 'override', name: '×2増幅',   icon: '⚡', op: 'mul2',    weight: 12, short: '威力2倍',   desc: '現在ダメを2倍！', color: 'from-amber-600 to-orange-950 border-amber-300', glow: 'rgba(255,184,0,0.45)' },
@@ -2980,7 +2981,7 @@
           showEmoteBubble(evt.playerId, evt.text);
           break;
         case 'ROULETTE':
-          animateRouletteUI(evt.label, evt.chance, evt.roll, evt.success, evt.spinMs);
+          animateRouletteUI(evt.label, evt.chance, evt.roll, evt.success, evt.spinMs, !!evt.isBig, !!evt.hype);
           break;
       }
     }
@@ -3243,11 +3244,38 @@
       if (card.type === 'support') {
         if (card.heal) actor.hp = Math.min(actor.maxHp, actor.hp + card.heal);
         if (card.draw) refillHand(actor, card.draw);
-        pushLog(`🧪 ${actor.name} が【${card.name}】を使用！(HP:${actor.hp})`);
         broadcastEvent({ kind: 'SFX', sound: 'heal' });
         broadcastEvent({ kind: 'CUTIN', sub: 'SUPPORT', main: `${card.icon} ${card.name}!!`, grad: 'from-emerald-600 to-teal-700' });
         renderAll();
         broadcastSync();
+
+        if (card.drawChance) {
+          await sleep(480, sid);
+          let drawn = 0;
+          const maxChain = 6;
+          const maxHand = 10;
+          while (drawn < maxChain && actor.hand.length < maxHand) {
+            const ok = await runAuthoritativeRoulette(`🏺 ${actor.name} ${drawn + 1}枚目 (${card.drawChance}%)`, card.drawChance, sid);
+            if (!ok) break;
+            actor.hand.push(weightedPickCard());
+            drawn++;
+            pushLog(`🏺 ${actor.name} が連続ドロー成功！（${drawn}枚目）`);
+            broadcastEvent({ kind: 'SFX', sound: 'heal' });
+            renderAll();
+            broadcastSync();
+            await sleep(220, sid);
+          }
+          pushLog(`🏺 ${actor.name} の【${card.name}】：HP+${card.heal || 0}＆${drawn}枚ドロー！`);
+          if (drawn >= 2) {
+            broadcastEvent({ kind: 'CUTIN', sub: 'GREED JACKPOT!!', main: `🏺 ${drawn}連続ドロー!!`, grad: 'from-emerald-500 via-teal-500 to-cyan-600' });
+          }
+          renderAll();
+          broadcastSync();
+          await sleep(drawn >= 2 ? 750 : 420, sid);
+          return;
+        }
+
+        pushLog(`🧪 ${actor.name} が【${card.name}】を使用！(HP:${actor.hp})`);
         await sleep(850, sid);
         return;
       }
@@ -3751,42 +3779,100 @@
     async function runAuthoritativeRoulette(label, chance, sid) {
       const roll = Math.random() * 100;
       const success = roll < chance;
-      const spinMs = 740;
-      broadcastEvent({ kind: 'ROULETTE', label, chance, roll, success, spinMs });
+      const dmg = State.stack ? State.stack.dmg : 0;
+      const isBig = dmg >= 20;
+      // 確率自体は変えず、たまに入るチャンス演出（当たり時は出やすく、ハズレ時は低確率）
+      const hypeChance = success ? (isBig ? 0.6 : 0.5) : 0.15;
+      const hype = Math.random() < hypeChance;
+      const spinMs = (isBig ? 1520 : 860) + (hype ? 220 : 0);
+      broadcastEvent({ kind: 'ROULETTE', label, chance, roll, success, spinMs, dmg, isBig, hype });
       // ゲスト側の受信・描画・結果余韻を保証する待機時間
-      await sleep(spinMs + 620, sid);
+      await sleep(spinMs + 720, sid);
       return success;
     }
 
-    async function animateRouletteUI(label, chance, roll, success, spinMs) {
+    async function animateRouletteUI(label, chance, roll, success, spinMs, isBig = false, hype = false) {
       const box = document.getElementById('rouletteBox');
       if (!box) return;
       const zone = document.getElementById('rouletteSuccessZone');
       const needle = document.getElementById('rouletteNeedle');
       const lbl = document.getElementById('rouletteLabel');
       const resTxt = document.getElementById('rouletteResultText');
+      const badge = document.getElementById('rouletteChanceBadge');
 
       // 前回の非表示タイマーと古いアニメーションを確実に破棄（連続ルーレットの非表示バグ防止）
       clearTimeout(box._t);
       const mySeq = (box._seq = (box._seq || 0) + 1);
 
-      lbl.textContent = label;
+      lbl.textContent = isBig ? `🔥 ${label}` : label;
       zone.style.width = `${chance}%`;
-      resTxt.textContent = '・・・';
-      resTxt.className = 'font-num font-black text-xl text-amber-300';
-      box.classList.remove('hidden');
+      resTxt.textContent = hype ? '！？' : '・・・';
+      resTxt.className = hype
+        ? 'font-num font-black text-xl text-amber-300 animate-pulse'
+        : 'font-num font-black text-xl text-slate-300';
 
-      const steps = 12;
-      const stepDelay = Math.max(28, Math.floor(spinMs / steps));
+      if (badge) {
+        badge.classList.toggle('hidden', !hype);
+        if (hype) badge.textContent = isBig ? '⚡ HYPER CHANCE' : '⚡ CHANCE UP';
+      }
+
+      // 枠の見た目（通常 / 大ダメージ / チャンス演出）
+      box.className = hype
+        ? 'absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-1.5 z-40 border-2 border-amber-300 shadow-[0_0_32px_rgba(255,184,0,0.48)] px-3 transition-all duration-150'
+        : isBig
+          ? 'absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-1.5 z-40 border-2 border-rose-400 shadow-[0_0_24px_rgba(255,46,95,0.4)] px-3 transition-all duration-150'
+          : 'absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-1.5 z-40 border-2 border-amber-400/75 shadow-2xl px-3 transition-all duration-150';
+
+      if (hype) {
+        triggerFlash('rgba(255, 184, 0, 0.22)');
+        SoundFX.playTick(true);
+      }
+      if (isBig) triggerShake('sm');
+
+      // 前半はテンポ良く、後半はグッとスローダウンするステップ配列
+      const steps = isBig ? 18 : 13;
+      const weights = [];
+      let wSum = 0;
+      for (let i = 0; i < steps; i++) {
+        const t = i / Math.max(1, steps - 1);
+        const w = isBig ? (0.45 + Math.pow(t, 2.4) * 3.0) : (0.65 + Math.pow(t, 1.9) * 1.8);
+        weights.push(w);
+        wSum += w;
+      }
+
       for (let i = 0; i < steps; i++) {
         if (box._seq !== mySeq) return;
-        const pos = i === steps - 1 ? roll : Math.random() * 98;
+        let pos;
+        if (i === steps - 1) {
+          pos = roll;
+        } else if (i >= steps - 4 && (isBig || hype)) {
+          // 終盤は成功ゾーン境界付近をかすめてハラハラさせる
+          const jitter = ((i % 2 === 0 ? 1 : -1) * (4 + Math.random() * 10));
+          pos = Math.max(2, Math.min(97, chance + jitter));
+        } else {
+          pos = Math.random() * 98;
+        }
+        needle.style.transition = `left ${Math.max(40, Math.floor((weights[i] / wSum) * spinMs * 0.75))}ms ease-out`;
         needle.style.left = `calc(${pos}% - 3px)`;
-        if (i % 3 === 0) SoundFX.playTick(i > 8);
-        await new Promise(r => setTimeout(r, stepDelay));
+        if (i % (isBig ? 2 : 3) === 0 || i >= steps - 3) {
+          SoundFX.playTick(i >= steps - 3);
+        }
+        const delay = Math.max(36, Math.floor((weights[i] / wSum) * spinMs));
+        await new Promise(r => setTimeout(r, delay));
       }
 
       if (box._seq !== mySeq) return;
+      if (isBig || hype) {
+        // 決着直前のほんの一瞬のタメ
+        await new Promise(r => setTimeout(r, isBig ? 220 : 120));
+        if (box._seq !== mySeq) return;
+      }
+
+      if (success && (hype || isBig)) {
+        triggerFlash('rgba(16, 185, 129, 0.28)');
+        FX.burst(window.innerWidth / 2, window.innerHeight * 0.36, 36, ['#10b981', '#00e5ff', '#ffb800', '#ffffff']);
+      }
+
       resTxt.textContent = success ? 'SUCCESS!!' : 'FAILED...';
       resTxt.className = success
         ? 'font-num font-black text-2xl text-emerald-400 animate-pop'
@@ -3794,7 +3880,7 @@
 
       box._t = setTimeout(() => {
         if (box._seq === mySeq) box.classList.add('hidden');
-      }, 500);
+      }, isBig ? 640 : 520);
     }
 
     async function applyDamageWithExplosion(victim, dealer, dmg, drain, sid) {
@@ -4545,6 +4631,13 @@
       const container = document.getElementById('handContainer');
       container.innerHTML = '';
 
+      const typeStyles = {
+        attack:   { label: '攻', badge: 'bg-rose-500 text-white',      top: 'border-t-4 border-t-rose-400' },
+        support:  { label: '補', badge: 'bg-emerald-400 text-slate-950', top: 'border-t-4 border-t-emerald-300' },
+        override: { label: '割', badge: 'bg-amber-400 text-slate-950',  top: 'border-t-4 border-t-amber-300' },
+        defense:  { label: '防', badge: 'bg-cyan-400 text-slate-950',   top: 'border-t-4 border-t-cyan-300' }
+      };
+
       if (!p.alive) {
         const aliveTargets = State.players.filter(x => x.alive && x.id !== p.id);
         if (aliveTargets.length > 0) {
@@ -4562,13 +4655,13 @@
           }
           if (spec && spec.hand && spec.hand.length > 0) {
             spec.hand.forEach(c => {
-              const typeShort = c.type === 'attack' ? '攻' : c.type === 'support' ? '補' : c.type === 'override' ? '割' : '防';
-              const statText = c.dmg ? `${c.dmg}` : c.heal ? `+${c.heal}` : c.op === 'mul2' ? '×2' : c.op === 'mul3' ? '×3' : c.op === 'gamble4' ? '×4' : c.op === 'plus8' ? '+8' : c.op === 'halfDmg' ? '÷2' : c.reflect ? `${c.reflect}%` : c.dodge ? `${c.dodge}%` : c.block ? `-${c.block}` : c.half ? '½' : '★';
+              const ts = typeStyles[c.type] || typeStyles.attack;
+              const statText = c.dmg ? `${c.dmg}` : c.heal ? `+${c.heal}` : c.draw ? `+${c.draw}枚` : c.op === 'mul2' ? '×2' : c.op === 'mul3' ? '×3' : c.op === 'gamble4' ? '×4' : c.op === 'plus8' ? '+8' : c.op === 'halfDmg' ? '÷2' : c.reflect ? `${c.reflect}%` : c.dodge ? `${c.dodge}%` : c.block ? `-${c.block}` : c.half ? '½' : '★';
               const el = document.createElement('div');
-              el.className = `game-card flex-1 basis-0 min-w-0 rounded-xl p-1.5 sm:p-2 flex flex-col justify-between text-center border-2 bg-gradient-to-b ${c.color} opacity-90`;
+              el.className = `game-card flex-1 basis-0 min-w-0 rounded-xl p-1.5 sm:p-2 flex flex-col justify-between text-center border-2 ${ts.top} bg-gradient-to-b ${c.color} opacity-90`;
               el.innerHTML = `
                 <div class="flex items-center justify-between w-full gap-0.5 leading-none">
-                  <span class="text-[8px] sm:text-[9px] font-black px-1 py-0.5 rounded bg-black/45 text-white/95">${typeShort}</span>
+                  <span class="text-[8px] sm:text-[9px] font-black px-1 py-0.5 rounded ${ts.badge}">${ts.label}</span>
                   <span class="font-num font-black text-[10px] sm:text-xs text-white drop-shadow">${statText}</span>
                 </div>
                 <div class="my-1 sm:my-1.5 flex flex-col items-center">
@@ -4593,24 +4686,25 @@
 
       if (spectateBar) spectateBar.classList.add('hidden');
 
+      const isWideHand = p.hand.length > 5;
       p.hand.forEach(c => {
         const usable = isCardUsableNow(p, c);
         const selected = State.selectedCardUid === c.uid;
-        const typeShort = c.type === 'attack' ? '攻' : c.type === 'support' ? '補' : c.type === 'override' ? '割' : '防';
-        const statText = c.dmg ? `${c.dmg}` : c.heal ? `+${c.heal}` : c.op === 'mul2' ? '×2' : c.op === 'mul3' ? '×3' : c.op === 'gamble4' ? '×4' : c.op === 'plus8' ? '+8' : c.op === 'halfDmg' ? '÷2' : c.reflect ? `${c.reflect}%` : c.dodge ? `${c.dodge}%` : c.block ? `-${c.block}` : c.half ? '½' : '★';
+        const ts = typeStyles[c.type] || typeStyles.attack;
+        const statText = c.dmg ? `${c.dmg}` : c.heal ? `+${c.heal}` : c.draw ? `+${c.draw}枚` : c.op === 'mul2' ? '×2' : c.op === 'mul3' ? '×3' : c.op === 'gamble4' ? '×4' : c.op === 'plus8' ? '+8' : c.op === 'halfDmg' ? '÷2' : c.reflect ? `${c.reflect}%` : c.dodge ? `${c.dodge}%` : c.block ? `-${c.block}` : c.half ? '½' : '★';
         const hotClass = usable && (State.phase === 'override' || State.phase === 'defense') ? 'card-hot' : '';
         const preview = usable ? getCardLivePreview(c) : null;
 
         const el = document.createElement('button');
         el.onclick = () => onCardClick(c.uid);
         el.style.setProperty('--glow', c.glow || 'rgba(255,255,255,0.2)');
-        el.className = `game-card flex-1 basis-0 min-w-0 rounded-xl p-1.5 sm:p-2 flex flex-col justify-between text-center border-2 bg-gradient-to-b ${c.color} ${
+        el.className = `game-card ${isWideHand ? 'w-[64px] sm:w-[88px] shrink-0' : 'flex-1 basis-0 min-w-0'} rounded-xl p-1.5 sm:p-2 flex flex-col justify-between text-center border-2 ${ts.top} bg-gradient-to-b ${c.color} ${
           usable ? `card-usable cursor-pointer ${hotClass}` : 'card-disabled'
         } ${selected ? 'card-selected' : ''}`;
 
         el.innerHTML = `
           <div class="flex items-center justify-between w-full gap-0.5 leading-none">
-            <span class="text-[8px] sm:text-[9px] font-black px-1 py-0.5 rounded bg-black/45 text-white/95">${typeShort}</span>
+            <span class="text-[8px] sm:text-[9px] font-black px-1 py-0.5 rounded ${ts.badge}">${ts.label}</span>
             <span class="font-num font-black text-[10px] sm:text-xs text-white drop-shadow">${statText}</span>
           </div>
           <div class="my-1 sm:my-1.5 flex flex-col items-center">
