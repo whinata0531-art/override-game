@@ -931,7 +931,7 @@
     <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-6 sm:py-8 gap-5 relative">
       <!-- バージョン表示（画面右下） -->
       <div class="version-tag select-none">
-        v2.9-pre
+        v3.0-pre
       </div>
 
       <!-- タイトルロゴ -->
@@ -1177,15 +1177,15 @@
     <section id="gameScreen" class="hidden h-[100dvh] max-h-[100dvh] flex flex-col gap-1.5 py-1.5 safe-pb overflow-hidden">
 
       <!-- 上部ヘッダー -->
-      <header class="game-header shrink-0 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5 min-w-0">
-          <span class="font-num font-black text-xs sm:text-sm tracking-tight rainbow-text">OVERRIDE</span>
+      <header class="game-header shrink-0 flex items-center justify-between gap-1.5">
+        <div class="flex items-center gap-1 flex-1 min-w-0 overflow-hidden">
+          <span class="hidden sm:inline font-num font-black text-xs sm:text-sm tracking-tight rainbow-text shrink-0">OVERRIDE</span>
           <span id="turnCounterBadge" class="chip font-num shrink-0">T1</span>
-          <span id="onlineRoomPill" class="hidden chip chip-cyan font-num shrink-0"></span>
+          <span id="onlineRoomPill" class="hidden chip chip-cyan font-num truncate min-w-0"></span>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button onclick="openRulesModal('cards')" class="icon-btn is-gold" title="全カード図鑑・排出率" aria-label="カード図鑑">
-            🃏<span class="icon-label">図鑑</span>
+            🃏<span class="hidden sm:inline icon-label">図鑑</span>
           </button>
           <button onclick="openRulesModal('rules')" class="icon-btn" title="ルール" aria-label="ルール">
             📖
@@ -1273,9 +1273,6 @@
                 <div id="stackFlagsRow" class="flex flex-wrap gap-1 mt-1"></div>
               </div>
             </div>
-
-            <!-- 割り込み履歴チップ -->
-            <div id="stackChainHistory" class="flex flex-wrap items-center justify-center gap-1 max-h-[34px] overflow-y-auto no-scrollbar max-w-full px-1"></div>
 
             <!-- 防御カード表示 -->
             <div id="stackDefenseBadge" class="hidden px-2.5 py-0.5 rounded-lg bg-sky-500/20 border border-cyan-400/80 text-cyan-200 text-[10px] sm:text-[11px] font-black max-w-full truncate"></div>
@@ -4196,6 +4193,8 @@
       pushLog(isAoe
         ? `🌋 ${actor.name} ▶ 全員に【${card.name}(${card.dmg})】！`
         : `⚔️ ${actor.name} ▶ ${target.name} に【${card.name}(${card.dmg})】！`);
+      renderAll();
+      broadcastSync();
       broadcastEvent({ kind: 'SFX', sound: 'attack' });
       broadcastEvent({
         kind: 'CARD_PLAY',
@@ -4206,10 +4205,7 @@
         actorName: actor.name,
         targetName: isAoe ? '全員' : target.name
       });
-      renderAll();
-      broadcastSync();
 
-      await sleep(360, sid);
       await runOverridePhase(overrideSec, sid);
       await runDefensePhase(sid);
       await runResolvePhase(sid);
@@ -4451,6 +4447,15 @@
         if (line) triggerEmoteEvent(actor.id, line[Math.floor(Math.random() * line.length)]);
       }
 
+      if (State.mode !== 'local') {
+        const extend = Math.max(2200, (State.overrideEndsAt - Date.now()) + 1400);
+        const cap = State.mode === 'online' ? 5200 : 3800;
+        State.overrideEndsAt = Date.now() + Math.min(cap, extend);
+        State.overrideMaxMs = Math.max(State.overrideMaxMs, Math.min(cap, extend));
+      }
+
+      renderAll();
+      broadcastSync();
       broadcastEvent({ kind: 'SFX', sound: 'chain', val: State.stack.chainCount });
       broadcastEvent({ kind: 'POP_DMG' });
       broadcastEvent({
@@ -4463,19 +4468,9 @@
         targetName: State.stack.aoe ? '全員' : (State.players[State.stack.targetId]?.name || '')
       });
 
-      if (State.mode !== 'local') {
-        const extend = Math.max(2200, (State.overrideEndsAt - Date.now()) + 1400);
-        const cap = State.mode === 'online' ? 5200 : 3800;
-        State.overrideEndsAt = Date.now() + Math.min(cap, extend);
-        State.overrideMaxMs = Math.max(State.overrideMaxMs, Math.min(cap, extend));
-      }
-
       if (State.stack.dmg >= 30 && card.op !== 'halfDmg') {
         broadcastEvent({ kind: 'CUTIN', sub: `CHAIN ×${State.stack.chainCount} OVERDRIVE!!`, main: `⚡ 威力 ${State.stack.dmg} 突破!!`, grad: 'from-amber-500 via-rose-600 to-purple-700' });
       }
-
-      renderAll();
-      broadcastSync();
 
       if (State.mode === 'local' && State.overrideResolveFn) {
         State.overrideResolveFn(true);
@@ -5128,8 +5123,39 @@
       hideTargetPicker();
       if (State.mode === 'online' && !Net.isHost && Net.hostConn) {
         State.pendingActionLock = true;
-        Net.hostConn.send({ type: 'MAIN_ACTION', cardUid: card.uid, targetId });
         setTimeout(() => { State.pendingActionLock = false; }, 100);
+        // 楽観的UI更新：タップと同時に手札消費＆中央ステージへ即反映（二段ラグ解消）
+        try {
+          const me = State.players[State.viewingPlayerIdx];
+          if (me && State.phase === 'main') {
+            me.hand = me.hand.filter(c => c.uid !== card.uid);
+            if (card.type === 'attack') {
+              const isAoe = !!card.aoe;
+              State.stack = {
+                attackerId: me.id,
+                targetId: isAoe ? me.id : targetId,
+                aoe: isAoe,
+                aoeTargetIds: [],
+                aoeDefenses: {},
+                cardName: card.name,
+                cardIcon: card.icon,
+                cardShort: card.short || '',
+                dmg: card.dmg,
+                acc: card.acc,
+                pierce: !!card.pierce,
+                drain: !!card.drain,
+                chainCount: 0,
+                history: [],
+                defenseCard: null
+              };
+              SoundFX.playAttackDeclare();
+            }
+            renderAll();
+          }
+        } catch (e) {
+          console.warn('Optimistic main action skipped:', e);
+        }
+        safeSend(Net.hostConn, { type: 'MAIN_ACTION', cardUid: card.uid, targetId });
       } else if (State.humanMainResolve) {
         const fn = State.humanMainResolve;
         State.humanMainResolve = null;
@@ -5528,10 +5554,6 @@
       if (st.pierce) flagHtml.push(`<span class="px-1.5 py-0.5 rounded bg-rose-600/30 border border-rose-400 text-[9px] font-black text-rose-200">💀盾破壊</span>`);
       if (st.drain) flagHtml.push(`<span class="px-1.5 py-0.5 rounded bg-pink-600/30 border border-pink-400 text-[9px] font-black text-pink-200">🩸吸収</span>`);
       flags.innerHTML = flagHtml.join('');
-
-      document.getElementById('stackChainHistory').innerHTML = st.history.map(h =>
-        `<span class="px-1.5 py-0.5 rounded-full bg-slate-950/90 border border-amber-400/45 text-[9px] font-bold text-amber-200 whitespace-nowrap">${h.icon}${escapeHtml(h.actorName)}:${escapeHtml(h.label)}</span>`
-      ).join('');
 
       // 右端の連鎖スタック：連鎖（2枚以上）の時だけ、誰が何をやったかをミニカードで重ねて表示
       if (chainTrail) {
