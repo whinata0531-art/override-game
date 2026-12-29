@@ -4043,22 +4043,26 @@
       hideTargetPicker();
       if (State.mode === 'online' && !Net.isHost && Net.hostConn) {
         State.pendingActionLock = true;
+        setTimeout(() => { State.pendingActionLock = false; }, 100);
         // 楽観的UI更新（ホスト返信を待たず即座に手札消費＆ダメージ仮反映）
-        const me = State.players[State.viewingPlayerIdx];
-        if (me && State.stack && State.phase === 'override') {
-          me.hand = me.hand.filter(c => c.uid !== card.uid);
-          if (card.op === 'mul2') State.stack.dmg = Math.min(999, State.stack.dmg * 2);
-          else if (card.op === 'mul3') State.stack.dmg = Math.min(999, State.stack.dmg * 3);
-          else if (card.op === 'gamble4') { State.stack.dmg = Math.min(999, State.stack.dmg * 4); State.stack.acc = Math.min(State.stack.acc, 50); }
-          else if (card.op === 'plus8') State.stack.dmg = Math.min(999, State.stack.dmg + 8);
-          else if (card.op === 'halfDmg') State.stack.dmg = Math.max(1, Math.ceil(State.stack.dmg / 2));
-          else if (card.op === 'pierce') State.stack.pierce = true;
-          else if (card.op === 'redirect' && !State.stack.aoe && newTargetId !== null) State.stack.targetId = newTargetId;
-          SoundFX.playChain(State.stack.chainCount + 1);
-          renderAll();
+        try {
+          const me = State.players[State.viewingPlayerIdx];
+          if (me && State.stack && State.phase === 'override') {
+            me.hand = me.hand.filter(c => c.uid !== card.uid);
+            if (card.op === 'mul2') State.stack.dmg = Math.min(999, State.stack.dmg * 2);
+            else if (card.op === 'mul3') State.stack.dmg = Math.min(999, State.stack.dmg * 3);
+            else if (card.op === 'gamble4') { State.stack.dmg = Math.min(999, State.stack.dmg * 4); State.stack.acc = Math.min(State.stack.acc, 50); }
+            else if (card.op === 'plus8') State.stack.dmg = Math.min(999, State.stack.dmg + 8);
+            else if (card.op === 'halfDmg') State.stack.dmg = Math.max(1, Math.ceil(State.stack.dmg / 2));
+            else if (card.op === 'pierce') State.stack.pierce = true;
+            else if (card.op === 'redirect' && !State.stack.aoe && newTargetId !== null) State.stack.targetId = newTargetId;
+            SoundFX.playOverrideChain(State.stack.chainCount + 1);
+            renderAll();
+          }
+        } catch (e) {
+          console.warn('Optimistic override skipped:', e);
         }
         Net.hostConn.send({ type: 'OVERRIDE_ACTION', cardUid: card.uid, newTargetId });
-        setTimeout(() => { State.pendingActionLock = false; }, 100);
       } else {
         applyOverrideCard(State.players[State.viewingPlayerIdx], card, newTargetId);
       }
