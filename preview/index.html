@@ -366,7 +366,7 @@
     <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-4 sm:py-6 gap-4 relative">
       <!-- バージョン表示（画面右下） -->
       <div class="fixed bottom-2 right-3 text-[10px] font-num font-bold text-slate-500/80 pointer-events-none select-none z-20">
-        v2.6-pre
+        v2.6-pre2
       </div>
       <!-- タイトルロゴ -->
       <div class="text-center space-y-1.5">
@@ -718,8 +718,8 @@
         <!-- 飛び出しカード演出ステージ（中央DMG数値を隠さない右上ミニ配置） -->
         <div id="cardStageOverlay" class="hidden absolute top-1.5 right-1.5 pointer-events-none z-30 flex items-start justify-end max-w-[52%] sm:max-w-[44%]"></div>
 
-        <!-- 盤面右端に残っていくミニカード履歴（最新4枚） -->
-        <div id="playedCardsTrail" class="absolute right-1.5 top-8 bottom-7 pointer-events-none z-20 flex flex-col justify-end items-end gap-1 max-w-[106px] sm:max-w-[128px] overflow-hidden"></div>
+        <!-- 盤面右端の連鎖スタック（連鎖中だけ表示・誰が何をやったか重ねて可視化） -->
+        <div id="playedCardsTrail" class="hidden absolute right-1.5 top-8 bottom-7 pointer-events-none z-20 flex flex-col justify-center items-end gap-0 max-w-[116px] sm:max-w-[144px] overflow-hidden"></div>
 
         <!-- 確率ルーレットオーバーレイ（arenaPanel直下・最前面で見切れ防止） -->
         <div id="rouletteBox" class="hidden absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-1.5 z-40 border-2 border-amber-400/85 shadow-2xl px-3 transition-all duration-150">
@@ -3184,20 +3184,6 @@
           stage.classList.add('hidden');
           stage.innerHTML = '';
         }
-        // 飛び出し後、盤面右端にさらに小さなミニカードとして残す（最新4枚）
-        const trail = document.getElementById('playedCardsTrail');
-        if (trail) {
-          const mini = document.createElement('div');
-          mini.className = `mini-card-anim flex items-center gap-1 rounded-md border ${rs.top} bg-gradient-to-r ${rs.color} px-1.5 py-0.5 shadow-md max-w-full opacity-90`;
-          mini.innerHTML = `
-            <span class="text-[11px] leading-none shrink-0">${cardIcon}</span>
-            <span class="text-[8.5px] font-black text-white truncate leading-none">${cardName}</span>
-          `;
-          trail.appendChild(mini);
-          while (trail.children.length > 4) {
-            trail.removeChild(trail.firstChild);
-          }
-        }
       }, 820);
     }
 
@@ -4851,6 +4837,7 @@
       panel.classList.toggle('arena-override', State.phase === 'override');
 
       const koBadge = document.getElementById('koReachBadge');
+      const chainTrail = document.getElementById('playedCardsTrail');
       if (!State.stack) {
         panel.classList.remove('rainbow-border');
         document.getElementById('stackIdleView').classList.remove('hidden');
@@ -4858,6 +4845,10 @@
         document.getElementById('idleMainMsg').textContent = State.idleMain || 'ターン進行中…';
         document.getElementById('idleSubMsg').textContent = State.idleSub || '';
         if (koBadge) koBadge.classList.add('hidden');
+        if (chainTrail) {
+          chainTrail.classList.add('hidden');
+          chainTrail.innerHTML = '';
+        }
         return;
       }
 
@@ -4909,6 +4900,56 @@
       document.getElementById('stackChainHistory').innerHTML = st.history.map(h =>
         `<span class="px-1.5 py-0.5 rounded-full bg-slate-950/90 border border-amber-400/45 text-[9px] font-bold text-amber-200 whitespace-nowrap">${h.icon}${escapeHtml(h.actorName)}:${escapeHtml(h.label)}</span>`
       ).join('');
+
+      // 右端の連鎖スタック：連鎖（2枚以上）の時だけ、誰が何をやったかをミニカードで重ねて表示
+      if (chainTrail) {
+        const items = [
+          {
+            role: 'attack',
+            who: State.players[st.attackerId]?.name || '?',
+            icon: st.cardIcon || '⚔️',
+            act: st.cardName || '攻撃'
+          }
+        ];
+        st.history.forEach(h => {
+          items.push({
+            role: 'override',
+            who: h.actorName || '?',
+            icon: h.icon || '⚡',
+            act: h.label || ''
+          });
+        });
+        if (st.defenseCard) {
+          items.push({
+            role: 'defense',
+            who: State.players[st.targetId]?.name || '?',
+            icon: st.defenseCard.icon || '🛡️',
+            act: st.defenseCard.name || '防御'
+          });
+        }
+
+        if (items.length >= 2) {
+          const shown = items.slice(-6);
+          chainTrail.innerHTML = shown.map((it, idx) => {
+            const rs = ROLE_STYLE[it.role] || ROLE_STYLE.override;
+            const z = 10 + idx;
+            const overlap = idx === 0 ? '' : '-mt-0.5';
+            return `
+              <div class="${overlap} w-full flex items-center gap-1 rounded-md border ${rs.top} bg-gradient-to-r ${rs.color} px-1.5 py-0.5 shadow-[0_3px_10px_rgba(0,0,0,0.65)]" style="z-index:${z}">
+                <span class="text-[11px] leading-none shrink-0">${it.icon}</span>
+                <div class="min-w-0 flex-1 leading-tight text-left">
+                  <div class="text-[7.5px] font-bold text-white/85 truncate">${escapeHtml(it.who)}</div>
+                  <div class="text-[9px] font-black text-amber-100 truncate">${escapeHtml(it.act)}</div>
+                </div>
+              </div>
+            `;
+          }).join('');
+          chainTrail.classList.remove('hidden');
+        } else {
+          chainTrail.classList.add('hidden');
+          chainTrail.innerHTML = '';
+        }
+      }
 
       const defEl = document.getElementById('stackDefenseBadge');
       if (st.defenseCard) {
