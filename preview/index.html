@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#06070d">
   <title>OVERRIDE — 割り込み数値改変バトル</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -13,9 +14,14 @@
   <!-- MQTT.js (4G/5G・異なるWi-Fi間でも確実に繋がるWSSリレー通信) -->
   <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
   <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800;900&family=Noto+Sans+JP:wght@500;700;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
 
   <style>
+    /* =========================================================
+       デザイントークン
+       ========================================================= */
     :root {
       --bg-base: #06070d;
       --surface: #111525;
@@ -25,6 +31,14 @@
       --neon-cyan: #00e5ff;
       --neon-purple: #a855f7;
       --neon-emerald: #10b981;
+
+      --line: rgba(148, 163, 184, 0.12);
+      --line-strong: rgba(148, 163, 184, 0.22);
+      --ink: #f1f5f9;
+      --ink-dim: #8a94ab;
+      --ink-faint: #5b6580;
+      --well: rgba(3, 5, 12, 0.62);
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     * {
@@ -37,22 +51,42 @@
       user-select: text;
     }
 
+    html {
+      background-color: var(--bg-base);
+    }
+
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
-      background-color: var(--bg-base);
-      background-image:
-        radial-gradient(ellipse at 50% -10%, rgba(124, 58, 237, 0.24), transparent 55%),
-        radial-gradient(circle at 12% 85%, rgba(0, 229, 255, 0.12), transparent 45%),
-        radial-gradient(circle at 88% 82%, rgba(255, 46, 95, 0.14), transparent 45%),
-        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 100% 100%, 26px 26px, 26px 26px;
-      color: #f8fafc;
-      font-family: 'Noto Sans JP', 'Inter', sans-serif;
+      color: var(--ink);
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
       overflow-x: hidden;
       overscroll-behavior: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background:
+        radial-gradient(ellipse 85% 50% at 50% -10%, rgba(124, 58, 237, 0.26), transparent 62%),
+        radial-gradient(circle at 8% 92%, rgba(0, 229, 255, 0.10), transparent 42%),
+        radial-gradient(circle at 92% 88%, rgba(255, 46, 95, 0.12), transparent 42%),
+        var(--bg-base);
+    }
+
+    /* 背景グリッド（中央に向かってフェード） */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.032) 1px, transparent 1px);
+      background-size: 28px 28px;
+      -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 30%, #000 25%, transparent 85%);
+      mask-image: radial-gradient(ellipse 90% 70% at 50% 30%, #000 25%, transparent 85%);
     }
 
     .font-num {
@@ -60,14 +94,592 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* ガラス風パネル */
+    /* =========================================================
+       パネル
+       ========================================================= */
     .glass-panel {
-      background: linear-gradient(180deg, rgba(21, 26, 46, 0.94) 0%, rgba(13, 16, 30, 0.96) 100%);
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      background: linear-gradient(180deg, rgba(23, 28, 50, 0.92) 0%, rgba(12, 15, 28, 0.95) 100%);
+      border: 1px solid var(--line-strong);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 24px 48px -18px rgba(0, 0, 0, 0.75);
+    }
+    .panel-blur {
+      background: linear-gradient(180deg, rgba(23, 28, 50, 0.80) 0%, rgba(12, 15, 28, 0.88) 100%);
+      -webkit-backdrop-filter: blur(16px) saturate(1.2);
+      backdrop-filter: blur(16px) saturate(1.2);
+    }
+    .well {
+      background: var(--well);
+      border: 1px solid var(--line);
     }
 
-    /* 画面シェイク */
+    /* 小見出し */
+    .eyebrow {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+    }
+
+    /* チップ */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1.4;
+      white-space: nowrap;
+      border: 1px solid var(--line-strong);
+      background: rgba(30, 36, 60, 0.7);
+      color: #cbd5e1;
+    }
+    .chip-gold { background: rgba(255, 184, 0, 0.12); border-color: rgba(255, 184, 0, 0.35); color: #fcd34d; }
+    .chip-cyan { background: rgba(0, 229, 255, 0.12); border-color: rgba(0, 229, 255, 0.38); color: #67e8f9; }
+
+    .stat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-dim);
+      background: var(--well);
+      border: 1px solid var(--line);
+    }
+
+    /* =========================================================
+       ボタン
+       ========================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      font-weight: 900;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      transition: transform 0.12s ease, filter 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+    }
+    .btn:hover:not(:disabled) { filter: brightness(1.08); }
+
+    .btn-primary {
+      color: #fff;
+      background: linear-gradient(100deg, #e11d48 0%, #f59e0b 52%, #9333ea 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 12px 28px -10px rgba(255, 46, 95, 0.7);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+    .btn-online {
+      color: #fff;
+      background: linear-gradient(100deg, #7c3aed 0%, #2563eb 55%, #06b6d4 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 12px 28px -10px rgba(124, 58, 237, 0.75);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+    .btn-local {
+      color: #fff;
+      background: linear-gradient(100deg, #f59e0b 0%, #e11d48 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 12px 28px -10px rgba(245, 158, 11, 0.6);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+    .btn-success {
+      color: #04120c;
+      background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -2px 0 rgba(0, 0, 0, 0.18), 0 8px 20px -10px rgba(16, 185, 129, 0.8);
+    }
+    .btn-cyan {
+      color: #031014;
+      background: linear-gradient(180deg, #67e8f9 0%, #06b6d4 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -2px 0 rgba(0, 0, 0, 0.18), 0 8px 20px -10px rgba(6, 182, 212, 0.8);
+    }
+    .btn-secondary {
+      color: #e2e8f0;
+      background: rgba(30, 36, 60, 0.85);
+      border-color: var(--line-strong);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .btn-secondary:hover:not(:disabled) { background: rgba(42, 49, 80, 0.95); filter: none; }
+    .btn-ghost {
+      color: #67e8f9;
+      background: transparent;
+    }
+    .btn-ghost:hover:not(:disabled) { background: rgba(0, 229, 255, 0.08); filter: none; }
+    .btn-danger-soft {
+      color: #fecdd3;
+      background: rgba(76, 5, 25, 0.55);
+      border-color: rgba(244, 63, 94, 0.38);
+    }
+    .btn-danger-soft:hover:not(:disabled) { background: rgba(110, 10, 38, 0.7); filter: none; }
+    .btn-tint {
+      color: var(--tint, #e2e8f0);
+      background: color-mix(in srgb, var(--tint, #94a3b8) 13%, transparent);
+      border-color: color-mix(in srgb, var(--tint, #94a3b8) 42%, transparent);
+    }
+    .btn-tint:hover:not(:disabled) { background: color-mix(in srgb, var(--tint, #94a3b8) 22%, transparent); filter: none; }
+
+    /* 立体押し込み */
+    .btn-3d {
+      transition: transform 0.1s ease, filter 0.12s ease, box-shadow 0.1s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(2px) scale(0.985);
+    }
+    .btn-3d:disabled, .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: saturate(0.6);
+    }
+
+    /* アイコンボタン（ヘッダー等） */
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-width: 32px;
+      height: 32px;
+      padding: 0 6px;
+      border-radius: 10px;
+      font-size: 14px;
+      line-height: 1;
+      color: #cbd5e1;
+      background: rgba(30, 36, 60, 0.7);
+      border: 1px solid var(--line);
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease, color 0.15s ease;
+    }
+    .icon-btn:hover { background: rgba(44, 52, 84, 0.9); border-color: var(--line-strong); }
+    .icon-btn:active { transform: scale(0.94); }
+    .icon-btn .icon-label { font-size: 10px; font-weight: 900; letter-spacing: 0.02em; }
+    .icon-btn.is-gold { color: #fde68a; background: rgba(255, 184, 0, 0.12); border-color: rgba(255, 184, 0, 0.35); }
+    .icon-btn.is-danger { color: #fda4af; background: rgba(76, 5, 25, 0.5); border-color: rgba(244, 63, 94, 0.32); }
+    .icon-btn.is-muted { color: #64748b; background: rgba(15, 18, 32, 0.8); }
+
+    /* フォーカスリング（キーボード操作時） */
+    .btn:focus-visible, .icon-btn:focus-visible, .seg-btn:focus-visible, .game-card:focus-visible, .rival:focus-visible {
+      outline: 2px solid var(--neon-cyan);
+      outline-offset: 2px;
+    }
+
+    /* =========================================================
+       セグメントコントロール / モードタイル
+       ========================================================= */
+    .seg {
+      display: grid;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 16px;
+      background: var(--well);
+      border: 1px solid var(--line);
+    }
+    .seg-btn {
+      --accent: #fbbf24;
+      position: relative;
+      border-radius: 12px;
+      padding: 0.5rem 0.25rem;
+      font-weight: 900;
+      color: var(--ink-dim);
+      border: 1px solid transparent;
+      transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.1s ease;
+    }
+    .seg-btn:hover { color: #e2e8f0; background: rgba(255, 255, 255, 0.035); }
+    .seg-btn:active { transform: scale(0.97); }
+    .seg-btn.is-active {
+      color: var(--accent);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 20%, transparent), color-mix(in srgb, var(--accent) 8%, transparent));
+      border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+      box-shadow: 0 8px 18px -10px var(--accent), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .seg-sm .seg-btn { padding: 0.3rem 0.65rem; border-radius: 10px; font-size: 11px; }
+    .seg-sm { padding: 3px; border-radius: 13px; gap: 3px; }
+
+    .mode-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 0.6rem 0.25rem 0.55rem;
+    }
+    .mode-tile .mode-icon { font-size: 22px; line-height: 1; transition: transform 0.2s var(--ease-out); }
+    .mode-tile .mode-label { font-size: 12px; font-weight: 900; line-height: 1.2; margin-top: 3px; }
+    .mode-tile .mode-sub { font-size: 9.5px; font-weight: 700; opacity: 0.7; line-height: 1.2; }
+    .mode-tile.is-active .mode-icon { transform: scale(1.12); }
+
+    /* =========================================================
+       入力
+       ========================================================= */
+    .field {
+      background: rgba(3, 5, 12, 0.72);
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      color: #fff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+    .field::placeholder { color: #4b5570; }
+    .field:focus {
+      outline: none;
+      border-color: rgba(0, 229, 255, 0.7);
+      box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.14);
+      background: rgba(3, 5, 12, 0.9);
+    }
+
+    .divider-label {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ink-faint);
+      letter-spacing: 0.14em;
+    }
+    .divider-label::before, .divider-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--line-strong), transparent);
+    }
+
+    .notice {
+      padding: 0.55rem 0.7rem;
+      border-radius: 12px;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    /* アバター */
+    .avatar-btn {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      background: radial-gradient(circle at 30% 25%, rgba(103, 232, 249, 0.35), transparent 60%), linear-gradient(135deg, rgba(6, 182, 212, 0.28), rgba(79, 70, 229, 0.4));
+      border: 1px solid rgba(103, 232, 249, 0.45);
+      box-shadow: 0 8px 20px -10px rgba(6, 182, 212, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    }
+    .avatar-badge {
+      position: absolute;
+      right: -4px;
+      bottom: -4px;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 900;
+      color: #031014;
+      background: #67e8f9;
+      border: 2px solid #0c0f1c;
+      pointer-events: none;
+    }
+
+    /* タイトルロゴ */
+    .logo-title {
+      font-family: 'Orbitron', 'Inter', sans-serif;
+      font-weight: 900;
+      font-size: clamp(3rem, 14vw, 4.25rem);
+      line-height: 1;
+      letter-spacing: -0.02em;
+      padding: 0.15rem 0;
+    }
+    .version-tag {
+      position: fixed;
+      bottom: max(0.5rem, env(safe-area-inset-bottom));
+      right: 0.75rem;
+      font-family: 'Orbitron', 'Inter', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      color: rgba(100, 116, 139, 0.8);
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    /* 部屋コード */
+    .room-code-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 20px;
+      padding: 1rem;
+      text-align: center;
+      background: radial-gradient(ellipse at 50% 0%, rgba(255, 184, 0, 0.13), transparent 70%), rgba(3, 5, 12, 0.75);
+      border: 1px solid rgba(255, 184, 0, 0.3);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    /* =========================================================
+       ゲーム画面
+       ========================================================= */
+    .game-header {
+      background: rgba(12, 15, 28, 0.86);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 4px 4px 4px 10px;
+      box-shadow: 0 10px 24px -16px rgba(0, 0, 0, 0.9);
+    }
+
+    /* フェーズ進行ステッパー */
+    .phase-track {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 3px;
+      padding: 3px;
+      border-radius: 12px;
+      background: var(--well);
+      border: 1px solid var(--line);
+    }
+    .phase-step {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 3px 0;
+      border-radius: 9px;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--ink-faint);
+      border: 1px solid transparent;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .phase-step::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: currentColor;
+      opacity: 0.55;
+      flex-shrink: 0;
+    }
+    .phase-step.is-done { color: #7d879f; background: rgba(255, 255, 255, 0.025); }
+    .phase-step.is-active { font-weight: 900; }
+    .phase-step.is-active::before { opacity: 1; box-shadow: 0 0 8px currentColor; }
+    .phase-step.step-main.is-active {
+      background: rgba(14, 165, 233, 0.2);
+      color: #bae6fd;
+      border-color: rgba(56, 189, 248, 0.6);
+    }
+    .phase-step.step-override.is-active {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fde68a;
+      border-color: rgba(251, 191, 36, 0.7);
+    }
+    .phase-step.step-defense.is-active {
+      background: rgba(168, 85, 247, 0.22);
+      color: #e9d5ff;
+      border-color: rgba(192, 132, 252, 0.65);
+    }
+    .phase-step.step-resolve.is-active {
+      background: rgba(244, 63, 94, 0.22);
+      color: #fecdd3;
+      border-color: rgba(251, 113, 133, 0.65);
+    }
+
+    /* ライバルカード */
+    .rival {
+      position: relative;
+      border-radius: 14px;
+      padding: 7px 9px 8px;
+      background: linear-gradient(180deg, rgba(25, 30, 54, 0.94), rgba(15, 18, 34, 0.94));
+      border: 1px solid var(--line-strong);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+    }
+    .rival.is-turn {
+      border-color: rgba(34, 211, 238, 0.8);
+      box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.3), 0 0 18px -4px rgba(0, 229, 255, 0.5);
+    }
+    .rival.is-target {
+      background: linear-gradient(180deg, rgba(76, 5, 25, 0.75), rgba(40, 6, 18, 0.85));
+      border-color: rgba(244, 63, 94, 0.9);
+      box-shadow: inset 0 0 0 1px rgba(244, 63, 94, 0.35), 0 0 20px -4px rgba(255, 46, 95, 0.6);
+    }
+    .rival.is-spectated {
+      background: linear-gradient(180deg, rgba(8, 51, 68, 0.7), rgba(8, 30, 44, 0.85));
+      border-color: rgba(103, 232, 249, 0.85);
+      box-shadow: 0 0 16px -4px rgba(0, 229, 255, 0.45);
+      cursor: pointer;
+    }
+    .rival.is-pickable {
+      background: linear-gradient(180deg, rgba(69, 39, 3, 0.7), rgba(40, 24, 4, 0.85));
+      border-color: rgba(251, 191, 36, 0.9);
+    }
+    .rival.is-browsable { cursor: pointer; }
+    .rival.is-browsable:hover { border-color: rgba(103, 232, 249, 0.6); }
+    .rival-tag {
+      position: absolute;
+      top: -8px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 8.5px;
+      font-weight: 900;
+      line-height: 1.5;
+      white-space: nowrap;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+      z-index: 20;
+    }
+
+    /* HPバー */
+    .hp-track {
+      position: relative;
+      width: 100%;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(2, 4, 10, 0.9);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.04);
+    }
+    .hp-track .hp-main {
+      border-radius: 999px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .hp-trail {
+      transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+    }
+    .hp-main {
+      transition: width 0.18s ease-out;
+    }
+
+    /* アリーナ */
+    #arenaPanel {
+      background:
+        radial-gradient(ellipse 70% 60% at 50% 45%, rgba(124, 58, 237, 0.10), transparent 70%),
+        linear-gradient(180deg, rgba(20, 24, 44, 0.92) 0%, rgba(10, 12, 24, 0.96) 100%);
+    }
+
+    /* スタンプチップ */
+    .emote-chip {
+      flex: 1 1 0;
+      min-width: fit-content;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+      background: rgba(15, 18, 34, 0.75);
+      border: 1px solid var(--line);
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+    .emote-chip:hover { background: rgba(30, 36, 60, 0.9); border-color: var(--line-strong); }
+    .emote-chip:active { transform: scale(0.95); }
+
+    /* アクションガイド */
+    .guide-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border: 1px solid var(--line);
+      background: var(--well);
+      color: var(--ink-dim);
+      font-weight: 700;
+    }
+    @media (min-width: 640px) { .guide-pill { font-size: 11.5px; } }
+    .guide-pill.tone-cyan   { background: rgba(6, 182, 212, 0.12);  border-color: rgba(34, 211, 238, 0.42); color: #a5f3fc; }
+    .guide-pill.tone-amber  { background: rgba(245, 158, 11, 0.16); border-color: rgba(251, 191, 36, 0.55); color: #fde68a; font-weight: 900; }
+    .guide-pill.tone-rose   { background: rgba(225, 29, 72, 0.2);   border-color: rgba(251, 113, 133, 0.6); color: #ffe4e6; font-weight: 900; }
+    .guide-pill.tone-purple { background: rgba(147, 51, 234, 0.2);  border-color: rgba(232, 121, 249, 0.55); color: #f5d0fe; font-weight: 900; }
+    .guide-pill.tone-resolve{ background: rgba(244, 63, 94, 0.14);  border-color: rgba(251, 113, 133, 0.4); color: #fecdd3; }
+
+    /* アクションボタン（パス・受ける・呪い） */
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25rem;
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 900;
+      color: #fff;
+      white-space: nowrap;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -2px 0 rgba(0, 0, 0, 0.25), 0 6px 14px -6px rgba(0, 0, 0, 0.7);
+    }
+    .action-btn.act-pass   { background: linear-gradient(180deg, #475569, #334155); }
+    .action-btn.act-take   { background: linear-gradient(180deg, #e11d48, #9f1239); }
+    .action-btn.act-curse1 { background: linear-gradient(180deg, #9333ea, #6b21a8); }
+    .action-btn.act-curse2 { background: linear-gradient(180deg, #c026d3, #86198f); }
+
+    /* =========================================================
+       手札カード
+       ========================================================= */
+    .game-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 14px;
+      box-shadow: 0 8px 16px -6px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, opacity 0.18s ease, filter 0.18s ease;
+    }
+    .game-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 34%, transparent 58%);
+      pointer-events: none;
+    }
+    .game-card::after {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+    }
+    .card-orb {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.24), rgba(0, 0, 0, 0.28) 72%);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 4px 10px -4px rgba(0, 0, 0, 0.6);
+    }
+    @media (min-width: 640px) { .card-orb { width: 44px; height: 44px; } }
+    .game-card.card-usable {
+      box-shadow: 0 8px 16px -6px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.24), 0 0 14px var(--glow, rgba(255, 255, 255, 0.18));
+    }
+    .game-card.card-usable:hover {
+      transform: translateY(-6px) scale(1.03);
+      z-index: 20;
+    }
+    .game-card.card-usable:active {
+      transform: translateY(-2px) scale(0.98);
+    }
+    .game-card.card-selected {
+      transform: translateY(-10px) scale(1.05) !important;
+      z-index: 30;
+      box-shadow: 0 14px 28px -6px rgba(0, 229, 255, 0.55), 0 0 0 2.5px #ffffff !important;
+    }
+    .game-card.card-disabled {
+      opacity: 0.34;
+      filter: grayscale(0.7) brightness(0.8);
+      transform: translateY(3px) scale(0.97);
+      cursor: not-allowed;
+    }
+
+    /* 使用可能割り込み札の微妙な呼吸パルス */
+    @keyframes usable-pulse {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.16); }
+    }
+    .card-hot {
+      animation: usable-pulse 1.1s ease-in-out infinite;
+    }
+
+    /* =========================================================
+       演出（既存の雰囲気を維持）
+       ========================================================= */
     @keyframes shake-sm {
       0%, 100% { transform: translate(0, 0); }
       20% { transform: translate(-4px, 3px); }
@@ -96,10 +708,12 @@
       background: linear-gradient(90deg, #ff2e5f, #ffb800, #10b981, #00e5ff, #a855f7, #ff2e5f);
       background-size: 200% auto;
       -webkit-background-clip: text;
+      background-clip: text;
       -webkit-text-fill-color: transparent;
       animation: rainbow-flow 1.2s linear infinite;
-      filter: drop-shadow(0 0 14px rgba(255, 184, 0, 0.72));
+      filter: drop-shadow(0 0 14px rgba(255, 184, 0, 0.6));
     }
+    .logo-title.rainbow-text { animation-duration: 3s; }
     .rainbow-border {
       border: 2px solid transparent !important;
       background-image: linear-gradient(180deg, rgba(16, 19, 36, 0.98), rgba(10, 12, 24, 0.98)), linear-gradient(90deg, #ff2e5f, #ffb800, #00e5ff, #a855f7, #ff2e5f) !important;
@@ -123,58 +737,6 @@
     }
     .arena-override {
       animation: override-glow 0.85s ease-in-out infinite;
-    }
-
-    /* ダメージ遅延ゴーストバー（格ゲー風HP減少演出） */
-    .hp-trail {
-      transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
-    }
-    .hp-main {
-      transition: width 0.18s ease-out;
-    }
-
-    /* カードUI：5枚同時表示＆選択時リフトアップ */
-    .game-card {
-      position: relative;
-      overflow: hidden;
-      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, opacity 0.18s ease, filter 0.18s ease;
-    }
-    .game-card::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(140deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.03) 36%, transparent 60%);
-      pointer-events: none;
-    }
-    .game-card.card-usable {
-      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.22), 0 0 12px var(--glow, rgba(255, 255, 255, 0.18));
-    }
-    .game-card.card-usable:hover {
-      transform: translateY(-6px) scale(1.03);
-      z-index: 20;
-    }
-    .game-card.card-usable:active {
-      transform: translateY(-2px) scale(0.98);
-    }
-    .game-card.card-selected {
-      transform: translateY(-10px) scale(1.05) !important;
-      z-index: 30;
-      box-shadow: 0 12px 24px rgba(0, 229, 255, 0.45), 0 0 0 2.5px #ffffff !important;
-    }
-    .game-card.card-disabled {
-      opacity: 0.34;
-      filter: grayscale(0.7) brightness(0.8);
-      transform: translateY(3px) scale(0.97);
-      cursor: not-allowed;
-    }
-
-    /* 使用可能割り込み札の微妙な呼吸パルス */
-    @keyframes usable-pulse {
-      0%, 100% { filter: brightness(1); }
-      50% { filter: brightness(1.16); }
-    }
-    .card-hot {
-      animation: usable-pulse 1.1s ease-in-out infinite;
     }
 
     /* 数値バウンス */
@@ -228,21 +790,14 @@
       animation: stamp-pop 2.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
-    /* 立体ボタン */
-    .btn-3d {
-      transition: transform 0.1s ease, filter 0.12s ease, box-shadow 0.1s ease;
-    }
-    .btn-3d:active:not(:disabled) {
-      transform: translateY(2px);
-    }
-    .btn-3d:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
     /* スクロールバー非表示 */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* 細いスクロールバー（モーダル等） */
+    .thin-scroll { scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, 0.25) transparent; }
+    .thin-scroll::-webkit-scrollbar { width: 6px; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
 
     /* エフェクトCanvas & フラッシュ */
     #fxCanvas {
@@ -260,31 +815,6 @@
       z-index: 55;
       opacity: 0;
       transition: opacity 0.12s ease-out;
-    }
-
-    /* フェーズ進行ステップバー（落ち着いた表示） */
-    .phase-step {
-      transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
-    }
-    .phase-step.step-main {
-      background: rgba(14, 165, 233, 0.22);
-      color: #bae6fd;
-      border-color: rgba(56, 189, 248, 0.65);
-    }
-    .phase-step.step-override {
-      background: rgba(245, 158, 11, 0.24);
-      color: #fde68a;
-      border-color: rgba(251, 191, 36, 0.72);
-    }
-    .phase-step.step-defense {
-      background: rgba(168, 85, 247, 0.24);
-      color: #e9d5ff;
-      border-color: rgba(192, 132, 252, 0.68);
-    }
-    .phase-step.step-resolve {
-      background: rgba(244, 63, 94, 0.24);
-      color: #fecdd3;
-      border-color: rgba(251, 113, 133, 0.68);
     }
 
     /* カードが前に飛び出すアニメーション（コンパクト＆短め） */
@@ -320,20 +850,57 @@
 
     /* 死亡プレイヤー用の暗い赤系斜線背景 */
     .dead-card-overlay {
-      background-color: rgba(24, 6, 12, 0.88);
+      background-color: rgba(24, 6, 12, 0.88) !important;
       background-image: repeating-linear-gradient(
         -45deg,
         rgba(190, 18, 60, 0.14) 0px,
         rgba(190, 18, 60, 0.14) 6px,
         transparent 6px,
         transparent 14px
-      );
+      ) !important;
       border-color: rgba(159, 18, 57, 0.65) !important;
     }
+
+    /* =========================================================
+       画面遷移・モーダル
+       ========================================================= */
+    @keyframes screen-in {
+      0% { opacity: 0; transform: translateY(8px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    #titleScreen:not(.hidden), #roomLobbyScreen:not(.hidden), #resultScreen:not(.hidden) {
+      animation: screen-in 0.32s var(--ease-out);
+    }
+
+    @keyframes sheet-in {
+      0% { opacity: 0; transform: translateY(24px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-backdrop:not(.hidden) > .sheet {
+      animation: sheet-in 0.26s var(--ease-out);
+    }
+    .sheet-handle {
+      width: 36px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.3);
+      margin: 0 auto;
+    }
+    @media (min-width: 640px) { .sheet-handle { display: none; } }
 
     /* 安全余白対応 */
     .safe-pb {
       padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+
+    /* 動きを減らす設定への配慮（装飾アニメのみ停止） */
+    @media (prefers-reduced-motion: reduce) {
+      .card-hot, .logo-title.rainbow-text, .mode-tile .mode-icon,
+      #titleScreen:not(.hidden), #roomLobbyScreen:not(.hidden), #resultScreen:not(.hidden),
+      .modal-backdrop:not(.hidden) > .sheet {
+        animation: none !important;
+        transition: none !important;
+      }
     }
   </style>
 </head>
@@ -360,123 +927,124 @@
   </div>
 
   <!-- メインアプリコンテナ -->
-  <div id="appShell" class="w-full max-w-2xl flex flex-col min-h-[100dvh] px-2 sm:px-4 relative">
+  <div id="appShell" class="w-full max-w-2xl flex flex-col min-h-[100dvh] px-2.5 sm:px-4 relative">
 
     <!-- ==================== 1. タイトル＆ロビー画面 ==================== -->
-    <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-4 sm:py-6 gap-4 relative">
+    <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-6 sm:py-8 gap-5 relative">
       <!-- バージョン表示（画面右下） -->
-      <div class="fixed bottom-2 right-3 text-[10px] font-num font-bold text-slate-500/80 pointer-events-none select-none z-20">
-        v2.7-pre
+      <div class="version-tag select-none">
+        v2.8-pre
       </div>
+
       <!-- タイトルロゴ -->
-      <div class="text-center space-y-1.5">
-        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-[11px] font-bold tracking-wider">
+      <header class="text-center space-y-2.5">
+        <div class="chip chip-gold text-[11px] px-3 py-1">
           <span>⚡ 2〜5人オンライン対応・割り込み頭脳バトル</span>
         </div>
-        <h1 class="text-5xl sm:text-6xl font-black font-num tracking-tighter rainbow-text leading-none py-1">
-          OVERRIDE
-        </h1>
-        <p class="text-slate-300 text-xs sm:text-sm max-w-sm mx-auto font-medium leading-relaxed">
+        <h1 class="logo-title rainbow-text">OVERRIDE</h1>
+        <p class="text-slate-300/90 text-xs sm:text-sm max-w-sm mx-auto font-medium leading-relaxed">
           普通の「攻撃7」を割り込み連鎖で<span class="text-amber-300 font-bold">「威力56・盾破壊・対象1位」</span>へ魔改造。<br>
           無音の0.48秒の果てに、誰かが吹っ飛ぶ。
         </p>
-      </div>
+      </header>
 
       <!-- ロビーカード -->
-      <div class="w-full max-w-md glass-panel rounded-3xl p-4 sm:p-5 space-y-4">
+      <div class="w-full max-w-md glass-panel panel-blur rounded-[28px] p-4 sm:p-5 space-y-4">
 
         <!-- 自分のプロフィール（全モード共通） -->
-        <div class="flex items-center gap-2.5 bg-slate-950/60 border border-slate-700/60 rounded-2xl p-2.5">
-          <button id="myAvatarCycleBtn" onclick="cycleProfileAvatar()" class="btn-3d w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-500/30 to-indigo-600/40 border border-cyan-400/50 flex items-center justify-center text-2xl shrink-0" title="タップでアイコン変更">
-            😎
-          </button>
+        <div class="flex items-center gap-3">
+          <div class="relative shrink-0">
+            <button id="myAvatarCycleBtn" onclick="cycleProfileAvatar()" class="avatar-btn btn-3d" title="タップでアイコン変更" aria-label="アイコンを変更">
+              😎
+            </button>
+            <span class="avatar-badge" aria-hidden="true">↻</span>
+          </div>
           <div class="flex-1 min-w-0">
-            <label class="text-[10px] font-bold text-slate-400 block mb-0.5">あなたの表示名（タップで編集）</label>
-            <input id="profileNameInput" type="text" maxlength="10" placeholder="あなた"
-              class="w-full bg-transparent text-white font-black text-sm focus:outline-none placeholder:text-slate-500"
+            <label for="profileNameInput" class="eyebrow block mb-1">あなたの表示名</label>
+            <input id="profileNameInput" type="text" maxlength="10" placeholder="あなた" autocomplete="off"
+              class="field w-full px-3 py-2 font-black text-sm"
               oninput="saveProfileName(this.value)">
           </div>
-          <button onclick="cycleProfileAvatar()" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-300 border border-slate-700 shrink-0">
-            アイコン変更
-          </button>
         </div>
 
-        <!-- モード切替タブ（3択） -->
-        <div class="grid grid-cols-3 gap-1.5 bg-slate-950/80 p-1 rounded-2xl border border-slate-800">
-          <button id="tabOnline" onclick="switchLobbyTab('online')" class="tab-btn py-2.5 rounded-xl text-xs font-black transition-all bg-violet-500/25 text-violet-200 border border-violet-400/60">
-            🌐 友達と通信
+        <!-- モード切替（3択タイル） -->
+        <div class="seg grid-cols-3" role="tablist" aria-label="対戦モード">
+          <button id="tabOnline" onclick="switchLobbyTab('online')" class="seg-btn mode-tile is-active" style="--accent:#c4b5fd" role="tab">
+            <span class="mode-icon">🌐</span>
+            <span class="mode-label">友達と通信</span>
+            <span class="mode-sub">2〜5人オンライン</span>
           </button>
-          <button id="tabSolo" onclick="switchLobbyTab('solo')" class="tab-btn py-2.5 rounded-xl text-xs font-black transition-all text-slate-400">
-            🤖 1人＋AI
+          <button id="tabSolo" onclick="switchLobbyTab('solo')" class="seg-btn mode-tile" style="--accent:#67e8f9" role="tab">
+            <span class="mode-icon">🤖</span>
+            <span class="mode-label">1人＋AI</span>
+            <span class="mode-sub">すぐ遊べる</span>
           </button>
-          <button id="tabLocal" onclick="switchLobbyTab('local')" class="tab-btn py-2.5 rounded-xl text-xs font-black transition-all text-slate-400">
-            📱 端末回し
+          <button id="tabLocal" onclick="switchLobbyTab('local')" class="seg-btn mode-tile" style="--accent:#fcd34d" role="tab">
+            <span class="mode-icon">📱</span>
+            <span class="mode-label">端末回し</span>
+            <span class="mode-sub">1台で交代</span>
           </button>
         </div>
 
         <!-- タブA：1人＋AI戦 -->
         <div id="panelSolo" class="hidden space-y-3">
           <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[11px] font-bold text-slate-400">参加人数（自分＋AI）</span>
+            <div class="flex items-center justify-between mb-1.5 px-0.5">
+              <span class="eyebrow">参加人数（自分＋AI）</span>
               <span id="soloCountLabel" class="text-[11px] font-black text-amber-300">5人カオス乱闘</span>
             </div>
-            <div class="grid grid-cols-4 gap-1.5">
-              <button onclick="setSoloCount(2)" data-sc="2" class="sc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border border-slate-700 bg-slate-800/70 text-slate-300">2人</button>
-              <button onclick="setSoloCount(3)" data-sc="3" class="sc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border border-slate-700 bg-slate-800/70 text-slate-300">3人</button>
-              <button onclick="setSoloCount(4)" data-sc="4" class="sc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border border-slate-700 bg-slate-800/70 text-slate-300">4人</button>
-              <button onclick="setSoloCount(5)" data-sc="5" class="sc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border-2 border-amber-400 bg-amber-500/20 text-amber-300">5人</button>
+            <div class="seg grid-cols-4">
+              <button onclick="setSoloCount(2)" data-sc="2" class="sc-btn seg-btn font-num text-xs">2人</button>
+              <button onclick="setSoloCount(3)" data-sc="3" class="sc-btn seg-btn font-num text-xs">3人</button>
+              <button onclick="setSoloCount(4)" data-sc="4" class="sc-btn seg-btn font-num text-xs">4人</button>
+              <button onclick="setSoloCount(5)" data-sc="5" class="sc-btn seg-btn font-num text-xs is-active">5人</button>
             </div>
           </div>
 
-          <button onclick="startSoloMatch()" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 via-amber-500 to-purple-600 text-white font-black text-base tracking-wider shadow-[0_5px_0_#7f1d1d,0_10px_28px_rgba(255,46,95,0.4)] hover:brightness-110">
+          <button onclick="startSoloMatch()" class="btn btn-primary btn-3d w-full py-3.5 rounded-2xl text-base tracking-wider">
             ⚡ 今すぐバトル開始
           </button>
         </div>
 
         <!-- タブB：オンライン部屋対戦（PeerJS WebRTC） -->
         <div id="panelOnline" class="space-y-3">
-          <div id="inAppBrowserTip" class="hidden p-2 rounded-xl bg-cyan-500/10 border border-cyan-400/40 text-[10px] text-cyan-200 leading-snug">
+          <div id="inAppBrowserTip" class="hidden notice bg-cyan-500/10 border border-cyan-400/35 text-cyan-200 text-[10.5px]">
             💡 LINE/Instagram内ブラウザでは通信が不安定になることがあります。うまく繋がらない場合はSafari/Chrome等の標準ブラウザで開いてみてください。
           </div>
 
-          <div id="onlineStatusNotice" class="hidden p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/50 text-[11px] text-amber-200 leading-snug flex items-center justify-between gap-2">
+          <div id="onlineStatusNotice" class="hidden notice bg-amber-500/[0.12] border border-amber-400/45 text-amber-200 flex items-center justify-between gap-2">
             <span id="onlineStatusText" class="flex-1 min-w-0"></span>
-            <button id="cancelJoinBtn" onclick="cancelJoinRoom()" class="hidden px-2.5 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white text-[10px] font-black shrink-0">
+            <button id="cancelJoinBtn" onclick="cancelJoinRoom()" class="hidden btn btn-danger-soft px-2.5 py-1 rounded-lg text-[10px] shrink-0">
               ✕ 中止
             </button>
           </div>
 
-          <div class="space-y-2.5">
+          <div class="space-y-3">
             <!-- 部屋を作る -->
-            <button id="createRoomBtn" onclick="createOnlineRoom()" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-r from-violet-600 to-cyan-500 text-white font-black text-sm tracking-wider shadow-[0_4px_0_#312e81]">
+            <button id="createRoomBtn" onclick="createOnlineRoom()" class="btn btn-online btn-3d w-full py-3.5 rounded-2xl text-sm tracking-wider">
               🏠 新しい部屋を作って招待する
             </button>
 
-            <div class="flex items-center gap-2 text-[10px] font-bold text-slate-500 uppercase tracking-widest">
-              <div class="flex-1 h-px bg-slate-800"></div>
-              <span>または</span>
-              <div class="flex-1 h-px bg-slate-800"></div>
-            </div>
+            <div class="divider-label"><span>または コードで参加</span></div>
 
             <!-- 部屋に入る -->
-            <div class="flex gap-1.5">
-              <input id="joinCodeInput" type="text" maxlength="12" inputmode="numeric" placeholder="4桁コード"
+            <div class="flex gap-2">
+              <input id="joinCodeInput" type="text" maxlength="12" inputmode="numeric" placeholder="4桁コード" autocomplete="off"
                 oninput="onJoinCodeInput(this)"
                 onpaste="onJoinCodePaste(event)"
                 onkeydown="if(event.key==='Enter'){event.preventDefault();joinOnlineRoom();}"
-                class="flex-1 min-w-0 bg-slate-950/90 border-2 border-slate-700 focus:border-cyan-400 rounded-xl px-2.5 py-2.5 text-center font-num font-black text-lg tracking-[0.22em] text-cyan-300 focus:outline-none">
-              <button id="pasteCodeBtn" onclick="pasteRoomCode()" class="btn-3d px-2.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-black text-xs shrink-0 border border-slate-600" title="クリップボードから貼り付け">
+                class="field flex-1 min-w-0 px-2.5 py-2.5 text-center font-num font-black text-lg tracking-[0.28em] text-cyan-300">
+              <button id="pasteCodeBtn" onclick="pasteRoomCode()" class="btn btn-secondary btn-3d px-3 rounded-xl text-xs shrink-0" title="クリップボードから貼り付け">
                 📋 貼付
               </button>
-              <button id="joinRoomBtn" onclick="joinOnlineRoom()" class="btn-3d px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shrink-0 shadow-[0_4px_0_#065f46]">
+              <button id="joinRoomBtn" onclick="joinOnlineRoom()" class="btn btn-success btn-3d px-5 rounded-xl text-sm shrink-0">
                 参加
               </button>
             </div>
           </div>
 
-          <p class="text-[10px] text-slate-400 text-center leading-relaxed">
-            ※ 同じURLを開いた友達と2〜5人でP2P直接対戦できます。<br>
+          <p class="text-[10.5px] text-slate-400 text-center leading-relaxed">
+            同じURLを開いた友達と2〜5人でP2P直接対戦できます。<br>
             ホストが待合室に戻ると自動で繋がります。
           </p>
         </div>
@@ -484,33 +1052,33 @@
         <!-- タブC：スマホ1台で端末回し -->
         <div id="panelLocal" class="hidden space-y-3">
           <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[11px] font-bold text-slate-400">友達の人数（2〜5人）</span>
+            <div class="flex items-center justify-between mb-1.5 px-0.5">
+              <span class="eyebrow">友達の人数（2〜5人）</span>
               <span class="text-[10px] font-bold text-cyan-300">各手番で画面隠し付き</span>
             </div>
-            <div class="grid grid-cols-4 gap-1.5">
-              <button onclick="setLocalCount(2)" data-lc="2" class="lc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border border-slate-700 bg-slate-800/70 text-slate-300">2人</button>
-              <button onclick="setLocalCount(3)" data-lc="3" class="lc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border-2 border-amber-400 bg-amber-500/20 text-amber-300">3人</button>
-              <button onclick="setLocalCount(4)" data-lc="4" class="lc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border border-slate-700 bg-slate-800/70 text-slate-300">4人</button>
-              <button onclick="setLocalCount(5)" data-lc="5" class="lc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border border-slate-700 bg-slate-800/70 text-slate-300">5人</button>
+            <div class="seg grid-cols-4">
+              <button onclick="setLocalCount(2)" data-lc="2" class="lc-btn seg-btn font-num text-xs">2人</button>
+              <button onclick="setLocalCount(3)" data-lc="3" class="lc-btn seg-btn font-num text-xs is-active">3人</button>
+              <button onclick="setLocalCount(4)" data-lc="4" class="lc-btn seg-btn font-num text-xs">4人</button>
+              <button onclick="setLocalCount(5)" data-lc="5" class="lc-btn seg-btn font-num text-xs">5人</button>
             </div>
           </div>
 
           <!-- ローカルプレイヤー名入力 -->
-          <div id="localNamesContainer" class="space-y-1.5 max-h-[140px] overflow-y-auto pr-1"></div>
+          <div id="localNamesContainer" class="space-y-1.5 max-h-[150px] overflow-y-auto thin-scroll pr-1"></div>
 
-          <button onclick="startLocalMatch()" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-rose-600 text-white font-black text-base tracking-wider shadow-[0_5px_0_#7c2d12]">
+          <button onclick="startLocalMatch()" class="btn btn-local btn-3d w-full py-3.5 rounded-2xl text-base tracking-wider">
             📱 端末回しで開始
           </button>
         </div>
 
         <!-- 戦績ミニバー & ルール -->
-        <div class="flex items-center justify-between pt-1 border-t border-slate-800/80 text-[11px]">
-          <div class="flex items-center gap-3">
-            <span class="text-slate-400">🔥 連勝 <b id="lobbyStreak" class="font-num text-amber-400">0</b></span>
-            <span class="text-slate-400">💥 最高 <b id="lobbyMaxDmg" class="font-num text-rose-400">0</b></span>
+        <div class="flex items-center justify-between gap-2 pt-3 border-t border-white/[0.06]">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="stat-chip">🔥 連勝 <b id="lobbyStreak" class="font-num text-amber-400">0</b></span>
+            <span class="stat-chip">💥 最高 <b id="lobbyMaxDmg" class="font-num text-rose-400">0</b></span>
           </div>
-          <button onclick="openRulesModal('rules')" class="text-cyan-300 hover:text-cyan-200 font-bold underline underline-offset-2">
+          <button onclick="openRulesModal('rules')" class="btn btn-ghost px-2.5 py-1.5 rounded-xl text-[11px] shrink-0">
             📖 ルール・図鑑
           </button>
         </div>
@@ -518,89 +1086,90 @@
     </section>
 
     <!-- ==================== 2. オンライン待合ロビー画面 ==================== -->
-    <section id="roomLobbyScreen" class="hidden flex-1 flex flex-col items-center justify-center py-4 gap-4">
-      <div class="w-full max-w-md glass-panel rounded-3xl p-4 sm:p-5 space-y-4">
+    <section id="roomLobbyScreen" class="hidden flex-1 flex flex-col items-center justify-center py-6 gap-4">
+      <div class="w-full max-w-md glass-panel panel-blur rounded-[28px] p-4 sm:p-5 space-y-4">
         <!-- ヘッダー -->
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-[10px] font-black tracking-widest text-cyan-400 uppercase" id="roomRoleLabel">HOST LOBBY</span>
+              <span class="eyebrow !text-cyan-400" id="roomRoleLabel">HOST LOBBY</span>
               <span id="roomSignalBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 whitespace-nowrap">🟢 接続OK</span>
             </div>
-            <h2 class="text-lg font-black text-white">オンライン待合室</h2>
+            <h2 class="text-lg font-black text-white mt-0.5">オンライン待合室</h2>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button id="hostReconnectBtn" onclick="manualHostReconnect()" class="hidden px-2.5 py-1.5 rounded-xl bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/50 text-cyan-200 text-xs font-bold" title="電波・公開状態を更新">
+            <button id="hostReconnectBtn" onclick="manualHostReconnect()" class="hidden icon-btn" title="電波・公開状態を更新" aria-label="再接続">
               🔄
             </button>
-            <button onclick="leaveOnlineRoom()" class="px-3 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-700/60 text-rose-200 text-xs font-bold">
+            <button onclick="leaveOnlineRoom()" class="btn btn-danger-soft px-3 py-1.5 rounded-xl text-xs">
               退室
             </button>
           </div>
         </div>
 
         <!-- 部屋コード＋コピーボタン -->
-        <div class="bg-slate-950/85 border-2 border-cyan-400/50 rounded-2xl p-3.5 text-center space-y-2">
-          <div class="text-[10px] font-bold text-slate-400 tracking-widest uppercase">ROOM CODE（友達に共有）</div>
-          <div id="displayRoomCode" class="font-num font-black text-4xl tracking-[0.28em] text-amber-300 drop-shadow-[0_0_12px_rgba(255,184,0,0.4)]">
+        <div class="room-code-card space-y-2.5">
+          <div class="eyebrow">ROOM CODE ・ 友達に共有</div>
+          <div id="displayRoomCode" class="font-num font-black text-5xl tracking-[0.3em] pl-[0.3em] text-amber-300 drop-shadow-[0_0_16px_rgba(255,184,0,0.45)]">
             ----
           </div>
-          <div class="grid grid-cols-3 gap-1.5 pt-1">
-            <button onclick="copyInviteLink()" class="btn-3d py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 text-[11px] font-bold border border-cyan-400/50">
+          <div class="grid grid-cols-3 gap-2 pt-0.5">
+            <button onclick="copyInviteLink()" class="btn btn-tint btn-3d py-2 rounded-xl text-[11px]" style="--tint:#67e8f9">
               🔗 URLコピー
             </button>
-            <button onclick="copyRoomCode()" class="btn-3d py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold border border-slate-600">
+            <button onclick="copyRoomCode()" class="btn btn-secondary btn-3d py-2 rounded-xl text-[11px]">
               🔑 コード
             </button>
-            <button onclick="shareInviteNative()" class="btn-3d py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-[11px] font-bold border border-emerald-400/50">
+            <button onclick="shareInviteNative()" class="btn btn-tint btn-3d py-2 rounded-xl text-[11px]" style="--tint:#6ee7b7">
               📤 送る
             </button>
           </div>
-          <div id="hostSwitchReminder" class="hidden text-[10px] text-amber-200/90 font-bold pt-0.5">
+          <div id="hostSwitchReminder" class="hidden text-[10px] text-amber-200/90 font-bold">
             💡 LINE等で送った後は、この画面に戻ってお待ちください
           </div>
         </div>
 
         <!-- 参加メンバー枠（最大5名） -->
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between text-[11px] font-bold text-slate-400">
-            <span>参加プレイヤー</span>
-            <span id="roomCountBadge" class="font-num text-cyan-300">1 / 5</span>
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-0.5">
+            <span class="eyebrow">参加プレイヤー</span>
+            <span id="roomCountBadge" class="chip chip-cyan font-num">1 / 5</span>
           </div>
           <div id="roomMembersList" class="space-y-1.5"></div>
         </div>
 
         <!-- ホスト専用ルール設定 -->
-        <div id="hostSettingsBox" class="hidden bg-slate-950/60 border border-slate-800 rounded-2xl p-3 space-y-2.5">
-          <div class="flex items-center justify-between text-xs">
+        <div id="hostSettingsBox" class="hidden well rounded-2xl p-3 space-y-2.5">
+          <div class="eyebrow">ルール設定</div>
+          <div class="flex items-center justify-between text-xs gap-2">
             <span class="font-bold text-slate-300">初期HP</span>
-            <div class="flex gap-1">
-              <button onclick="setRoomSetting('startHp', 40)" data-hp="40" class="hp-opt px-2.5 py-1 rounded-lg text-[11px] font-num font-bold bg-slate-800 text-slate-400">40</button>
-              <button onclick="setRoomSetting('startHp', 50)" data-hp="50" class="hp-opt px-2.5 py-1 rounded-lg text-[11px] font-num font-bold bg-amber-500/25 text-amber-300 border border-amber-400/60">50</button>
-              <button onclick="setRoomSetting('startHp', 60)" data-hp="60" class="hp-opt px-2.5 py-1 rounded-lg text-[11px] font-num font-bold bg-slate-800 text-slate-400">60</button>
+            <div class="seg seg-sm grid-cols-3">
+              <button onclick="setRoomSetting('startHp', 40)" data-hp="40" class="hp-opt seg-btn font-num">40</button>
+              <button onclick="setRoomSetting('startHp', 50)" data-hp="50" class="hp-opt seg-btn font-num is-active">50</button>
+              <button onclick="setRoomSetting('startHp', 60)" data-hp="60" class="hp-opt seg-btn font-num">60</button>
             </div>
           </div>
-          <div class="flex items-center justify-between text-xs">
+          <div class="flex items-center justify-between text-xs gap-2">
             <span class="font-bold text-slate-300">割り込み秒数</span>
-            <div class="flex gap-1">
-              <button onclick="setRoomSetting('overrideSec', 5)" data-ov="5" class="ov-opt px-2.5 py-1 rounded-lg text-[11px] font-num font-bold bg-slate-800 text-slate-400">5秒</button>
-              <button onclick="setRoomSetting('overrideSec', 7)" data-ov="7" class="ov-opt px-2.5 py-1 rounded-lg text-[11px] font-num font-bold bg-cyan-500/25 text-cyan-300 border border-cyan-400/60">7秒</button>
-              <button onclick="setRoomSetting('overrideSec', 9)" data-ov="9" class="ov-opt px-2.5 py-1 rounded-lg text-[11px] font-num font-bold bg-slate-800 text-slate-400">9秒</button>
+            <div class="seg seg-sm grid-cols-3">
+              <button onclick="setRoomSetting('overrideSec', 5)" data-ov="5" class="ov-opt seg-btn font-num" style="--accent:#67e8f9">5秒</button>
+              <button onclick="setRoomSetting('overrideSec', 7)" data-ov="7" class="ov-opt seg-btn font-num is-active" style="--accent:#67e8f9">7秒</button>
+              <button onclick="setRoomSetting('overrideSec', 9)" data-ov="9" class="ov-opt seg-btn font-num" style="--accent:#67e8f9">9秒</button>
             </div>
           </div>
-          <label class="flex items-center justify-between text-xs cursor-pointer pt-0.5">
-            <span class="font-bold text-slate-300">空いた枠にAIを入れて盛り上げる</span>
-            <input id="fillAiToggle" type="checkbox" checked onchange="setRoomSetting('fillAi', this.checked)" class="w-4 h-4 accent-cyan-400">
+          <label class="flex items-center justify-between text-xs cursor-pointer pt-1 border-t border-white/[0.05]">
+            <span class="font-bold text-slate-300 pt-1.5">空いた枠にAIを入れて盛り上げる</span>
+            <input id="fillAiToggle" type="checkbox" checked onchange="setRoomSetting('fillAi', this.checked)" class="w-4 h-4 mt-1.5 accent-cyan-400">
           </label>
         </div>
 
         <!-- 開始 / 待機アクション -->
         <div id="hostStartArea" class="hidden">
-          <button id="hostStartGameBtn" onclick="hostStartOnlineMatch()" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 via-amber-500 to-purple-600 text-white font-black text-base tracking-wider shadow-[0_5px_0_#7f1d1d]">
+          <button id="hostStartGameBtn" onclick="hostStartOnlineMatch()" class="btn btn-primary btn-3d w-full py-3.5 rounded-2xl text-base tracking-wider">
             ⚡ このメンバーでバトル開始！
           </button>
         </div>
-        <div id="guestWaitArea" class="hidden text-center py-3 rounded-2xl bg-slate-900/80 border border-slate-700/70 text-xs font-bold text-cyan-300 animate-pulse">
+        <div id="guestWaitArea" class="hidden text-center py-3 rounded-2xl well text-xs font-bold text-cyan-300 animate-pulse">
           ホストがバトルを開始するのを待っています…
         </div>
       </div>
@@ -610,46 +1179,46 @@
     <section id="gameScreen" class="hidden h-[100dvh] max-h-[100dvh] flex flex-col gap-1.5 py-1.5 safe-pb overflow-hidden">
 
       <!-- 上部ヘッダー -->
-      <header class="shrink-0 flex items-center justify-between bg-[#0f1324]/90 border border-slate-800 rounded-xl px-2.5 py-1">
+      <header class="game-header shrink-0 flex items-center justify-between gap-2">
         <div class="flex items-center gap-1.5 min-w-0">
           <span class="font-num font-black text-xs sm:text-sm tracking-tight rainbow-text">OVERRIDE</span>
-          <span id="turnCounterBadge" class="text-[10px] font-num font-black px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 shrink-0">T1</span>
-          <span id="onlineRoomPill" class="hidden text-[10px] font-num font-black px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shrink-0"></span>
+          <span id="turnCounterBadge" class="chip font-num shrink-0">T1</span>
+          <span id="onlineRoomPill" class="hidden chip chip-cyan font-num shrink-0"></span>
         </div>
         <div class="flex items-center gap-1 shrink-0">
-          <button onclick="openRulesModal('cards')" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-[10px] font-black text-amber-200 border border-amber-400/50" title="全カード図鑑・排出率">
-            🃏図鑑
+          <button onclick="openRulesModal('cards')" class="icon-btn is-gold" title="全カード図鑑・排出率" aria-label="カード図鑑">
+            🃏<span class="icon-label">図鑑</span>
           </button>
-          <button onclick="openRulesModal('rules')" class="px-1.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[10px] font-bold text-slate-300 border border-slate-700" title="ルール">
+          <button onclick="openRulesModal('rules')" class="icon-btn" title="ルール" aria-label="ルール">
             📖
           </button>
-          <button onclick="openLogDrawer()" class="px-1.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[10px] font-bold text-slate-200 border border-slate-700" title="履歴ログ">
+          <button onclick="openLogDrawer()" class="icon-btn" title="履歴ログ" aria-label="履歴ログ">
             📜
           </button>
-          <button id="soundToggleBtn" onclick="toggleSound()" class="px-1.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[10px] font-bold text-cyan-300 border border-slate-700">
+          <button id="soundToggleBtn" onclick="toggleSound()" class="icon-btn" title="サウンド切替" aria-label="サウンド切替">
             🔊
           </button>
-          <button onclick="requestBackToLobby()" class="px-2 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-900 text-[10px] font-bold text-rose-300 border border-rose-800/60">
-            退出
+          <button onclick="requestBackToLobby()" class="icon-btn is-danger" title="退出" aria-label="退出">
+            <span class="icon-label">退出</span>
           </button>
         </div>
       </header>
 
-      <!-- 4ステップ進行インジケーター（1語でスッキリ表示） -->
-      <div id="phaseLampBar" class="shrink-0 grid grid-cols-4 gap-1 px-0.5">
-        <div id="lampMain" class="phase-step text-center py-0.5 rounded-md text-[10px] font-bold border border-slate-800/90 bg-slate-950/60 text-slate-500">攻撃</div>
-        <div id="lampOverride" class="phase-step text-center py-0.5 rounded-md text-[10px] font-bold border border-slate-800/90 bg-slate-950/60 text-slate-500">割込</div>
-        <div id="lampDefense" class="phase-step text-center py-0.5 rounded-md text-[10px] font-bold border border-slate-800/90 bg-slate-950/60 text-slate-500">防御</div>
-        <div id="lampResolve" class="phase-step text-center py-0.5 rounded-md text-[10px] font-bold border border-slate-800/90 bg-slate-950/60 text-slate-500">解決</div>
+      <!-- 4ステップ進行インジケーター -->
+      <div id="phaseLampBar" class="phase-track shrink-0">
+        <div id="lampMain" class="phase-step step-main">攻撃</div>
+        <div id="lampOverride" class="phase-step step-override">割込</div>
+        <div id="lampDefense" class="phase-step step-defense">防御</div>
+        <div id="lampResolve" class="phase-step step-resolve">解決</div>
       </div>
 
       <!-- ライバルエリア（均一高さ・遅延HPバー・ダイレクトタップ指定） -->
-      <div id="opponentsGrid" class="shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+      <div id="opponentsGrid" class="shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1">
         <!-- JS動的生成 -->
       </div>
 
       <!-- 中央：STACK ARENA（ゲームの主役・視覚的焦点） -->
-      <div id="arenaPanel" class="flex-1 min-h-[168px] relative glass-panel rounded-2xl border-2 border-slate-700/80 flex flex-col justify-between overflow-hidden transition-all duration-200">
+      <div id="arenaPanel" class="flex-1 min-h-[168px] relative glass-panel rounded-[20px] border-2 border-slate-700/70 flex flex-col justify-between overflow-hidden transition-all duration-200">
         <!-- 割り込みタイマーゲージ（アリーナ上辺に一体化） -->
         <div id="timerTrack" class="w-full h-1.5 bg-slate-900/90 overflow-hidden hidden shrink-0">
           <div id="timerBar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 w-full"></div>
@@ -660,34 +1229,34 @@
           <div id="phaseBanner" class="text-[11px] sm:text-xs font-black tracking-wide text-cyan-300 truncate">
             準備中…
           </div>
-          <div id="timerText" class="font-num font-black text-xs sm:text-sm text-amber-300 shrink-0 hidden">5.0s</div>
+          <div id="timerText" class="font-num font-black text-xs sm:text-sm text-amber-300 shrink-0 hidden px-2 py-0.5 rounded-full bg-black/40 border border-amber-400/40">5.0s</div>
         </div>
 
-        <!-- アリーナ中段：アイドル表示 or 攻撃スタック表示（2カラムで大きくわかりやすく） -->
+        <!-- アリーナ中段：アイドル表示 or 攻撃スタック表示 -->
         <div id="stackCenter" class="flex-1 flex flex-col items-center justify-center px-3 py-1 z-10 relative min-h-0">
           <!-- アイドル -->
-          <div id="stackIdleView" class="text-center space-y-0.5">
-            <div id="idleMainMsg" class="text-base sm:text-xl font-black text-white">あなたのターン</div>
-            <div id="idleSubMsg" class="text-[11px] text-slate-400"></div>
+          <div id="stackIdleView" class="text-center space-y-1">
+            <div id="idleMainMsg" class="text-lg sm:text-2xl font-black text-white tracking-tight">あなたのターン</div>
+            <div id="idleSubMsg" class="text-[11px] sm:text-xs text-slate-400"></div>
           </div>
 
           <!-- アクティブスタック（発動カード＋巨大数値） -->
           <div id="stackActiveView" class="hidden w-full flex flex-col items-center justify-center gap-1.5">
             <!-- 攻撃者 ▶ 対象 -->
-            <div class="flex items-center flex-wrap justify-center gap-1.5 text-[11px] sm:text-xs font-black bg-slate-950/85 px-3 py-0.5 rounded-full border border-slate-700/80 max-w-full">
+            <div class="flex items-center flex-wrap justify-center gap-1.5 text-[11px] sm:text-xs font-black bg-black/45 px-3 py-0.5 rounded-full border border-white/10 max-w-full">
               <span id="stackAttacker" class="text-rose-400 truncate max-w-[100px]">P1</span>
               <span class="text-slate-500 text-[10px]">▶</span>
               <span id="stackTarget" class="text-cyan-300 truncate max-w-[100px]">P2</span>
-              <span id="koReachBadge" class="hidden px-1.5 py-0.2 rounded bg-rose-600/90 text-white text-[9px] font-black">K.O.</span>
+              <span id="koReachBadge" class="hidden px-1.5 rounded-full bg-rose-600/90 text-white text-[9px] font-black">K.O.</span>
             </div>
 
             <!-- 2カラム：左＝発動カード、右＝ダメージ数値＆情報 -->
             <div class="flex items-center justify-center gap-3 sm:gap-5 w-full max-w-sm">
               <!-- 左：現在発動中のカードタイル -->
-              <div id="stackMainCardBox" class="shrink-0 w-[92px] sm:w-[108px] rounded-xl border-2 bg-gradient-to-b from-rose-700 to-rose-950 border-rose-400/90 px-2 py-1.5 text-center shadow-lg">
+              <div id="stackMainCardBox" class="shrink-0 w-[92px] sm:w-[108px] rounded-2xl border-2 bg-gradient-to-b from-rose-700 to-rose-950 border-rose-400/90 px-2 py-1.5 text-center shadow-[0_10px_24px_-8px_rgba(255,46,95,0.6)]">
                 <div id="stackCardIcon" class="text-2xl sm:text-3xl leading-none">⚔️</div>
                 <div id="stackCardName" class="text-[11px] sm:text-xs font-black text-white mt-0.5 truncate">斬撃</div>
-                <div id="stackCardSub" class="text-[9px] font-bold text-white/85 bg-black/35 rounded px-1 py-0.2 mt-0.5 truncate">必中ダメ</div>
+                <div id="stackCardSub" class="text-[9px] font-bold text-white/85 bg-black/35 rounded-md px-1 mt-0.5 truncate">必中ダメ</div>
               </div>
 
               <!-- 右：巨大ダメージ＆命中・効果フラグ -->
@@ -733,33 +1302,33 @@
         </div>
 
         <!-- アリーナ下段：1行ライブティッカー（タップでログ全体表示） -->
-        <button onclick="openLogDrawer()" class="shrink-0 w-full text-left flex items-center justify-between gap-2 text-[10px] text-slate-400 bg-slate-950/80 px-2.5 py-1 border-t border-slate-800/80 hover:bg-slate-900/90 z-10">
+        <button onclick="openLogDrawer()" class="shrink-0 w-full text-left flex items-center justify-between gap-2 text-[10px] text-slate-400 bg-black/35 px-3 py-1 border-t border-white/[0.06] hover:bg-black/50 transition-colors z-10">
           <span id="battleLogTicker" class="truncate">⚡ OVERRIDE 起動完了</span>
-          <span class="text-[9px] text-slate-500 font-bold shrink-0">履歴▸</span>
+          <span class="text-[9px] text-slate-500 font-bold shrink-0">履歴 ▸</span>
         </button>
       </div>
 
       <!-- スタンプリアクションバー（控えめ表示） -->
-      <div id="emoteBar" class="shrink-0 flex items-center justify-between gap-1 overflow-x-auto no-scrollbar px-0.5 opacity-90">
-        <button onclick="sendEmote('🔥倍にしろ')" class="btn-3d flex-1 min-w-fit px-2 py-0.5 rounded-lg bg-slate-900/75 hover:bg-slate-800 border border-slate-800 text-[10px] font-bold text-amber-300/90 whitespace-nowrap">🔥倍</button>
-        <button onclick="sendEmote('🙏助けて')" class="btn-3d flex-1 min-w-fit px-2 py-0.5 rounded-lg bg-slate-900/75 hover:bg-slate-800 border border-slate-800 text-[10px] font-bold text-cyan-200/90 whitespace-nowrap">🙏助けて</button>
-        <button onclick="sendEmote('🤣草')" class="btn-3d flex-1 min-w-fit px-2 py-0.5 rounded-lg bg-slate-900/75 hover:bg-slate-800 border border-slate-800 text-[10px] font-bold text-emerald-300/90 whitespace-nowrap">🤣草</button>
-        <button onclick="sendEmote('🪞反射こわ')" class="btn-3d flex-1 min-w-fit px-2 py-0.5 rounded-lg bg-slate-900/75 hover:bg-slate-800 border border-slate-800 text-[10px] font-bold text-sky-300/90 whitespace-nowrap">🪞反射こわ</button>
-        <button onclick="sendEmote('😱やばい')" class="btn-3d flex-1 min-w-fit px-2 py-0.5 rounded-lg bg-slate-900/75 hover:bg-slate-800 border border-slate-800 text-[10px] font-bold text-rose-300/90 whitespace-nowrap">😱やばい</button>
-        <button onclick="sendEmote('👍神')" class="btn-3d flex-1 min-w-fit px-2 py-0.5 rounded-lg bg-slate-900/75 hover:bg-slate-800 border border-slate-800 text-[10px] font-bold text-purple-300/90 whitespace-nowrap">👍神</button>
+      <div id="emoteBar" class="shrink-0 flex items-center justify-between gap-1 overflow-x-auto no-scrollbar px-0.5">
+        <button onclick="sendEmote('🔥倍にしろ')" class="emote-chip text-amber-300/90">🔥倍</button>
+        <button onclick="sendEmote('🙏助けて')" class="emote-chip text-cyan-200/90">🙏助けて</button>
+        <button onclick="sendEmote('🤣草')" class="emote-chip text-emerald-300/90">🤣草</button>
+        <button onclick="sendEmote('🪞反射こわ')" class="emote-chip text-sky-300/90">🪞反射こわ</button>
+        <button onclick="sendEmote('😱やばい')" class="emote-chip text-rose-300/90">😱やばい</button>
+        <button onclick="sendEmote('👍神')" class="emote-chip text-purple-300/90">👍神</button>
       </div>
 
       <!-- 下部：自分ドック＆手札（5枚がスマホ縦画面で一望可能） -->
-      <div id="playerControlBox" class="shrink-0 glass-panel rounded-2xl p-2 sm:p-2.5 space-y-1.5 relative">
+      <div id="playerControlBox" class="shrink-0 glass-panel rounded-[20px] p-2 sm:p-2.5 space-y-1.5 relative">
         <!-- 自分のスタンプ吹き出し -->
         <div id="selfEmoteAnchor" class="pointer-events-none absolute -top-7 left-3 z-40"></div>
 
         <!-- ターゲット選択バー（展開時は手札上部にスリム表示） -->
-        <div id="targetPickerBar" class="hidden bg-slate-950/95 border border-amber-400/70 rounded-xl px-2 py-1.5 flex flex-wrap items-center justify-between gap-1.5 shadow-lg">
+        <div id="targetPickerBar" class="hidden bg-amber-950/60 border border-amber-400/70 rounded-xl px-2 py-1.5 flex flex-wrap items-center justify-between gap-1.5 shadow-[0_8px_20px_-10px_rgba(255,184,0,0.6)]">
           <span id="targetPickerPrompt" class="text-[11px] font-black text-amber-300">🎯 対象を選ぶ</span>
           <div class="flex flex-wrap items-center gap-1">
             <div id="targetPickerButtons" class="flex flex-wrap gap-1"></div>
-            <button onclick="cancelTargetSelection()" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-black border border-slate-600" title="選択をキャンセル">✕</button>
+            <button onclick="cancelTargetSelection()" class="icon-btn !h-7 !min-w-7 text-[11px]" title="選択をキャンセル" aria-label="選択をキャンセル">✕</button>
           </div>
         </div>
 
@@ -772,26 +1341,26 @@
         <!-- 自分ステータス ＋ コンテキストボタン -->
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 flex-1 min-w-0">
-            <div id="selfAvatar" class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-700 flex items-center justify-center text-base border border-white/25 shadow shrink-0">
+            <div id="selfAvatar" class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-700 flex items-center justify-center text-lg border border-white/25 shadow-[0_6px_14px_-6px_rgba(6,182,212,0.8)] shrink-0">
               😎
             </div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-1 text-[11px] font-black">
                 <span id="selfName" class="text-white truncate">あなた</span>
-                <span id="selfHpText" class="font-num text-emerald-400 shrink-0">50/50</span>
+                <span id="selfHpText" class="font-num text-emerald-300 shrink-0">50/50</span>
               </div>
-              <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden mt-0.5 border border-slate-700 relative">
+              <div class="hp-track h-2.5 mt-1">
                 <div id="selfHpTrail" class="hp-trail absolute inset-y-0 left-0 bg-amber-200/80" style="width:100%"></div>
                 <div id="selfHpBar" class="hp-main absolute inset-y-0 left-0 bg-gradient-to-r from-emerald-500 to-cyan-400" style="width:100%"></div>
               </div>
             </div>
           </div>
 
-          <div id="actionButtonsArea" class="flex items-center gap-1 shrink-0"></div>
+          <div id="actionButtonsArea" class="flex items-center gap-1.5 shrink-0"></div>
         </div>
 
         <!-- 1行アクションガイド（自分が次に押す操作だけ簡潔表示） -->
-        <div id="actionGuideBar" class="px-2 py-0.5 rounded-lg bg-slate-950/70 border border-slate-800 text-[10px] sm:text-[11px] font-bold text-slate-300 text-center truncate">
+        <div id="actionGuideBar" class="guide-pill">
           カードを選択
         </div>
 
@@ -799,7 +1368,7 @@
         <div id="spectateBar" class="hidden flex items-center gap-1 overflow-x-auto no-scrollbar pt-0.5"></div>
 
         <!-- 手札コンテナ（5枚は一望、6枚以上は横スクロール対応） -->
-        <div id="handContainer" class="flex items-stretch justify-between gap-1.5 sm:gap-2 pt-2.5 pb-0.5 min-h-[108px] sm:min-h-[124px] overflow-x-auto no-scrollbar">
+        <div id="handContainer" class="flex items-stretch justify-between gap-1.5 sm:gap-2 pt-2.5 pb-0.5 min-h-[112px] sm:min-h-[128px] overflow-x-auto no-scrollbar">
           <!-- JS生成 -->
         </div>
       </div>
@@ -807,42 +1376,43 @@
     </section>
 
     <!-- ==================== 4. リザルト画面 ==================== -->
-    <section id="resultScreen" class="hidden flex-1 flex flex-col items-center justify-center py-4 gap-4">
-      <div class="w-full max-w-md glass-panel border-2 border-amber-400/55 rounded-3xl p-5 sm:p-6 text-center shadow-[0_0_50px_rgba(255,184,0,0.18)] space-y-4">
-        <div id="resultIcon" class="text-5xl">👑</div>
-        <div>
-          <div id="resultSub" class="text-[11px] font-black tracking-[0.25em] text-amber-400 uppercase">MATCH COMPLETE</div>
-          <h2 id="resultTitle" class="text-2xl sm:text-3xl font-black text-white mt-0.5">VICTORY!!</h2>
-          <p id="resultBadgeTitle" class="inline-block mt-2 px-3 py-1 rounded-full bg-purple-500/20 border border-purple-400/50 text-purple-200 text-[11px] font-bold">
+    <section id="resultScreen" class="hidden flex-1 flex flex-col items-center justify-center py-6 gap-4">
+      <div class="w-full max-w-md glass-panel panel-blur rounded-[28px] p-5 sm:p-6 text-center space-y-4 relative overflow-hidden" style="border-color: rgba(255,184,0,0.4); box-shadow: 0 0 60px -10px rgba(255,184,0,0.25), inset 0 1px 0 rgba(255,255,255,0.07);">
+        <div class="absolute inset-x-0 top-0 h-32 pointer-events-none bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,184,0,0.2),transparent_70%)]"></div>
+        <div id="resultIcon" class="relative text-6xl drop-shadow-[0_8px_20px_rgba(255,184,0,0.45)]">👑</div>
+        <div class="relative">
+          <div id="resultSub" class="eyebrow !text-amber-400 !tracking-[0.25em]">MATCH COMPLETE</div>
+          <h2 id="resultTitle" class="text-3xl sm:text-4xl font-black text-white mt-1 tracking-tight">VICTORY!!</h2>
+          <p id="resultBadgeTitle" class="inline-block mt-2 chip !text-[11px] !px-3 !py-1 !bg-purple-500/15 !border-purple-400/45 !text-purple-200">
             称号：オーバーライドの覇者
           </p>
         </div>
 
-        <div class="grid grid-cols-3 gap-2 bg-slate-950/80 p-3 rounded-2xl border border-slate-800">
-          <div>
+        <div class="relative grid grid-cols-3 gap-2">
+          <div class="well rounded-2xl py-2.5">
             <div class="text-[10px] text-slate-400 font-bold">最大単発ダメ</div>
-            <div id="resMaxDmg" class="font-num font-black text-xl text-rose-400">0</div>
+            <div id="resMaxDmg" class="font-num font-black text-xl text-rose-400 mt-0.5">0</div>
           </div>
-          <div>
+          <div class="well rounded-2xl py-2.5">
             <div class="text-[10px] text-slate-400 font-bold">最大チェイン</div>
-            <div id="resMaxChain" class="font-num font-black text-xl text-amber-400">0</div>
+            <div id="resMaxChain" class="font-num font-black text-xl text-amber-400 mt-0.5">0</div>
           </div>
-          <div>
+          <div class="well rounded-2xl py-2.5">
             <div class="text-[10px] text-slate-400 font-bold">連勝記録</div>
-            <div id="resStreak" class="font-num font-black text-xl text-cyan-400">0</div>
+            <div id="resStreak" class="font-num font-black text-xl text-cyan-400 mt-0.5">0</div>
           </div>
         </div>
 
-        <div id="resultRankingList" class="space-y-1.5 text-left text-xs"></div>
+        <div id="resultRankingList" class="relative space-y-1.5 text-left text-xs"></div>
 
-        <div class="flex flex-col gap-2 pt-1">
-          <button id="rematchBtn" onclick="handleRematchClick()" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 via-amber-500 to-purple-600 text-white font-black text-sm sm:text-base tracking-wider shadow-[0_5px_0_#7f1d1d]">
+        <div class="relative flex flex-col gap-2 pt-1">
+          <button id="rematchBtn" onclick="handleRematchClick()" class="btn btn-primary btn-3d w-full py-3.5 rounded-2xl text-sm sm:text-base tracking-wider">
             🔥 もう1戦すぐやる！
           </button>
-          <button id="returnToRoomBtn" onclick="hostReturnToRoomLobby()" class="hidden btn-3d w-full py-2.5 rounded-xl bg-cyan-600/30 hover:bg-cyan-600/45 text-cyan-200 font-black text-xs border border-cyan-400/60">
+          <button id="returnToRoomBtn" onclick="hostReturnToRoomLobby()" class="hidden btn btn-tint btn-3d w-full py-2.5 rounded-xl text-xs" style="--tint:#67e8f9">
             🏠 同じ部屋コードのまま待合室へ戻る
           </button>
-          <button onclick="exitFromResult()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs border border-slate-700">
+          <button onclick="exitFromResult()" class="btn btn-secondary w-full py-2.5 rounded-xl text-xs">
             ロビーへ戻る
           </button>
         </div>
@@ -852,86 +1422,92 @@
   </div>
 
   <!-- ==================== 端末回しプライバシー画面 ==================== -->
-  <div id="passDeviceModal" class="fixed inset-0 bg-slate-950/96 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
-    <div class="w-full max-w-xs glass-panel border-2 border-cyan-400/75 rounded-3xl p-6 text-center space-y-4 shadow-2xl">
-      <div class="text-5xl" id="passAvatar">😎</div>
+  <div id="passDeviceModal" class="modal-backdrop fixed inset-0 bg-slate-950/96 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+    <div class="sheet w-full max-w-xs glass-panel rounded-[28px] p-6 text-center space-y-4" style="border-color: rgba(34,211,238,0.5); box-shadow: 0 0 50px -10px rgba(0,229,255,0.35);">
+      <div class="text-6xl drop-shadow-[0_8px_18px_rgba(0,229,255,0.35)]" id="passAvatar">😎</div>
       <div>
-        <div class="text-[11px] font-bold text-cyan-400 tracking-widest uppercase" id="passPhaseHint">手札を隠して端末を渡してください</div>
-        <h3 class="text-2xl font-black text-white mt-1" id="passPlayerName">プレイヤー1 の番</h3>
+        <div class="eyebrow !text-cyan-400" id="passPhaseHint">手札を隠して端末を渡してください</div>
+        <h3 class="text-2xl font-black text-white mt-1.5" id="passPlayerName">プレイヤー1 の番</h3>
         <p class="text-xs text-slate-400 mt-1" id="passDetailMsg">準備ができたらタップ</p>
       </div>
-      <button id="passConfirmBtn" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-black text-base shadow-[0_4px_0_#1e3a8a]">
+      <button id="passConfirmBtn" class="btn btn-cyan btn-3d w-full py-3.5 rounded-2xl text-base">
         画面を開く
       </button>
     </div>
   </div>
 
   <!-- ==================== バトルログドロワー ==================== -->
-  <div id="logDrawer" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-2 sm:p-4" onclick="if(event.target===this) closeLogDrawer()">
-    <div class="w-full max-w-md glass-panel rounded-3xl p-4 max-h-[65dvh] flex flex-col gap-2">
+  <div id="logDrawer" class="modal-backdrop fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-2 sm:p-4" onclick="if(event.target===this) closeLogDrawer()">
+    <div class="sheet w-full max-w-md glass-panel rounded-[28px] p-4 pt-2.5 sm:pt-4 max-h-[70dvh] flex flex-col gap-2.5">
+      <div class="sheet-handle"></div>
       <div class="flex items-center justify-between shrink-0">
         <h3 class="text-sm font-black text-white">📜 バトル履歴</h3>
-        <button onclick="closeLogDrawer()" class="w-7 h-7 rounded-full bg-slate-800 text-slate-300 font-bold text-xs">✕</button>
+        <button onclick="closeLogDrawer()" class="icon-btn !rounded-full" aria-label="閉じる">✕</button>
       </div>
-      <div id="logDrawerBody" class="overflow-y-auto space-y-1 text-xs text-slate-300 pr-1"></div>
+      <div id="logDrawerBody" class="overflow-y-auto thin-scroll space-y-1 text-xs text-slate-300 pr-1"></div>
     </div>
   </div>
 
   <!-- ==================== ルール＆全カード図鑑モーダル ==================== -->
-  <div id="rulesModal" class="fixed inset-0 bg-slate-950/82 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="if(event.target===this) closeRulesModal()">
-    <div class="w-full max-w-md glass-panel rounded-3xl p-5 space-y-3 max-h-[85dvh] flex flex-col">
+  <div id="rulesModal" class="modal-backdrop fixed inset-0 bg-slate-950/82 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-2 sm:p-4" onclick="if(event.target===this) closeRulesModal()">
+    <div class="sheet w-full max-w-md glass-panel rounded-[28px] p-4 sm:p-5 pt-2.5 sm:pt-5 space-y-3 max-h-[88dvh] flex flex-col">
+      <div class="sheet-handle shrink-0"></div>
       <div class="flex items-center justify-between shrink-0">
         <h3 class="text-base font-black text-white">⚡ 30秒でわかる OVERRIDE</h3>
-        <button onclick="closeRulesModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
+        <button onclick="closeRulesModal()" class="icon-btn !rounded-full" aria-label="閉じる">✕</button>
       </div>
       <!-- タブ切替 -->
-      <div class="grid grid-cols-2 gap-1.5 bg-slate-950/80 p-1 rounded-xl border border-slate-800 shrink-0">
-        <button id="guideTabRules" onclick="switchRulesTab('rules')" class="py-1.5 rounded-lg text-xs font-black bg-cyan-500/20 text-cyan-200 border border-cyan-400/50">📖 遊び方</button>
-        <button id="guideTabCards" onclick="switchRulesTab('cards')" class="py-1.5 rounded-lg text-xs font-black text-slate-400 hover:text-slate-200">🃏 図鑑・排出率</button>
+      <div class="seg grid-cols-2 shrink-0">
+        <button id="guideTabRules" onclick="switchRulesTab('rules')" class="seg-btn text-xs is-active" style="--accent:#67e8f9">📖 遊び方</button>
+        <button id="guideTabCards" onclick="switchRulesTab('cards')" class="seg-btn text-xs" style="--accent:#fcd34d">🃏 図鑑・排出率</button>
       </div>
       <!-- 遊び方タブ -->
-      <div id="guidePaneRules" class="space-y-2.5 text-xs text-slate-300 leading-relaxed overflow-y-auto pr-1">
-        <div class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30">
-          <div class="font-black text-rose-400 mb-0.5">① 攻撃を宣言する（赤）</div>
-          手番に攻撃か補助（緑）を出します。最初は普通のダメージです。
+      <div id="guidePaneRules" class="space-y-2 text-xs text-slate-300 leading-relaxed overflow-y-auto thin-scroll pr-1">
+        <div class="flex gap-3 p-3 rounded-2xl bg-rose-500/[0.08] border border-rose-500/25">
+          <div class="w-7 h-7 rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-200 font-num font-black text-xs flex items-center justify-center shrink-0">1</div>
+          <div><div class="font-black text-rose-300 mb-0.5">攻撃を宣言する（赤）</div>手番に攻撃か補助（緑）を出します。最初は普通のダメージです。</div>
         </div>
-        <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30">
-          <div class="font-black text-amber-300 mb-0.5">② 割り込みタイム（黄・紫・緑青）</div>
+        <div class="flex gap-3 p-3 rounded-2xl bg-amber-500/[0.08] border border-amber-500/25">
+          <div class="w-7 h-7 rounded-full bg-amber-500/25 border border-amber-400/50 text-amber-200 font-num font-black text-xs flex items-center justify-center shrink-0">2</div>
+          <div><div class="font-black text-amber-300 mb-0.5">割り込みタイム（黄・紫・緑青）</div>
           攻撃直後、<b>無関係な他プレイヤーも含めた全員</b>が同時に割り込み可能！
-          <span class="text-white font-bold">×2増幅・×3暴走・博打×4(命中50%)・対象変更・盾破壊・÷2減衰</span>を重ねて戦況を破壊しよう！全員が「パス」で即解決へ。
+          <span class="text-white font-bold">×2増幅・×3暴走・博打×4(命中50%)・対象変更・盾破壊・÷2減衰</span>を重ねて戦況を破壊しよう！全員が「パス」で即解決へ。</div>
         </div>
-        <div class="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30">
-          <div class="font-black text-cyan-300 mb-0.5">③ 防御・反射（青）</div>
-          狙われた人は最後に1枚だけ防御可能。<span class="text-white font-bold">反射鏡(55%) / 神の反射(100%)</span>で大ダメージを跳ね返せば最高の大逆転！
+        <div class="flex gap-3 p-3 rounded-2xl bg-cyan-500/[0.08] border border-cyan-500/25">
+          <div class="w-7 h-7 rounded-full bg-cyan-500/25 border border-cyan-400/50 text-cyan-200 font-num font-black text-xs flex items-center justify-center shrink-0">3</div>
+          <div><div class="font-black text-cyan-300 mb-0.5">防御・反射（青）</div>
+          狙われた人は最後に1枚だけ防御可能。<span class="text-white font-bold">反射鏡(55%) / 神の反射(100%)</span>で大ダメージを跳ね返せば最高の大逆転！</div>
         </div>
-        <div class="p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/30">
-          <div class="font-black text-purple-300 mb-0.5">④ 脱落しても終わらない「👻 呪い介入」</div>
-          倒されても試合中1回だけ、他人の戦いに<b>「威力×1.5」か「ランダム転嫁」</b>を叩き込んで道連れにできます。
+        <div class="flex gap-3 p-3 rounded-2xl bg-purple-500/[0.08] border border-purple-500/25">
+          <div class="w-7 h-7 rounded-full bg-purple-500/25 border border-purple-400/50 text-purple-200 font-num font-black text-xs flex items-center justify-center shrink-0">4</div>
+          <div><div class="font-black text-purple-300 mb-0.5">脱落しても終わらない「👻 呪い介入」</div>
+          倒されても試合中1回だけ、他人の戦いに<b>「威力×1.5」か「ランダム転嫁」</b>を叩き込んで道連れにできます。</div>
         </div>
       </div>
       <!-- 全カード図鑑タブ -->
-      <div id="guidePaneCards" class="hidden space-y-1.5 overflow-y-auto pr-1 text-xs">
+      <div id="guidePaneCards" class="hidden space-y-1.5 overflow-y-auto thin-scroll pr-1 text-xs">
         <!-- JS動的生成 -->
       </div>
-      <button onclick="closeRulesModal()" class="btn-3d w-full py-2.5 rounded-xl bg-cyan-500 text-slate-950 font-black text-xs shrink-0">
+      <button onclick="closeRulesModal()" class="btn btn-cyan btn-3d w-full py-2.5 rounded-xl text-xs shrink-0">
         わかった！閉じる
       </button>
     </div>
   </div>
 
   <!-- ==================== 退出確認カスタムモーダル ==================== -->
-  <div id="confirmModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="w-full max-w-xs glass-panel rounded-2xl p-5 text-center space-y-4">
+  <div id="confirmModal" class="modal-backdrop fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="sheet w-full max-w-xs glass-panel rounded-3xl p-5 text-center space-y-4">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-500/15 border border-rose-400/40 flex items-center justify-center text-2xl">🚪</div>
       <div class="text-sm font-black text-white" id="confirmModalText">対戦を終了してロビーに戻りますか？</div>
       <div class="grid grid-cols-2 gap-2">
-        <button onclick="closeConfirmModal()" class="py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">続ける</button>
-        <button onclick="confirmBackToLobby()" class="py-2.5 rounded-xl bg-rose-600 text-white font-black text-xs">戻る</button>
+        <button onclick="closeConfirmModal()" class="btn btn-secondary py-2.5 rounded-xl text-xs">続ける</button>
+        <button onclick="confirmBackToLobby()" class="btn btn-3d py-2.5 rounded-xl text-xs text-white bg-gradient-to-b from-rose-500 to-rose-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]">戻る</button>
       </div>
     </div>
   </div>
 
   <!-- トースト通知 -->
-  <div id="toastMsg" class="fixed top-14 left-1/2 -translate-x-1/2 z-[70] px-4 py-1.5 rounded-full bg-slate-950/95 border border-amber-400/75 text-amber-200 text-xs font-black shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 whitespace-nowrap">
+  <div id="toastMsg" class="fixed top-14 left-1/2 -translate-x-1/2 z-[70] px-4 py-2 rounded-full bg-slate-950/95 border border-amber-400/60 text-amber-100 text-xs font-black shadow-[0_12px_30px_-8px_rgba(0,0,0,0.9),0_0_20px_-6px_rgba(255,184,0,0.5)] opacity-0 pointer-events-none transition-opacity duration-200 whitespace-nowrap backdrop-blur">
   </div>
 
   <script>
@@ -1183,10 +1759,10 @@
 
     // ---------- 3. 役割ごとの統一色 & カード定義 ----------
     const ROLE_STYLE = {
-      attack:   { label: '攻', badge: 'bg-rose-500 text-white',      top: 'border-t-4 border-t-rose-400',    color: 'from-rose-700 to-rose-950 border-rose-400/90',     glow: 'rgba(255,46,95,0.4)' },
-      support:  { label: '補', badge: 'bg-emerald-400 text-slate-950', top: 'border-t-4 border-t-emerald-300', color: 'from-emerald-700 to-emerald-950 border-emerald-400/90', glow: 'rgba(16,185,129,0.4)' },
-      override: { label: '割', badge: 'bg-amber-400 text-slate-950',  top: 'border-t-4 border-t-amber-300',   color: 'from-amber-600 to-amber-950 border-amber-300/95',  glow: 'rgba(255,184,0,0.45)' },
-      defense:  { label: '防', badge: 'bg-cyan-400 text-slate-950',   top: 'border-t-4 border-t-cyan-300',    color: 'from-sky-700 to-blue-950 border-cyan-400/90',      glow: 'rgba(0,229,255,0.42)' }
+      attack:   { label: '攻', badge: 'bg-rose-500 text-white',      top: 'border-t-[3px] border-t-rose-300',    color: 'from-rose-700 to-rose-950 border-rose-400/90',     glow: 'rgba(255,46,95,0.4)' },
+      support:  { label: '補', badge: 'bg-emerald-400 text-slate-950', top: 'border-t-[3px] border-t-emerald-200', color: 'from-emerald-700 to-emerald-950 border-emerald-400/90', glow: 'rgba(16,185,129,0.4)' },
+      override: { label: '割', badge: 'bg-amber-400 text-slate-950',  top: 'border-t-[3px] border-t-amber-200',   color: 'from-amber-600 to-amber-950 border-amber-300/95',  glow: 'rgba(255,184,0,0.45)' },
+      defense:  { label: '防', badge: 'bg-cyan-400 text-slate-950',   top: 'border-t-[3px] border-t-cyan-200',    color: 'from-sky-700 to-blue-950 border-cyan-400/90',      glow: 'rgba(0,229,255,0.42)' }
     };
 
     const CARD_DB = [
@@ -1428,15 +2004,15 @@
       LobbyCfg.tab = tab;
 
       const tabs = {
-        online: { btn: 'tabOnline', panel: 'panelOnline', active: 'bg-violet-500/25 text-violet-200 border border-violet-400/60' },
-        solo:   { btn: 'tabSolo',   panel: 'panelSolo',   active: 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/50' },
-        local:  { btn: 'tabLocal',  panel: 'panelLocal',  active: 'bg-amber-500/20 text-amber-300 border border-amber-400/50' }
+        online: { btn: 'tabOnline', panel: 'panelOnline' },
+        solo:   { btn: 'tabSolo',   panel: 'panelSolo' },
+        local:  { btn: 'tabLocal',  panel: 'panelLocal' }
       };
       Object.entries(tabs).forEach(([k, info]) => {
         document.getElementById(info.panel).classList.toggle('hidden', k !== tab);
-        document.getElementById(info.btn).className = k === tab
-          ? `tab-btn py-2.5 rounded-xl text-xs font-black transition-all ${info.active}`
-          : 'tab-btn py-2.5 rounded-xl text-xs font-black transition-all text-slate-400 hover:text-slate-200';
+        const btn = document.getElementById(info.btn);
+        btn.classList.toggle('is-active', k === tab);
+        btn.setAttribute('aria-selected', k === tab ? 'true' : 'false');
       });
     }
 
@@ -1445,10 +2021,7 @@
       SoundFX.playClick();
       LobbyCfg.soloCount = n;
       document.querySelectorAll('.sc-btn').forEach(b => {
-        const c = parseInt(b.dataset.sc, 10);
-        b.className = c === n
-          ? 'sc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border-2 border-amber-400 bg-amber-500/20 text-amber-300'
-          : 'sc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border border-slate-700 bg-slate-800/70 text-slate-300';
+        b.classList.toggle('is-active', parseInt(b.dataset.sc, 10) === n);
       });
       document.getElementById('soloCountLabel').textContent = n === 5 ? '5人カオス乱闘' : n === 2 ? 'ガチ心理1on1' : `${n}人バトル`;
     }
@@ -1458,10 +2031,7 @@
       SoundFX.playClick();
       LobbyCfg.localCount = n;
       document.querySelectorAll('.lc-btn').forEach(b => {
-        const c = parseInt(b.dataset.lc, 10);
-        b.className = c === n
-          ? 'lc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border-2 border-amber-400 bg-amber-500/20 text-amber-300'
-          : 'lc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border border-slate-700 bg-slate-800/70 text-slate-300';
+        b.classList.toggle('is-active', parseInt(b.dataset.lc, 10) === n);
       });
       renderLocalNameInputs();
     }
@@ -1471,11 +2041,12 @@
       box.innerHTML = '';
       for (let i = 0; i < LobbyCfg.localCount; i++) {
         const row = document.createElement('div');
-        row.className = 'flex items-center gap-2 bg-slate-950/70 border border-slate-800 rounded-xl px-2.5 py-1.5';
+        row.className = 'field flex items-center gap-2 px-2.5 py-1.5 focus-within:border-cyan-400/70';
         row.innerHTML = `
-          <span class="text-base">${AVATAR_POOL[i % AVATAR_POOL.length]}</span>
+          <span class="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center text-base shrink-0">${AVATAR_POOL[i % AVATAR_POOL.length]}</span>
+          <span class="text-[10px] font-num font-black text-slate-500 shrink-0">P${i + 1}</span>
           <input type="text" maxlength="10" value="${escapeHtml(LobbyCfg.localNames[i])}"
-            class="flex-1 bg-transparent text-xs font-bold text-white focus:outline-none"
+            class="flex-1 min-w-0 bg-transparent text-xs font-bold text-white focus:outline-none"
             oninput="LobbyCfg.localNames[${i}] = this.value || 'プレイヤー${i + 1}'">
         `;
         box.appendChild(row);
@@ -1486,9 +2057,7 @@
       SoundFX.enabled = !SoundFX.enabled;
       const btn = document.getElementById('soundToggleBtn');
       btn.textContent = SoundFX.enabled ? '🔊' : '🔇';
-      btn.className = SoundFX.enabled
-        ? 'px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[10px] font-bold text-cyan-300 border border-slate-700'
-        : 'px-2 py-1 rounded-lg bg-slate-900 text-[10px] font-bold text-slate-500 border border-slate-800';
+      btn.classList.toggle('is-muted', !SoundFX.enabled);
       if (SoundFX.enabled) SoundFX.init();
     }
 
@@ -1514,12 +2083,8 @@
       const isRules = tab === 'rules';
       document.getElementById('guidePaneRules').classList.toggle('hidden', !isRules);
       document.getElementById('guidePaneCards').classList.toggle('hidden', isRules);
-      document.getElementById('guideTabRules').className = isRules
-        ? 'py-1.5 rounded-lg text-xs font-black bg-cyan-500/20 text-cyan-200 border border-cyan-400/50'
-        : 'py-1.5 rounded-lg text-xs font-black text-slate-400 hover:text-slate-200';
-      document.getElementById('guideTabCards').className = !isRules
-        ? 'py-1.5 rounded-lg text-xs font-black bg-amber-500/20 text-amber-200 border border-amber-400/50'
-        : 'py-1.5 rounded-lg text-xs font-black text-slate-400 hover:text-slate-200';
+      document.getElementById('guideTabRules').classList.toggle('is-active', isRules);
+      document.getElementById('guideTabCards').classList.toggle('is-active', !isRules);
     }
     function renderCardEncyclopedia() {
       const pane = document.getElementById('guidePaneCards');
@@ -1539,7 +2104,7 @@
       });
 
       const headerHtml = `
-        <div class="p-2.5 rounded-xl bg-slate-950/85 border border-slate-800 space-y-1.5">
+        <div class="p-3 rounded-2xl well space-y-1.5">
           <div class="flex items-center justify-between text-[10px] font-black text-slate-300">
             <span>📦 デッキ排出率（全${CARD_DB.length}種）</span>
             <span class="text-slate-500">合計 100%</span>
@@ -1571,7 +2136,7 @@
               return `
                 <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border ${g.color}">
                   <div class="flex items-center gap-2 min-w-0">
-                    <span class="text-lg shrink-0">${c.icon}</span>
+                    <span class="w-8 h-8 rounded-lg bg-black/30 flex items-center justify-center text-lg shrink-0">${c.icon}</span>
                     <div class="min-w-0">
                       <div class="font-black text-white text-[11px] leading-tight">${c.name}</div>
                       <div class="text-[10px] text-slate-300 truncate">${c.desc}</div>
@@ -1591,7 +2156,7 @@
     function openLogDrawer() {
       const body = document.getElementById('logDrawerBody');
       body.innerHTML = State.logHistory.length
-        ? [...State.logHistory].reverse().map(line => `<div class="px-2.5 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800">${escapeHtml(line)}</div>`).join('')
+        ? [...State.logHistory].reverse().map((line, i) => `<div class="px-3 py-2 rounded-xl border ${i === 0 ? 'bg-amber-500/[0.08] border-amber-400/30 text-amber-100' : 'bg-white/[0.03] border-white/[0.06]'}">${escapeHtml(line)}</div>`).join('')
         : '<div class="text-slate-500 text-center py-4">まだ履歴がありません</div>';
       document.getElementById('logDrawer').classList.remove('hidden');
     }
@@ -1734,6 +2299,31 @@
     function genRandomClientId(prefix) {
       return `${prefix}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
     }
+    function getOrCreateGuestClientId(roomCode) {
+      const key = `ovr_gid_${roomCode}`;
+      try {
+        const saved = sessionStorage.getItem(key);
+        if (saved && saved.startsWith('g_')) return saved;
+        const fresh = genRandomClientId('g');
+        sessionStorage.setItem(key, fresh);
+        return fresh;
+      } catch {
+        return genRandomClientId('g');
+      }
+    }
+    function safeSend(conn, payload) {
+      if (!conn || !conn.open) return false;
+      try {
+        const res = conn.send(payload);
+        return res !== false;
+      } catch {
+        return false;
+      }
+    }
+    function refreshRelayReadyFlag() {
+      Net.relayReady = Net.mqttClients.some(m => m.connected && m.subscribed && m.client && m.client.connected);
+      return Net.relayReady;
+    }
 
     function createVirtualRelayConn({ peerId, sendTopic, brokerEntry, extraPayload = {} }) {
       const listeners = { open: [], data: [], close: [], error: [] };
@@ -1842,11 +2432,9 @@
         if (Net.isHost) {
           const payload = { type: 'PING', t: now };
           Net.conns.forEach(entry => {
-            try {
-              if (entry.conn && entry.conn.open) entry.conn.send(payload);
-            } catch {}
-            // 応答がないWSSゲストを検知してクリーン切断（試合中はAI引き継ぎ）
-            if (entry.conn && entry.conn.transport === 'wss' && now - (entry.conn.lastSeen || now) > 24000) {
+            safeSend(entry.conn, payload);
+            // スマホの一時切替で即切断しないよう45秒無応答でクリーン切断（試合中はAI引き継ぎ）
+            if (entry.conn && entry.conn.transport === 'wss' && now - (entry.conn.lastSeen || now) > 45000) {
               try { entry.conn.close(); } catch {}
             }
           });
@@ -1854,7 +2442,7 @@
           if (Net.peer && !Net.peer.destroyed && Net.peer.disconnected && Net.signalingState !== 'reconnecting') {
             ensureHostSignalingAlive();
           }
-          if (document.visibilityState === 'visible' && !Net.relayReady && Net.mqttClients.length > 0) {
+          if (document.visibilityState === 'visible' && !refreshRelayReadyFlag() && Net.mqttClients.length > 0) {
             Net.mqttClients.forEach(m => {
               if (!m.connected && m.client) {
                 try { m.client.reconnect(); } catch {}
@@ -1871,7 +2459,7 @@
               } else if (!m.subscribed) {
                 try {
                   m.client.subscribe(myTopic, { qos: 0 }, (err) => {
-                    if (!err) {
+                    if (!err && m.client.connected) {
                       m.connected = true;
                       m.subscribed = true;
                       Net.signalingState = 'online';
@@ -1882,21 +2470,22 @@
               }
             });
           }
-          try { Net.hostConn.send({ type: 'PING', t: now }); } catch {}
+          safeSend(Net.hostConn, { type: 'PING', t: now });
           if (Net.transport === 'wss' && Net.lastHostSeen > 0) {
             const silentMs = now - Net.lastHostSeen;
-            if (silentMs > 42000) {
+            if (silentMs > 60000) {
               cleanupPeer();
               abortMatchToTitle();
               showToast('ホストとの接続が切れました');
               return;
             }
-            if (silentMs > 26000 && !Net.hostWarnedStale) {
+            if (silentMs > 12000) {
+              safeSend(Net.hostConn, { type: 'SYNC_REQ' });
+            }
+            if (silentMs > 28000 && !Net.hostWarnedStale) {
               Net.hostWarnedStale = true;
               showToast('⚠️ ホストの応答待ち（再同期中…）');
-              try {
-                Net.hostConn.send({ type: 'JOIN', clientId: Net.myClientId, name: getMyDisplayName(), avatar: Profile.avatar });
-              } catch {}
+              safeSend(Net.hostConn, { type: 'JOIN', clientId: Net.myClientId, name: getMyDisplayName(), avatar: Profile.avatar });
             }
           }
         }
@@ -2070,10 +2659,10 @@
             } else if (!entry.subscribed) {
               try {
                 entry.client.subscribe(topic, { qos: 0 }, (err) => {
-                  if (!err) {
+                  if (!err && entry.client && entry.client.connected) {
                     entry.connected = true;
                     entry.subscribed = true;
-                    Net.relayReady = true;
+                    refreshRelayReadyFlag();
                     Net.signalingState = 'online';
                     updateRoomSignalUI();
                   }
@@ -2168,9 +2757,9 @@
           client.on('connect', () => {
             entry.connected = true;
             client.subscribe(hostTopic, { qos: 0 }, (err) => {
-              if (!err) {
+              if (!err && client.connected) {
                 entry.subscribed = true;
-                Net.relayReady = true;
+                refreshRelayReadyFlag();
                 Net.signalingState = 'online';
                 if (!Net.active) {
                   openHostRoomOnce(code, Net.hostSessionId);
@@ -2188,17 +2777,9 @@
             if (!msg || typeof msg !== 'object' || typeof msg._from !== 'string') return;
             const guestId = msg._from;
 
-            if (msg.type === 'LEAVE') {
-              const existing = Net.wssConns.get(guestId);
-              if (existing) {
-                Net.wssConns.delete(guestId);
-                existing.close();
-              }
-              return;
-            }
-
             let vconn = Net.wssConns.get(guestId);
             if (!vconn || !vconn.open) {
+              if (msg.type === 'LEAVE') return;
               vconn = createVirtualRelayConn({
                 peerId: guestId,
                 sendTopic: wssGuestTopic(code, guestId),
@@ -2217,7 +2798,7 @@
           const onDown = () => {
             entry.connected = false;
             entry.subscribed = false;
-            Net.relayReady = Net.mqttClients.some(m => m.connected && m.subscribed);
+            refreshRelayReadyFlag();
             if (Net.active) updateRoomSignalUI();
           };
           client.on('close', onDown);
@@ -2225,7 +2806,7 @@
           client.on('error', () => {
             entry.connected = false;
             entry.subscribed = false;
-            Net.relayReady = Net.mqttClients.some(m => m.connected && m.subscribed);
+            refreshRelayReadyFlag();
           });
         } catch (e) {
           console.warn('WSS host broker skipped:', url, e);
@@ -2341,7 +2922,15 @@
         if (conn.transport === 'wss') conn.lastSeen = Date.now();
 
         if (msg.type === 'PING') {
-          try { conn.send({ type: 'PONG', t: msg.t || Date.now() }); } catch {}
+          safeSend(conn, { type: 'PONG', t: msg.t || Date.now() });
+          return;
+        }
+        if (msg.type === 'SYNC_REQ') {
+          if (State.phase === 'room') {
+            safeSend(conn, { type: 'LOBBY', members: Net.members, settings: Net.settings });
+          } else if (State.mode === 'online') {
+            broadcastSync(State.phase === 'gameover' ? State.lastResult : null);
+          }
           return;
         }
         if (msg.type === 'PONG') return;
@@ -2394,11 +2983,13 @@
             broadcastSync(State.phase === 'gameover' ? State.lastResult : null);
             return;
           }
-          const seat = State.players.find(p => p.disconnectedHuman && p.originalName === cleanName)
+          const seat = State.players.find(p => p.disconnectedHuman && p.originalClientId && p.originalClientId === guestKey)
+            || State.players.find(p => p.disconnectedHuman && p.originalName === cleanName)
             || State.players.find(p => p.disconnectedHuman);
           if (seat) {
             seat.isAI = false;
             seat.disconnectedHuman = false;
+            seat.originalClientId = guestKey;
             seat.name = cleanName;
             seat.avatar = cleanAvatar;
             Net.conns.set(guestKey, { conn, playerId: seat.id, name: cleanName, avatar: cleanAvatar });
@@ -2523,7 +3114,7 @@
 
       cleanupPeer();
       Net.joinCancelled = false;
-      const guestId = genRandomClientId('g');
+      const guestId = getOrCreateGuestClientId(code);
       Net.myClientId = guestId;
 
       const maxAttempts = 14;
@@ -2924,7 +3515,7 @@
       if (!Net.isHost) return;
       const payload = { type: 'LOBBY', members: Net.members, settings: Net.settings };
       Net.conns.forEach(entry => {
-        try { entry.conn.send(payload); } catch {}
+        safeSend(entry.conn, payload);
       });
     }
 
@@ -2947,8 +3538,9 @@
     function broadcastEvent(evt) {
       playClientVisualEvent(evt);
       if (State.mode === 'online' && Net.isHost) {
+        const payload = { type: 'EVT', ...evt };
         Net.conns.forEach(entry => {
-          try { entry.conn.send({ type: 'EVT', ...evt }); } catch {}
+          safeSend(entry.conn, payload);
         });
       }
     }
@@ -2993,9 +3585,7 @@
           handCount: p.hand.length,
           hand: (p.id === entry.playerId || canSpectate) ? p.hand : [] // 生存中は絶対秘匿。脱落後の観戦者のみ閲覧可
         }));
-        try {
-          entry.conn.send({ ...base, yourPlayerId: entry.playerId, players: sanitizedPlayers });
-        } catch {}
+        safeSend(entry.conn, { ...base, yourPlayerId: entry.playerId, players: sanitizedPlayers });
       });
     }
 
@@ -3024,19 +3614,22 @@
         const m = Net.members[i];
         const slot = document.createElement('div');
         if (m) {
-          slot.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/90 border border-cyan-500/35';
+          slot.className = `flex items-center justify-between px-2.5 py-2 rounded-2xl border ${m.isHost ? 'bg-amber-500/[0.07] border-amber-400/30' : 'bg-white/[0.035] border-cyan-400/25'}`;
           slot.innerHTML = `
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="text-xl">${m.avatar}</span>
-              <span class="text-xs font-black text-white truncate">${escapeHtml(m.name)}</span>
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-9 h-9 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center text-xl shrink-0">${m.avatar}</span>
+              <span class="text-sm font-black text-white truncate">${escapeHtml(m.name)}</span>
             </div>
-            <span class="text-[10px] font-black px-2 py-0.5 rounded ${m.isHost ? 'bg-amber-500/20 text-amber-300' : 'bg-cyan-500/20 text-cyan-300'}">${m.isHost ? '👑 HOST' : 'READY'}</span>
+            <span class="chip ${m.isHost ? 'chip-gold' : 'chip-cyan'}">${m.isHost ? '👑 HOST' : '● READY'}</span>
           `;
         } else {
-          slot.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950/50 border border-dashed border-slate-800';
+          slot.className = 'flex items-center justify-between px-2.5 py-2 rounded-2xl bg-black/20 border border-dashed border-white/10';
           slot.innerHTML = `
-            <span class="text-xs font-bold text-slate-600">${Net.settings.fillAi ? '🤖 AI補充予定枠' : '待機中…'}</span>
-            <span class="text-[10px] text-slate-700 font-num">SLOT ${i + 1}</span>
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-9 h-9 rounded-xl border border-dashed border-white/10 flex items-center justify-center text-base text-slate-600 shrink-0">${Net.settings.fillAi ? '🤖' : '＋'}</span>
+              <span class="text-xs font-bold text-slate-500">${Net.settings.fillAi ? 'AI補充予定枠' : '参加待ち…'}</span>
+            </div>
+            <span class="text-[10px] text-slate-600 font-num">SLOT ${i + 1}</span>
           `;
         }
         list.appendChild(slot);
@@ -3048,16 +3641,10 @@
 
       if (Net.isHost) {
         document.querySelectorAll('.hp-opt').forEach(b => {
-          const v = parseInt(b.dataset.hp, 10);
-          b.className = v === Net.settings.startHp
-            ? 'hp-opt px-2.5 py-1 rounded-lg text-[11px] font-num font-bold bg-amber-500/25 text-amber-300 border border-amber-400/60'
-            : 'hp-opt px-2.5 py-1 rounded-lg text-[11px] font-num font-bold bg-slate-800 text-slate-400';
+          b.classList.toggle('is-active', parseInt(b.dataset.hp, 10) === Net.settings.startHp);
         });
         document.querySelectorAll('.ov-opt').forEach(b => {
-          const v = parseInt(b.dataset.ov, 10);
-          b.className = v === Net.settings.overrideSec
-            ? 'ov-opt px-2.5 py-1 rounded-lg text-[11px] font-num font-bold bg-cyan-500/25 text-cyan-300 border border-cyan-400/60'
-            : 'ov-opt px-2.5 py-1 rounded-lg text-[11px] font-num font-bold bg-slate-800 text-slate-400';
+          b.classList.toggle('is-active', parseInt(b.dataset.ov, 10) === Net.settings.overrideSec);
         });
         document.getElementById('fillAiToggle').checked = Net.settings.fillAi;
 
@@ -3115,7 +3702,8 @@
           if (State.phase === 'room') broadcastLobby();
           else if (State.mode === 'online') broadcastSync(State.phase === 'gameover' ? State.lastResult : null);
         } else if (Net.hostConn && Net.hostConn.open) {
-          try { Net.hostConn.send({ type: 'PING', t: Date.now() }); } catch {}
+          safeSend(Net.hostConn, { type: 'PING', t: Date.now() });
+          safeSend(Net.hostConn, { type: 'SYNC_REQ' });
         }
       }
     });
@@ -3334,6 +3922,7 @@
       Net.members.forEach((m, idx) => {
         State.players.push({
           id: idx, name: m.name, avatar: m.avatar, isAI: false, trait: 'human',
+          originalClientId: m.isHost ? '' : m.peerId,
           tag: m.isHost ? 'HOST' : `P${idx + 1}`,
           hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
         });
@@ -4673,8 +5262,8 @@
         const b = document.createElement('button');
         b.dataset.tid = c.id;
         b.className = isLethal
-          ? 'btn-3d px-2.5 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-black text-[11px] shadow border border-rose-200'
-          : 'btn-3d px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] shadow';
+          ? 'btn-3d px-3 py-1 rounded-full bg-rose-500 hover:bg-rose-400 text-white font-black text-[11px] shadow-[0_4px_12px_-4px_rgba(244,63,94,0.8)] border border-rose-200'
+          : 'btn-3d px-3 py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] shadow-[0_4px_12px_-4px_rgba(251,191,36,0.8)]';
         b.textContent = `${c.avatar} ${c.name} (${c.hp})${isLethal ? ' 💀K.O.' : ''}`;
         b.onclick = () => onPick(c.id);
         btns.appendChild(b);
@@ -4770,12 +5359,13 @@
         { id: 'lampDefense',  active: State.phase === 'defense',   cls: 'step-defense' },
         { id: 'lampResolve',  active: State.phase === 'resolving', cls: 'step-resolve' }
       ];
-      map.forEach(item => {
+      const order = ['main', 'override', 'defense', 'resolving'];
+      const curIdx = order.indexOf(State.phase);
+      map.forEach((item, idx) => {
         const el = document.getElementById(item.id);
         if (!el) return;
-        el.className = item.active
-          ? `phase-step text-center py-0.5 rounded-lg text-[9.5px] sm:text-[10px] font-black border truncate ${item.cls}`
-          : 'phase-step text-center py-0.5 rounded-lg text-[9.5px] sm:text-[10px] font-bold border border-slate-800 bg-slate-950/70 text-slate-500 truncate';
+        el.classList.toggle('is-active', item.active);
+        el.classList.toggle('is-done', curIdx > idx);
       });
     }
 
@@ -4818,42 +5408,42 @@
 
         const el = document.createElement('div');
         el.onclick = () => onOpponentCardTap(p.id);
-        el.className = `relative rounded-xl px-2 py-1.5 border transition-all ${
+        el.className = `rival ${
           !p.alive
             ? 'dead-card-overlay opacity-75'
             : isPickable
-              ? 'bg-amber-950/40 border-amber-400 pickable-rival'
+              ? 'is-pickable pickable-rival'
               : isSpectated
-                ? 'bg-cyan-950/45 border-2 border-cyan-300 shadow-[0_0_12px_rgba(0,229,255,0.32)] cursor-pointer'
+                ? 'is-spectated'
                 : isTarget
-                  ? 'bg-rose-950/55 border-2 border-rose-500 shadow-[0_0_16px_rgba(255,46,95,0.45)]'
+                  ? 'is-target'
                   : isTurn
-                    ? 'bg-slate-900 border-2 border-cyan-400 shadow-[0_0_12px_rgba(0,229,255,0.28)]'
-                    : (!viewing.alive ? 'bg-[#121629]/92 border-slate-700/75 cursor-pointer hover:border-cyan-400/60' : 'bg-[#121629]/92 border-slate-700/75')
+                    ? 'is-turn'
+                    : (!viewing.alive ? 'is-browsable' : '')
         }`;
 
         el.innerHTML = `
           <div id="emoteAnchor-${p.id}" class="pointer-events-none absolute -bottom-2 right-1 z-30"></div>
-          ${!p.alive ? '<div class="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded bg-rose-900 border border-rose-500/80 text-[8px] font-black text-rose-100 shadow whitespace-nowrap z-20">💀 DEAD</div>' : ''}
-          ${isPickable ? `<div class="absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded-full ${isLethal ? 'bg-rose-600 text-white' : 'bg-amber-400 text-slate-950'} text-[8px] font-black shadow whitespace-nowrap z-20">${isLethal ? '💀K.O.' : 'タップ'}</div>` : ''}
-          ${isTarget && !isPickable && p.alive ? '<div class="absolute -top-1.5 right-1.5 px-1 py-0.2 rounded bg-rose-600 text-[8px] font-black text-white shadow">🎯</div>' : ''}
-          ${isLeader && !isPickable && p.alive ? '<div class="absolute -top-1.5 left-1.5 px-1 rounded bg-amber-400 text-[8px] font-black text-slate-950 shadow">👑</div>' : ''}
-          ${isTurn && !isPickable && !isTarget && p.alive ? '<div class="absolute -top-1.5 right-1.5 px-1 rounded bg-cyan-400 text-[8px] font-black text-slate-950 shadow">番</div>' : ''}
-          ${isSpectated && !isTarget && !isTurn ? '<div class="absolute -top-1.5 right-1.5 px-1 rounded bg-cyan-400 text-[8px] font-black text-slate-950 shadow">👁</div>' : ''}
-          ${isPassed && p.alive && !isTarget && !isSpectated ? '<div class="absolute top-0.5 right-1 text-[8px] font-bold text-slate-500">済</div>' : ''}
-          <div class="flex items-center gap-1.5">
-            <div class="text-lg leading-none shrink-0">${p.alive ? p.avatar : '💀'}</div>
+          ${!p.alive ? '<div class="rival-tag left-1/2 -translate-x-1/2 bg-rose-900 border border-rose-500/80 text-rose-100">💀 DEAD</div>' : ''}
+          ${isPickable ? `<div class="rival-tag left-1/2 -translate-x-1/2 ${isLethal ? 'bg-rose-600 text-white' : 'bg-amber-400 text-slate-950'}">${isLethal ? '💀 K.O.' : '👆 タップ'}</div>` : ''}
+          ${isTarget && !isPickable && p.alive ? '<div class="rival-tag right-2 bg-rose-600 text-white">🎯 標的</div>' : ''}
+          ${isLeader && !isPickable && p.alive ? '<div class="rival-tag left-2 bg-amber-400 text-slate-950">👑 1位</div>' : ''}
+          ${isTurn && !isPickable && !isTarget && p.alive ? '<div class="rival-tag right-2 bg-cyan-400 text-slate-950">手番</div>' : ''}
+          ${isSpectated && !isTarget && !isTurn ? '<div class="rival-tag right-2 bg-cyan-400 text-slate-950">👁 観戦</div>' : ''}
+          ${isPassed && p.alive && !isTarget && !isSpectated ? '<div class="absolute top-1 right-1.5 text-[8px] font-black text-slate-500">済</div>' : ''}
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-lg bg-white/[0.06] border border-white/10 flex items-center justify-center text-base leading-none shrink-0">${p.alive ? p.avatar : '💀'}</div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-1">
                 <span class="text-[11px] font-black truncate ${p.alive ? 'text-white' : 'text-rose-200/70 line-through'}">${escapeHtml(p.name)}</span>
                 <span class="text-[9px] font-bold shrink-0 ${p.alive ? 'text-slate-400' : 'text-rose-400'}">${p.alive ? `🃏${cardCount}` : '死亡'}</span>
               </div>
-              <div class="flex items-center justify-between gap-1 mt-0.5">
-                <div class="flex-1 h-1.5 bg-slate-900 rounded-full overflow-hidden relative">
+              <div class="flex items-center justify-between gap-1.5 mt-1">
+                <div class="hp-track flex-1 h-1.5">
                   <div class="hp-trail absolute inset-y-0 left-0 bg-amber-200/80" data-trail-id="${p.id}" style="width:${prevTrail}%"></div>
                   <div class="hp-main absolute inset-y-0 left-0 bg-gradient-to-r ${hpColor}" style="width:${hpPct}%"></div>
                 </div>
-                <span class="text-[9px] font-num font-black shrink-0 ${hpPct <= 25 ? 'text-rose-400' : 'text-emerald-300'}">${p.hp}</span>
+                <span class="text-[10px] font-num font-black shrink-0 ${hpPct <= 25 ? 'text-rose-400' : 'text-emerald-300'}">${p.hp}</span>
               </div>
             </div>
           </div>
@@ -5077,8 +5667,8 @@
       if (selfAvatar) {
         selfAvatar.textContent = p.alive ? p.avatar : '💀';
         selfAvatar.className = p.alive
-          ? 'w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-700 flex items-center justify-center text-base border border-white/25 shadow shrink-0'
-          : 'w-8 h-8 rounded-xl bg-gradient-to-br from-rose-900 to-slate-950 flex items-center justify-center text-base border border-rose-500/80 shadow shrink-0';
+          ? 'w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-700 flex items-center justify-center text-lg border border-white/25 shadow-[0_6px_14px_-6px_rgba(6,182,212,0.8)] shrink-0'
+          : 'w-9 h-9 rounded-xl bg-gradient-to-br from-rose-900 to-slate-950 flex items-center justify-center text-lg border border-rose-500/80 shadow shrink-0';
       }
 
       const isLeader = getLeaderId() === p.id && p.alive;
@@ -5106,16 +5696,16 @@
       actArea.innerHTML = '';
 
       let guideText = '';
-      let guideCls = 'px-2 py-0.5 rounded-lg bg-slate-950/70 border border-slate-800 text-[10px] sm:text-[11px] font-bold text-slate-400 text-center truncate';
+      let guideCls = 'guide-pill';
 
       if (State.phase === 'main') {
         if (State.activeTurnIdx === p.id && p.alive) {
           if (State.selectedCardUid) {
             guideText = '🎯 相手をタップ';
-            guideCls = 'px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/60 text-[10px] sm:text-[11px] font-black text-amber-200 text-center truncate';
+            guideCls = 'guide-pill tone-amber';
           } else {
             guideText = '攻撃（赤）か補助（緑）を選択';
-            guideCls = 'px-2 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-400/45 text-[10px] sm:text-[11px] font-bold text-cyan-200 text-center truncate';
+            guideCls = 'guide-pill tone-cyan';
           }
         } else {
           const activeP = State.players[State.activeTurnIdx];
@@ -5126,30 +5716,30 @@
         const hasOvr = p.alive && p.hand.some(c => c.type === 'override');
         if (!p.alive && !p.curseUsed) {
           guideText = '👻 呪い介入できます（1回限定）';
-          guideCls = 'px-2 py-0.5 rounded-lg bg-purple-600/25 border border-fuchsia-400/60 text-[10px] sm:text-[11px] font-black text-fuchsia-200 text-center truncate';
+          guideCls = 'guide-pill tone-purple';
           actArea.innerHTML += `
-            <button onclick="dispatchCurse('mul2')" class="btn-3d px-2.5 py-1.5 rounded-xl bg-purple-600 text-white font-black text-[11px] shadow-[0_3px_0_#4c1d95]">👻×1.5</button>
-            <button onclick="dispatchCurse('randomTarget')" class="btn-3d px-2.5 py-1.5 rounded-xl bg-fuchsia-600 text-white font-black text-[11px] shadow-[0_3px_0_#701a75]">👻転嫁</button>
+            <button onclick="dispatchCurse('mul2')" class="btn-3d action-btn act-curse1">👻×1.5</button>
+            <button onclick="dispatchCurse('randomTarget')" class="btn-3d action-btn act-curse2">👻転嫁</button>
           `;
         } else if (hasOvr && !(iPassed && State.mode === 'online')) {
           guideText = State.selectedCardUid ? '🎯 変更先をタップ' : '⚡ 割込 or パス';
-          guideCls = 'px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/55 text-[10px] sm:text-[11px] font-black text-amber-200 text-center truncate';
+          guideCls = 'guide-pill tone-amber';
         } else if (iPassed && State.mode === 'online') {
           guideText = 'パス済み — 待機中…';
         } else {
           guideText = '割込カードなし';
         }
         actArea.innerHTML += `
-          <button onclick="passOverride()" ${iPassed && State.mode === 'online' ? 'disabled' : ''} class="btn-3d px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-black text-[11px] border border-slate-500">
+          <button onclick="passOverride()" ${iPassed && State.mode === 'online' ? 'disabled' : ''} class="btn-3d action-btn act-pass">
             ${iPassed && State.mode === 'online' ? '待機…' : 'パス ⏭'}
           </button>
         `;
       } else if (State.phase === 'defense' && State.stack) {
         if (State.stack.targetId === p.id) {
           guideText = `🚨 ${State.stack.dmg}ダメ飛来！防御 or 受ける`;
-          guideCls = 'px-2 py-0.5 rounded-lg bg-rose-600/25 border border-rose-400/65 text-[10px] sm:text-[11px] font-black text-rose-100 text-center truncate';
+          guideCls = 'guide-pill tone-rose';
           actArea.innerHTML = `
-            <button onclick="dispatchDefenseAction(null)" class="btn-3d px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-black text-[11px] shadow-[0_3px_0_#4c0519]">
+            <button onclick="dispatchDefenseAction(null)" class="btn-3d action-btn act-take">
               受ける
             </button>
           `;
@@ -5159,7 +5749,7 @@
         }
       } else if (State.phase === 'resolving') {
         guideText = '解決中…';
-        guideCls = 'px-2 py-0.5 rounded-lg bg-rose-500/20 border border-rose-400/45 text-[10px] sm:text-[11px] font-bold text-rose-200 text-center truncate';
+        guideCls = 'guide-pill tone-resolve';
       }
 
       if (guideBar) {
@@ -5180,10 +5770,10 @@
           const spec = State.players[State.spectatePlayerId];
           if (spectateBar) {
             spectateBar.classList.remove('hidden');
-            spectateBar.innerHTML = `<span class="text-[9.5px] font-bold text-cyan-300 shrink-0 px-1">👁観戦:</span>` +
+            spectateBar.innerHTML = `<span class="text-[10px] font-black text-cyan-300 shrink-0 px-1">👁 観戦</span>` +
               aliveTargets.map(x => {
                 const active = x.id === spec.id;
-                return `<button onclick="setSpectatePlayer(${x.id})" class="px-2 py-0.5 rounded-md text-[10px] font-black whitespace-nowrap border ${active ? 'bg-cyan-500/25 border-cyan-300 text-cyan-100' : 'bg-slate-900 border-slate-700 text-slate-400'}">${x.avatar}${escapeHtml(x.name)}</button>`;
+                return `<button onclick="setSpectatePlayer(${x.id})" class="px-2.5 py-0.5 rounded-full text-[10px] font-black whitespace-nowrap border transition-colors ${active ? 'bg-cyan-500/20 border-cyan-300/80 text-cyan-100' : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-slate-200'}">${x.avatar} ${escapeHtml(x.name)}</button>`;
               }).join('');
           }
           if (spec && spec.hand && spec.hand.length > 0) {
@@ -5192,17 +5782,17 @@
               const ts = ROLE_STYLE[c.type] || ROLE_STYLE.attack;
               const statText = formatCardStat(c);
               const el = document.createElement('div');
-              el.className = `game-card ${isWideSpec ? 'w-[64px] sm:w-[88px] shrink-0' : 'flex-1 basis-0 min-w-0'} rounded-xl p-1.5 sm:p-2 flex flex-col justify-between text-center border-2 ${ts.top} bg-gradient-to-b ${ts.color} opacity-90`;
+              el.className = `game-card ${isWideSpec ? 'w-[66px] sm:w-[90px] shrink-0' : 'flex-1 basis-0 min-w-0'} p-1.5 sm:p-2 flex flex-col justify-between items-center text-center border-2 ${ts.top} bg-gradient-to-b ${ts.color} opacity-90`;
               el.innerHTML = `
-                <div class="flex items-center justify-between w-full gap-0.5 leading-none">
-                  <span class="text-[8px] sm:text-[9px] font-black px-1 py-0.5 rounded ${ts.badge}">${ts.label}</span>
+                <div class="relative z-[1] flex items-center justify-between w-full gap-0.5 leading-none">
+                  <span class="text-[8px] sm:text-[9px] font-black px-1 py-0.5 rounded-md ${ts.badge}">${ts.label}</span>
                   <span class="font-num font-black text-[10px] sm:text-xs text-white drop-shadow">${statText}</span>
                 </div>
-                <div class="my-1 sm:my-1.5 flex flex-col items-center">
-                  <div class="text-[20px] sm:text-2xl leading-none drop-shadow">${c.icon}</div>
-                  <div class="text-[9px] sm:text-[11px] font-black text-white mt-1 leading-tight tracking-tight w-full truncate">${c.name}</div>
+                <div class="relative z-[1] my-1 flex flex-col items-center w-full">
+                  <div class="card-orb text-[19px] sm:text-[24px] leading-none">${c.icon}</div>
+                  <div class="text-[9px] sm:text-[11px] font-black text-white mt-1 leading-tight tracking-tight w-full truncate drop-shadow">${c.name}</div>
                 </div>
-                <div class="text-[8px] sm:text-[9.5px] leading-tight font-bold rounded-md py-0.5 px-0.5 truncate bg-black/35 text-white/90">${c.short}</div>
+                <div class="relative z-[1] w-full text-[8px] sm:text-[9.5px] leading-tight font-bold rounded-md py-0.5 px-0.5 truncate bg-black/35 text-white/90">${c.short}</div>
               `;
               container.appendChild(el);
             });
@@ -5211,7 +5801,7 @@
         }
         if (spectateBar) spectateBar.classList.add('hidden');
         container.innerHTML = `
-          <div class="w-full flex items-center justify-center text-center text-xs text-rose-200 font-bold bg-rose-950/40 rounded-xl border border-rose-700/50 p-3">
+          <div class="w-full flex items-center justify-center text-center text-xs text-rose-200 font-bold bg-rose-950/40 rounded-2xl border border-dashed border-rose-700/50 p-3">
             ${p.curseUsed ? '💀 観戦中（決着を見届けよう）' : '👻 脱落中！割込時に「呪い」で1回乱入できます'}
           </div>
         `;
@@ -5232,20 +5822,20 @@
         const el = document.createElement('button');
         el.onclick = () => onCardClick(c.uid);
         el.style.setProperty('--glow', ts.glow);
-        el.className = `game-card ${isWideHand ? 'w-[64px] sm:w-[88px] shrink-0' : 'flex-1 basis-0 min-w-0'} rounded-xl p-1.5 sm:p-2 flex flex-col justify-between text-center border-2 ${ts.top} bg-gradient-to-b ${ts.color} ${
+        el.className = `game-card ${isWideHand ? 'w-[66px] sm:w-[90px] shrink-0' : 'flex-1 basis-0 min-w-0'} p-1.5 sm:p-2 flex flex-col justify-between items-center text-center border-2 ${ts.top} bg-gradient-to-b ${ts.color} ${
           usable ? `card-usable cursor-pointer ${hotClass}` : 'card-disabled'
         } ${selected ? 'card-selected' : ''}`;
 
         el.innerHTML = `
-          <div class="flex items-center justify-between w-full gap-0.5 leading-none">
-            <span class="text-[8px] sm:text-[9px] font-black px-1 py-0.5 rounded ${ts.badge}">${ts.label}</span>
+          <div class="relative z-[1] flex items-center justify-between w-full gap-0.5 leading-none">
+            <span class="text-[8px] sm:text-[9px] font-black px-1 py-0.5 rounded-md ${ts.badge}">${ts.label}</span>
             <span class="font-num font-black text-[10px] sm:text-xs text-white drop-shadow">${statText}</span>
           </div>
-          <div class="my-1 sm:my-1.5 flex flex-col items-center">
-            <div class="text-[22px] sm:text-3xl leading-none drop-shadow">${c.icon}</div>
-            <div class="text-[9.5px] sm:text-xs font-black text-white mt-1 leading-tight tracking-tight w-full truncate">${c.name}</div>
+          <div class="relative z-[1] my-1 flex flex-col items-center w-full">
+            <div class="card-orb text-[20px] sm:text-[26px] leading-none">${c.icon}</div>
+            <div class="text-[9.5px] sm:text-xs font-black text-white mt-1 leading-tight tracking-tight w-full truncate drop-shadow">${c.name}</div>
           </div>
-          <div class="text-[8px] sm:text-[9.5px] leading-tight font-bold rounded-md py-0.5 px-0.5 truncate ${
+          <div class="relative z-[1] w-full text-[8px] sm:text-[9.5px] leading-tight font-bold rounded-md py-0.5 px-0.5 truncate ${
             preview ? 'bg-amber-300 text-slate-950 font-black' : 'bg-black/35 text-white/90'
           }">
             ${preview ? preview : c.short}
@@ -5327,10 +5917,11 @@
       document.getElementById('resStreak').textContent = State.record.streak;
 
       document.getElementById('resultRankingList').innerHTML = res.ranked.map((p, i) => `
-        <div class="flex items-center justify-between px-3 py-2 rounded-xl ${i === 0 ? 'bg-amber-500/20 border border-amber-400/60' : 'bg-slate-900/85 border border-slate-800'}">
-          <div class="flex items-center gap-2 font-black text-white min-w-0">
-            <span class="font-num text-amber-400 w-5 shrink-0">#${i + 1}</span>
-            <span class="truncate">${p.avatar} ${escapeHtml(p.name)}</span>
+        <div class="flex items-center justify-between px-3 py-2.5 rounded-2xl border ${i === 0 ? 'bg-amber-500/[0.12] border-amber-400/50' : 'bg-white/[0.03] border-white/[0.07]'}">
+          <div class="flex items-center gap-2.5 font-black text-white min-w-0">
+            <span class="w-6 h-6 rounded-full flex items-center justify-center font-num text-[10px] shrink-0 ${i === 0 ? 'bg-amber-400 text-slate-950' : i === 1 ? 'bg-slate-300 text-slate-900' : i === 2 ? 'bg-orange-700 text-orange-100' : 'bg-white/10 text-slate-400'}">${i + 1}</span>
+            <span class="text-base leading-none shrink-0">${p.avatar}</span>
+            <span class="truncate">${escapeHtml(p.name)}</span>
           </div>
           <span class="font-num font-bold shrink-0 ${p.alive ? 'text-emerald-400' : 'text-slate-500'}">${p.alive ? `HP ${p.hp}` : 'KO'}</span>
         </div>
