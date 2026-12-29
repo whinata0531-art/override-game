@@ -11,6 +11,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
   <!-- PeerJS (サーバー不要のWebRTC P2Pオンライン対戦) -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- MQTT.js (4G/5G・異なるWi-Fi間でも確実に繋がるWSSリレー通信) -->
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
   <!-- Google Fonts (パチンコ極太フォント Dela Gothic One + Orbitron + Noto Sans JP) -->
   <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Inter:wght@600;800;900&family=Noto+Sans+JP:wght@500;700;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
 
@@ -549,7 +551,7 @@
       <div class="text-center space-y-1.5 w-full max-w-md">
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full seg-box text-amber-300 text-[10px] sm:text-[11px] font-black tracking-wider">
           <span class="pato-lamp active"></span>
-          <span>2〜5人オンライン対応・割り込み爆裂バトル</span>
+          <span>2〜5人オンライン対応・割り込み爆裂バトル v2.2</span>
           <span class="pato-lamp active"></span>
         </div>
         <div class="relative inline-block">
@@ -1489,7 +1491,17 @@
       joinRetryTimer: null,
       joinHandshakeTimer: null,
       joinCancelled: false,
-      wakeLock: null
+      wakeLock: null,
+      // Hybrid WSSリレー（MQTT-over-WSS）+ PeerJS併用
+      transport: '',          // '' | 'wss' | 'peerjs'
+      hostSessionId: '',
+      myClientId: '',
+      mqttClients: [],        // [{ idx, url, client, connected, subscribed }]
+      wssConns: new Map(),    // host用: guestId -> RelayConn
+      relayReady: false,
+      peerReady: false,
+      lastHostSeen: 0,
+      hostWarnedStale: false
     };
 
     const State = {
@@ -1922,6 +1934,81 @@
       return `override-card-game-2026-room-${code}`;
     }
 
+    // ---------- 7B. 4G/5G・異なるWi-Fi間でも確実に繋がるWSSリレー（MQTT-over-WSS） ----------
+    const WSS_BROKERS = [
+      'wss://broker.emqx.io:8084/mqtt',
+      'wss://broker.hivemq.com:8884/mqtt'
+    ];
+    function wssHostTopic(code) {
+      return `override-card-game-2026/r/${code}/h`;
+    }
+    function wssGuestTopic(code, guestId) {
+      return `override-card-game-2026/r/${code}/g/${guestId}`;
+    }
+    function genRandomClientId(prefix) {
+      return `${prefix}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
+    }
+
+    function createVirtualRelayConn({ peerId, sendTopic, brokerEntry, extraPayload = {} }) {
+      const listeners = { open: [], data: [], close: [], error: [] };
+      const conn = {
+        peer: peerId,
+        open: true,
+        transport: 'wss',
+        sendTopic,
+        brokerEntry,
+        lastSeen: Date.now(),
+        on(ev, fn) {
+          if (listeners[ev]) listeners[ev].push(fn);
+          return conn;
+        },
+        emit(ev, arg) {
+          const list = listeners[ev];
+          if (!list) return;
+          list.slice().forEach(fn => {
+            try { fn(arg); } catch (e) { console.warn('RelayConn handler error:', e); }
+          });
+        },
+        updateBroker(newBrokerEntry) {
+          if (newBrokerEntry) conn.brokerEntry = newBrokerEntry;
+          conn.lastSeen = Date.now();
+        },
+        send(msg) {
+          if (!conn.open) return false;
+          const b = conn.brokerEntry;
+          if (!b || !b.client || !b.client.connected) {
+            // 接続中の代替ブローカーへ自動フォールバック
+            const alt = Net.mqttClients.find(m => m.connected && m.subscribed);
+            if (!alt || !alt.client || !alt.client.connected) return false;
+            conn.brokerEntry = alt;
+          }
+          try {
+            const payload = JSON.stringify({ ...msg, ...extraPayload });
+            conn.brokerEntry.client.publish(conn.sendTopic, payload, { qos: 0, retain: false });
+            return true;
+          } catch {
+            return false;
+          }
+        },
+        close() {
+          if (!conn.open) return;
+          conn.open = false;
+          conn.emit('close');
+        }
+      };
+      return conn;
+    }
+
+    function closeAllMqttClients() {
+      if (Array.isArray(Net.mqttClients)) {
+        Net.mqttClients.forEach(item => {
+          try { item.client.end(true); } catch {}
+        });
+      }
+      Net.mqttClients = [];
+      Net.relayReady = false;
+    }
+
     async function requestScreenWakeLock() {
       try {
         if ('wakeLock' in navigator && document.visibilityState === 'visible') {
@@ -1961,17 +2048,47 @@
       clearInterval(Net.heartbeatTimer);
       Net.heartbeatTimer = setInterval(() => {
         if (!Net.active) return;
+        const now = Date.now();
         if (Net.isHost) {
-          const payload = { type: 'PING', t: Date.now() };
+          const payload = { type: 'PING', t: now };
           Net.conns.forEach(entry => {
-            try { if (entry.conn && entry.conn.open) entry.conn.send(payload); } catch {}
+            try {
+              if (entry.conn && entry.conn.open) entry.conn.send(payload);
+            } catch {}
+            // 応答がないWSSゲストを検知してクリーン切断（試合中はAI引き継ぎ）
+            if (entry.conn && entry.conn.transport === 'wss' && now - (entry.conn.lastSeen || now) > 24000) {
+              try { entry.conn.close(); } catch {}
+            }
           });
           // シグナリングが切れていたら静かに復旧を試みる
           if (Net.peer && !Net.peer.destroyed && Net.peer.disconnected && Net.signalingState !== 'reconnecting') {
             ensureHostSignalingAlive();
           }
+          if (document.visibilityState === 'visible' && !Net.relayReady && Net.mqttClients.length > 0) {
+            Net.mqttClients.forEach(m => {
+              if (!m.connected && m.client) {
+                try { m.client.reconnect(); } catch {}
+              }
+            });
+          }
         } else if (Net.hostConn && Net.hostConn.open) {
-          try { Net.hostConn.send({ type: 'PING', t: Date.now() }); } catch {}
+          try { Net.hostConn.send({ type: 'PING', t: now }); } catch {}
+          if (Net.transport === 'wss' && Net.lastHostSeen > 0) {
+            const silentMs = now - Net.lastHostSeen;
+            if (silentMs > 42000) {
+              cleanupPeer();
+              abortMatchToTitle();
+              showToast('ホストとの接続が切れました');
+              return;
+            }
+            if (silentMs > 26000 && !Net.hostWarnedStale) {
+              Net.hostWarnedStale = true;
+              showToast('⚠️ ホストの応答待ち（再同期中…）');
+              try {
+                Net.hostConn.send({ type: 'JOIN', clientId: Net.myClientId, name: getMyDisplayName(), avatar: Profile.avatar });
+              } catch {}
+            }
+          }
         }
       }, 4000);
     }
@@ -1979,14 +2096,37 @@
     function updateRoomSignalUI() {
       const badge = document.getElementById('roomSignalBadge');
       if (!badge) return;
+      if (Net.isHost) {
+        if (Net.relayReady && Net.peerReady) {
+          badge.textContent = '🟢 公開中 (WSS+P2P)';
+          badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 whitespace-nowrap';
+        } else if (Net.relayReady) {
+          badge.textContent = '🟢 公開中 (WSS)';
+          badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 whitespace-nowrap';
+        } else if (Net.peerReady) {
+          badge.textContent = '🟢 公開中 (P2P)';
+          badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 whitespace-nowrap';
+        } else if (Net.signalingState === 'reconnecting' || Net.signalingState === 'connecting') {
+          badge.textContent = '🟡 電波復帰中…';
+          badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 whitespace-nowrap animate-pulse';
+        } else if (Net.signalingState === 'error') {
+          badge.textContent = '🔴 要再接続（🔄を押す）';
+          badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40 whitespace-nowrap';
+        } else {
+          badge.textContent = '⚪ 待機中';
+          badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700/60 text-slate-300 border border-slate-600 whitespace-nowrap';
+        }
+        return;
+      }
+
       if (Net.signalingState === 'online') {
-        badge.textContent = Net.isHost ? '🟢 公開中・接続OK' : '🟢 接続OK';
+        badge.textContent = Net.transport === 'wss' ? '🟢 接続OK (WSS)' : '🟢 接続OK (P2P)';
         badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 whitespace-nowrap';
       } else if (Net.signalingState === 'reconnecting' || Net.signalingState === 'connecting') {
         badge.textContent = '🟡 電波復帰中…';
         badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 whitespace-nowrap animate-pulse';
       } else if (Net.signalingState === 'error') {
-        badge.textContent = '🔴 要再接続（🔄を押す）';
+        badge.textContent = '🔴 切断';
         badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40 whitespace-nowrap';
       } else {
         badge.textContent = '⚪ 待機中';
@@ -2007,6 +2147,11 @@
         try { entry.conn.close(); } catch {}
       });
       Net.conns.clear();
+      Net.wssConns.forEach(vconn => {
+        try { vconn.open = false; } catch {}
+      });
+      Net.wssConns.clear();
+      closeAllMqttClients();
       try {
         if (Net.peer) Net.peer.destroy();
       } catch {}
@@ -2017,12 +2162,31 @@
       Net.members = [];
       Net.myPlayerId = -1;
       Net.roomCode = '';
+      Net.transport = '';
+      Net.hostSessionId = '';
+      Net.myClientId = '';
+      Net.peerReady = false;
+      Net.relayReady = false;
+      Net.lastHostSeen = 0;
+      Net.hostWarnedStale = false;
     }
 
     function leaveOnlineRoom() {
-      cleanupPeer();
-      abortMatchToTitle();
-      showToast('部屋から退室しました');
+      // ※明示的な「退室」操作時のみ通知（pagehide/beforeunloadでは絶対送らない）
+      if (Net.active) {
+        if (Net.isHost) {
+          Net.conns.forEach(entry => {
+            try { if (entry.conn && entry.conn.open) entry.conn.send({ type: 'HOST_LEAVE' }); } catch {}
+          });
+        } else if (Net.hostConn && Net.hostConn.open) {
+          try { Net.hostConn.send({ type: 'LEAVE' }); } catch {}
+        }
+      }
+      setTimeout(() => {
+        cleanupPeer();
+        abortMatchToTitle();
+        showToast('部屋から退室しました');
+      }, 40);
     }
 
     function cancelJoinRoom() {
@@ -2037,7 +2201,6 @@
       if (!Net.active || !Net.isHost || !Net.roomCode) return;
       clearTimeout(Net.rebindTimer);
 
-      // まず既存Peerが生きていれば reconnect() を優先（既存ゲスト接続を切らないため）
       if (Net.peer && !Net.peer.destroyed && Net.peer.disconnected && reason !== 'unavailable-id') {
         try { Net.peer.reconnect(); } catch {}
       }
@@ -2046,58 +2209,87 @@
         if (!Net.active || !Net.isHost) return;
         const p = Net.peer;
         if (p && !p.destroyed && !p.disconnected && p.open) {
+          Net.peerReady = true;
           Net.signalingState = 'online';
           Net.rebindAttempts = 0;
           updateRoomSignalUI();
           return;
         }
 
-        // アクティブなゲスト接続がある間は Peer を destroy せず reconnect() のみ試みる
-        if (Net.conns.size > 0 && p && !p.destroyed) {
+        // アクティブなPeerJSゲスト接続がある間は destroy せず reconnect() のみ
+        const hasRealPeerConn = Array.from(Net.conns.values()).some(e => e.conn && e.conn.transport !== 'wss');
+        if (hasRealPeerConn && p && !p.destroyed) {
           try { p.reconnect(); } catch {}
           if (Net.rebindAttempts < 10) {
             Net.rebindAttempts++;
             scheduleHostRebindIfNeeded('retry');
           } else {
-            Net.signalingState = 'error';
+            Net.peerReady = false;
+            if (!Net.relayReady) Net.signalingState = 'error';
             updateRoomSignalUI();
           }
           return;
         }
 
-        // ゲスト接続ゼロなら同じ部屋コードで安全に Peer を張り直す
         if (Net.rebindAttempts >= 10) {
-          Net.signalingState = 'error';
+          Net.peerReady = false;
+          if (!Net.relayReady) Net.signalingState = 'error';
           updateRoomSignalUI();
           return;
         }
         Net.rebindAttempts++;
+        Net.peerReady = false;
         try { if (p) p.destroy(); } catch {}
         Net.peer = null;
         bindHostPeer(Net.roomCode, { isInitial: false, retryCount: 0 });
-      }, 2400);
+      }, 2600);
     }
 
     function ensureHostSignalingAlive() {
       if (!Net.active || !Net.isHost || !Net.roomCode) return;
+      // 1) WSSリレーの確認・再購読
+      if (typeof mqtt !== 'undefined') {
+        if (Net.mqttClients.length === 0) {
+          bindHostWssRelays(Net.roomCode);
+        } else {
+          const topic = wssHostTopic(Net.roomCode);
+          Net.mqttClients.forEach(entry => {
+            if (!entry.client) return;
+            if (!entry.client.connected) {
+              try { entry.client.reconnect(); } catch {}
+            } else if (!entry.subscribed) {
+              try {
+                entry.client.subscribe(topic, { qos: 0 }, (err) => {
+                  if (!err) {
+                    entry.connected = true;
+                    entry.subscribed = true;
+                    Net.relayReady = true;
+                    Net.signalingState = 'online';
+                    updateRoomSignalUI();
+                  }
+                });
+              } catch {}
+            }
+          });
+        }
+      }
+      // 2) PeerJSの確認
       const p = Net.peer;
       if (!p || p.destroyed) {
-        if (Net.conns.size === 0) {
-          Net.signalingState = 'reconnecting';
-          updateRoomSignalUI();
+        Net.peerReady = false;
+        const hasRealPeerConn = Array.from(Net.conns.values()).some(e => e.conn && e.conn.transport !== 'wss');
+        if (!hasRealPeerConn) {
           bindHostPeer(Net.roomCode, { isInitial: false, retryCount: 0 });
         }
-        return;
-      }
-      if (p.disconnected) {
-        Net.signalingState = 'reconnecting';
-        updateRoomSignalUI();
+      } else if (p.disconnected) {
+        Net.peerReady = false;
         try { p.reconnect(); } catch {}
         scheduleHostRebindIfNeeded('disconnected');
       } else if (p.open) {
+        Net.peerReady = true;
         Net.signalingState = 'online';
-        updateRoomSignalUI();
       }
+      updateRoomSignalUI();
     }
 
     function manualHostReconnect() {
@@ -2105,76 +2297,161 @@
       SoundFX.playClick();
       if (!Net.active || !Net.isHost) return;
       Net.rebindAttempts = 0;
-      Net.signalingState = 'reconnecting';
-      updateRoomSignalUI();
       showToast('部屋の公開状態を更新しています…');
+      ensureHostSignalingAlive();
       if (State.phase === 'room') broadcastLobby();
-      if (Net.peer && !Net.peer.destroyed && !Net.peer.disconnected && Net.peer.open) {
-        Net.signalingState = 'online';
+      else if (State.mode === 'online') broadcastSync(State.phase === 'gameover' ? State.lastResult : null);
+      if (Net.relayReady || Net.peerReady) {
+        showToast(`🟢 部屋コード ${Net.roomCode} は公開中です！`);
+      }
+    }
+
+    function openHostRoomOnce(code, idLabel) {
+      if (Net.active) {
         updateRoomSignalUI();
-        showToast(`🟢 部屋コード ${Net.roomCode} は正常に公開中です！`);
         return;
       }
-      ensureHostSignalingAlive();
+      clearTimeout(Net.connectingTimer);
+      clearTimeout(Net.rebindTimer);
+      document.getElementById('createRoomBtn').disabled = false;
+      showOnlineNotice('');
+
+      Net.active = true;
+      Net.isHost = true;
+      Net.roomCode = code;
+      Net.myPeerId = idLabel || Net.hostSessionId || genRandomClientId('h');
+      Net.signalingState = 'online';
+      Net.rebindAttempts = 0;
+      Net.members = [{
+        peerId: Net.myPeerId,
+        name: getMyDisplayName(),
+        avatar: Profile.avatar,
+        isHost: true
+      }];
+      Net.settings = { startHp: 50, overrideSec: 7, fillAi: true };
+      State.phase = 'room';
+      startNetHeartbeat();
+      requestScreenWakeLock();
+      showScreen('room');
+      renderRoomLobby();
+      showToast(`部屋コード ${code} を作成しました！`);
+    }
+
+    function bindHostWssRelays(code) {
+      if (typeof mqtt === 'undefined') return;
+      closeAllMqttClients();
+      const hostTopic = wssHostTopic(code);
+
+      WSS_BROKERS.forEach((url, idx) => {
+        const entry = { idx, url, client: null, connected: false, subscribed: false };
+        Net.mqttClients.push(entry);
+        try {
+          const client = mqtt.connect(url, {
+            clientId: genRandomClientId(`ovh${idx}`),
+            clean: true,
+            keepalive: 25,
+            reconnectPeriod: 2000,
+            connectTimeout: 8000
+          });
+          entry.client = client;
+
+          client.on('connect', () => {
+            entry.connected = true;
+            client.subscribe(hostTopic, { qos: 0 }, (err) => {
+              if (!err) {
+                entry.subscribed = true;
+                Net.relayReady = true;
+                Net.signalingState = 'online';
+                if (!Net.active) {
+                  openHostRoomOnce(code, Net.hostSessionId);
+                } else {
+                  updateRoomSignalUI();
+                }
+              }
+            });
+          });
+
+          client.on('message', (topic, payloadBuf) => {
+            if (topic !== hostTopic) return;
+            let msg = null;
+            try { msg = JSON.parse(payloadBuf.toString()); } catch { return; }
+            if (!msg || typeof msg !== 'object' || typeof msg._from !== 'string') return;
+            const guestId = msg._from;
+
+            if (msg.type === 'LEAVE') {
+              const existing = Net.wssConns.get(guestId);
+              if (existing) {
+                Net.wssConns.delete(guestId);
+                existing.close();
+              }
+              return;
+            }
+
+            let vconn = Net.wssConns.get(guestId);
+            if (!vconn || !vconn.open) {
+              vconn = createVirtualRelayConn({
+                peerId: guestId,
+                sendTopic: wssGuestTopic(code, guestId),
+                brokerEntry: entry,
+                extraPayload: { _fromHost: Net.hostSessionId }
+              });
+              Net.wssConns.set(guestId, vconn);
+              handleHostIncomingConnection(vconn);
+              vconn.emit('open');
+            } else {
+              vconn.updateBroker(entry);
+            }
+            vconn.emit('data', msg);
+          });
+
+          const onDown = () => {
+            entry.connected = false;
+            entry.subscribed = false;
+            Net.relayReady = Net.mqttClients.some(m => m.connected && m.subscribed);
+            if (Net.active) updateRoomSignalUI();
+          };
+          client.on('close', onDown);
+          client.on('offline', onDown);
+          client.on('error', () => {
+            entry.connected = false;
+            entry.subscribed = false;
+            Net.relayReady = Net.mqttClients.some(m => m.connected && m.subscribed);
+          });
+        } catch (e) {
+          console.warn('WSS host broker skipped:', url, e);
+        }
+      });
     }
 
     function bindHostPeer(code, { isInitial = true, retryCount = 0 } = {}) {
+      if (typeof Peer === 'undefined') return;
       const pid = peerIdFromCode(code);
-      Net.signalingState = isInitial ? 'connecting' : 'reconnecting';
-      if (!isInitial) updateRoomSignalUI();
+      if (!Net.active && !Net.relayReady) {
+        Net.signalingState = isInitial ? 'connecting' : 'reconnecting';
+      }
 
       try {
         const peer = new Peer(pid, PEER_CONFIG);
         Net.peer = peer;
 
-        if (isInitial) {
-          clearTimeout(Net.connectingTimer);
-          Net.connectingTimer = setTimeout(() => {
-            if (!Net.active && Net.peer === peer) {
-              document.getElementById('createRoomBtn').disabled = false;
-              cleanupPeer();
-              showOnlineNotice('P2Pサーバーへの接続がタイムアウトしました。電波を確認してもう一度押すか、「端末回し」をお試しください。');
-            }
-          }, 12000);
-        }
-
         peer.on('open', (id) => {
           if (Net.peer !== peer) return;
-          clearTimeout(Net.connectingTimer);
-          clearTimeout(Net.rebindTimer);
-          document.getElementById('createRoomBtn').disabled = false;
-          showOnlineNotice('');
-
-          Net.myPeerId = id;
+          Net.peerReady = true;
           Net.signalingState = 'online';
           Net.rebindAttempts = 0;
 
-          if (isInitial) {
-            Net.active = true;
-            Net.isHost = true;
-            Net.roomCode = code;
-            Net.members = [{
-              peerId: id,
-              name: getMyDisplayName(),
-              avatar: Profile.avatar,
-              isHost: true
-            }];
-            Net.settings = { startHp: 50, overrideSec: 7, fillAi: true };
-            State.phase = 'room';
-            startNetHeartbeat();
-            requestScreenWakeLock();
-            showScreen('room');
-            renderRoomLobby();
-            showToast(`部屋コード ${code} を作成しました！`);
+          if (!Net.active) {
+            openHostRoomOnce(code, id);
           } else {
             updateRoomSignalUI();
-            showToast(`🟢 電波復帰！部屋コード ${code} で待機中`);
+            if (!isInitial) showToast(`🟢 P2P復帰！部屋コード ${code}`);
           }
         });
 
         peer.on('disconnected', () => {
           if (Net.peer !== peer || !Net.active || !Net.isHost) return;
-          Net.signalingState = 'reconnecting';
+          Net.peerReady = false;
+          if (!Net.relayReady) Net.signalingState = 'reconnecting';
           updateRoomSignalUI();
           try { peer.reconnect(); } catch {}
           scheduleHostRebindIfNeeded('disconnected');
@@ -2188,52 +2465,59 @@
         peer.on('error', (err) => {
           if (Net.peer !== peer) return;
           const etype = (err && err.type) || 'unknown';
+          Net.peerReady = false;
 
-          if (!Net.active) {
-            // 初回部屋作成中のエラー
-            clearTimeout(Net.connectingTimer);
-            document.getElementById('createRoomBtn').disabled = false;
-            if (etype === 'unavailable-id' && retryCount < 6) {
+          if (!Net.active && !Net.relayReady) {
+            if (etype === 'unavailable-id' && retryCount < 6 && Net.mqttClients.length === 0) {
+              clearTimeout(Net.connectingTimer);
+              document.getElementById('createRoomBtn').disabled = false;
               cleanupPeer();
               createOnlineRoom(retryCount + 1);
               return;
             }
-            cleanupPeer();
-            showOnlineNotice(`部屋の作成に失敗しました (${etype})。もう一度お試しください。`);
+            // WSSリレーが起動中ならここで部屋を潰さない
             return;
           }
 
-          // ★ 既に部屋が立っている／試合中のエラーでは絶対に部屋を破棄しない！
           if (etype === 'peer-unavailable') return;
-          Net.signalingState = 'reconnecting';
+          if (!Net.relayReady) Net.signalingState = 'reconnecting';
           updateRoomSignalUI();
           scheduleHostRebindIfNeeded(etype);
         });
       } catch (e) {
-        clearTimeout(Net.connectingTimer);
-        document.getElementById('createRoomBtn').disabled = false;
-        if (isInitial) {
-          showOnlineNotice('WebRTC通信がこの環境ではブロックされている可能性があります。「端末回し」モードでお楽しみください。');
-        } else {
-          Net.signalingState = 'error';
-          updateRoomSignalUI();
-        }
+        Net.peerReady = false;
+        if (Net.active) updateRoomSignalUI();
       }
     }
 
     async function createOnlineRoom(retryCount = 0) {
       await SoundFX.init();
       SoundFX.playClick();
-      if (typeof Peer === 'undefined') {
-        showOnlineNotice('PeerJSの読み込みに失敗しました。通信環境または別ブラウザで開いてみてください（端末回し・AI戦はそのまま遊べます）。');
+      if (typeof mqtt === 'undefined' && typeof Peer === 'undefined') {
+        showOnlineNotice('通信ライブラリの読み込みに失敗しました。電波を確認して再読み込みしてください（端末回し・AI戦はそのまま遊べます）。');
         return;
       }
 
       cleanupPeer();
-      showOnlineNotice('部屋を作成しています…');
+      showOnlineNotice('部屋を作成しています…（WSSリレー＋P2P準備中）');
       document.getElementById('createRoomBtn').disabled = true;
 
       const code = genRoomCode();
+      Net.hostSessionId = genRandomClientId('h');
+      Net.roomCode = code;
+
+      // どちらの通信も届かない場合のみタイムアウトさせる
+      clearTimeout(Net.connectingTimer);
+      Net.connectingTimer = setTimeout(() => {
+        if (!Net.active) {
+          document.getElementById('createRoomBtn').disabled = false;
+          cleanupPeer();
+          showOnlineNotice('サーバーへの接続がタイムアウトしました。電波を確認してもう一度押すか、「端末回し」をお試しください。');
+        }
+      }, 12000);
+
+      // Primary: NAT越え100%のWSSリレー / Parallel: 従来PeerJS
+      bindHostWssRelays(code);
       bindHostPeer(code, { isInitial: true, retryCount });
     }
 
@@ -2244,20 +2528,27 @@
 
       conn.on('data', (msg) => {
         if (!msg || typeof msg !== 'object') return;
+        if (conn.transport === 'wss') conn.lastSeen = Date.now();
 
         if (msg.type === 'PING') {
           try { conn.send({ type: 'PONG', t: msg.t || Date.now() }); } catch {}
           return;
         }
         if (msg.type === 'PONG') return;
+        if (msg.type === 'LEAVE') {
+          try { conn.close(); } catch {}
+          return;
+        }
 
         if (msg.type === 'JOIN') {
           const cleanName = String(msg.name || 'ゲスト').trim().slice(0, 10) || 'ゲスト';
           const cleanAvatar = AVATAR_POOL.includes(msg.avatar) ? msg.avatar : '👾';
 
           if (State.phase === 'room') {
-            // ゲストからのJOIN再送に対する冪等応答
+            // ゲストからのJOIN再送に対する冪等応答（EMQX/HiveMQ/P2P競合時の重複防止）
             if (Net.members.some(m => m.peerId === conn.peer)) {
+              const existingEntry = Net.conns.get(conn.peer);
+              if (existingEntry) existingEntry.conn = conn;
               try {
                 conn.send({ type: 'LOBBY', members: Net.members, settings: Net.settings });
               } catch {}
@@ -2280,6 +2571,7 @@
 
           // 試合中／リザルト中の再合流（切断された人間の席を復帰させる）
           if (Net.conns.has(conn.peer)) {
+            Net.conns.get(conn.peer).conn = conn;
             broadcastSync(State.phase === 'gameover' ? State.lastResult : null);
             return;
           }
@@ -2353,6 +2645,7 @@
       });
 
       conn.on('close', () => {
+        if (conn.transport === 'wss') Net.wssConns.delete(conn.peer);
         const entry = Net.conns.get(conn.peer);
         if (!entry) return;
         Net.conns.delete(conn.peer);
@@ -2363,7 +2656,6 @@
           renderRoomLobby();
           showToast(`${entry.name} が退室しました`);
         } else if (entry.playerId >= 0 && State.players[entry.playerId]) {
-          // ★ 途中切断時はAI引き継ぎ＆再合流できるように印を残す！
           const p = State.players[entry.playerId];
           p.originalName = entry.name;
           p.disconnectedHuman = true;
@@ -2373,7 +2665,6 @@
           pushLog(`⚠️ ${entry.name} が切断されたためAIが引き継ぎました（再参加で復帰可）`);
           renderAll();
           broadcastSync();
-          // もし切断者のターン待ち/防御待ちなら即AIで進める
           if (State.phase === 'main' && State.activeTurnIdx === p.id && State.humanMainResolve) {
             const fn = State.humanMainResolve;
             State.humanMainResolve = null;
@@ -2392,8 +2683,8 @@
         await SoundFX.init();
         SoundFX.playClick();
       }
-      if (typeof Peer === 'undefined') {
-        showOnlineNotice('PeerJSの読み込みに失敗しました。通信環境をご確認ください。');
+      if (typeof mqtt === 'undefined' && typeof Peer === 'undefined') {
+        showOnlineNotice('通信ライブラリの読み込みに失敗しました。通信環境をご確認ください。');
         return;
       }
 
@@ -2407,181 +2698,327 @@
 
       cleanupPeer();
       Net.joinCancelled = false;
-      const maxAttempts = 10;
-      showOnlineNotice(`🔍 部屋【${code}】へ接続準備中…`, { showCancel: true });
+      const guestId = genRandomClientId('g');
+      Net.myClientId = guestId;
+
+      const maxAttempts = 14;
+      let wssAttempt = 0;
+      let settled = false;
+      let peerFailed = (typeof Peer === 'undefined');
+      let mqttDone = (typeof mqtt === 'undefined');
+      let activePeerConn = null;
+
+      showOnlineNotice(`🔍 部屋【${code}】を検索中…（WSS高速リレー接続中）`, { showCancel: true });
       document.getElementById('joinRoomBtn').disabled = true;
 
-      let currentAttempt = 0;
-      let activeConn = null;
-      let handshakeDone = false;
-
       const failJoin = (msg) => {
-        if (Net.active) return;
+        if (settled || Net.active) return;
         clearNetTimers();
         document.getElementById('joinRoomBtn').disabled = false;
         cleanupPeer();
         showOnlineNotice(msg);
       };
 
-      const scheduleRetry = (reason) => {
-        if (Net.active || Net.joinCancelled || !Net.peer || Net.peer.destroyed) return;
-        clearTimeout(Net.connectingTimer);
-        try { if (activeConn) activeConn.close(); } catch {}
-        activeConn = null;
-        if (currentAttempt >= maxAttempts) {
-          failJoin(`部屋【${code}】が見つかりませんでした。①ホストが待合室を開いたままか（LINE等を閉じて戻っているか） ②4桁コードが合っているか ご確認ください。`);
-          return;
+      const acceptWinningConnection = (conn, transportName, winningBrokerIdx = -1) => {
+        if (settled) return false;
+        settled = true;
+        clearNetTimers();
+        document.getElementById('joinRoomBtn').disabled = false;
+        showOnlineNotice('');
+
+        Net.active = true;
+        Net.isHost = false;
+        Net.roomCode = code;
+        Net.transport = transportName;
+        Net.hostConn = conn;
+        Net.signalingState = 'online';
+        Net.lastHostSeen = Date.now();
+        Net.hostWarnedStale = false;
+
+        // 勝者以外のトランスポートを静かに閉じる
+        if (transportName === 'wss') {
+          Net.mqttClients = Net.mqttClients.filter(item => {
+            if (item.idx === winningBrokerIdx) return true;
+            try { item.client.end(true); } catch {}
+            return false;
+          });
+          try { if (activePeerConn) activePeerConn.close(); } catch {}
+          try { if (Net.peer) Net.peer.destroy(); } catch {}
+          Net.peer = null;
+        } else {
+          closeAllMqttClients();
         }
-        showOnlineNotice(`🔍 部屋【${code}】を検索中… (${currentAttempt}/${maxAttempts}) — ホストが画面に戻ると自動で繋がります`, { showCancel: true });
-        clearTimeout(Net.joinRetryTimer);
-        Net.joinRetryTimer = setTimeout(() => tryConnectToHost(currentAttempt + 1), reason === 'timeout' ? 1000 : 2000);
+
+        startNetHeartbeat();
+        requestScreenWakeLock();
+        return true;
       };
 
-      const sendJoinPacket = (conn) => {
-        try {
-          if (conn && conn.open) {
-            conn.send({ type: 'JOIN', name: getMyDisplayName(), avatar: Profile.avatar });
-          }
-        } catch {}
-      };
+      // --- Transport A: MQTT-over-WSS 高速リレー（4G/5G・異なるWi-Fi間でも100%通過） ---
+      const startWssJoin = () => {
+        if (typeof mqtt === 'undefined') { mqttDone = true; return; }
+        const hostTopic = wssHostTopic(code);
+        const myTopic = wssGuestTopic(code, guestId);
 
-      const tryConnectToHost = (attempt) => {
-        if (Net.active || Net.joinCancelled || !Net.peer || Net.peer.destroyed) return;
-        currentAttempt = attempt;
-        showOnlineNotice(`🔍 部屋【${code}】を検索中… (${attempt}/${maxAttempts})`, { showCancel: true });
+        WSS_BROKERS.forEach((url, idx) => {
+          const entry = { idx, url, client: null, connected: false, subscribed: false };
+          Net.mqttClients.push(entry);
+          try {
+            const client = mqtt.connect(url, {
+              clientId: genRandomClientId(`ovg${idx}`),
+              clean: true,
+              keepalive: 25,
+              reconnectPeriod: 2000,
+              connectTimeout: 8000
+            });
+            entry.client = client;
 
-        try {
-          const conn = Net.peer.connect(peerIdFromCode(code), { reliable: true });
-          activeConn = conn;
-          Net.hostConn = conn;
+            client.on('connect', () => {
+              if (!Net.mqttClients.includes(entry)) return;
+              entry.connected = true;
+              client.subscribe(myTopic, { qos: 0 }, (err) => {
+                if (!err) {
+                  entry.subscribed = true;
+                  if (settled && Net.transport === 'wss' && Net.active) {
+                    Net.signalingState = 'online';
+                    updateRoomSignalUI();
+                    return;
+                  }
+                  // 購読完了直後に即座にJOINを一発送信
+                  if (!settled && !Net.joinCancelled) {
+                    const joinMsg = JSON.stringify({
+                      type: 'JOIN',
+                      clientId: guestId,
+                      name: getMyDisplayName(),
+                      avatar: Profile.avatar,
+                      _from: guestId
+                    });
+                    try { client.publish(hostTopic, joinMsg, { qos: 0, retain: false }); } catch {}
+                  }
+                }
+              });
+            });
 
-          clearTimeout(Net.connectingTimer);
-          Net.connectingTimer = setTimeout(() => {
-            if (!Net.active && activeConn === conn) {
-              scheduleRetry('timeout');
-            }
-          }, 7500);
+            client.on('message', (topic, payloadBuf) => {
+              if (topic !== myTopic) return;
+              let msg = null;
+              try { msg = JSON.parse(payloadBuf.toString()); } catch { return; }
+              if (!msg || typeof msg !== 'object') return;
 
-          conn.on('open', () => {
-            if (activeConn !== conn || Net.joinCancelled) {
-              try { conn.close(); } catch {}
-              return;
-            }
-            clearTimeout(Net.connectingTimer);
-            clearTimeout(Net.joinRetryTimer);
-            document.getElementById('joinRoomBtn').disabled = false;
-            showOnlineNotice('');
+              Net.lastHostSeen = Date.now();
+              Net.hostWarnedStale = false;
 
-            Net.active = true;
-            Net.isHost = false;
-            Net.roomCode = code;
-            Net.signalingState = 'online';
-            startNetHeartbeat();
-            requestScreenWakeLock();
-
-            // JOIN を即送信し、ホスト応答(LOBBY/SYNC/ERR)が来るまで確実に再送する
-            let retries = 0;
-            handshakeDone = false;
-            sendJoinPacket(conn);
-            clearInterval(Net.joinHandshakeTimer);
-            Net.joinHandshakeTimer = setInterval(() => {
-              if (handshakeDone || !Net.active || !conn.open || retries >= 6) {
-                clearInterval(Net.joinHandshakeTimer);
-                Net.joinHandshakeTimer = null;
+              if (!settled) {
+                if (msg.type === 'HELLO') return;
+                if (msg.type === 'LOBBY' || msg.type === 'SYNC' || msg.type === 'ERR') {
+                  const vconn = createVirtualRelayConn({
+                    peerId: peerIdFromCode(code),
+                    sendTopic: hostTopic,
+                    brokerEntry: entry,
+                    extraPayload: { _from: guestId }
+                  });
+                  acceptWinningConnection(vconn, 'wss', idx);
+                  if (msg.type === 'LOBBY') showToast(`🎉 部屋 ${code} に参加しました！（WSS接続）`);
+                  handleGuestMessage(msg);
+                }
                 return;
               }
-              retries++;
-              sendJoinPacket(conn);
-            }, 1100);
-
-            State.phase = 'room';
-            showScreen('room');
-            renderRoomLobby();
-            showToast(`部屋 ${code} に接続中…`);
-          });
-
-          conn.on('data', (msg) => {
-            if (msg && (msg.type === 'LOBBY' || msg.type === 'SYNC' || msg.type === 'ERR')) {
-              if (!handshakeDone) {
-                handshakeDone = true;
-                clearInterval(Net.joinHandshakeTimer);
-                Net.joinHandshakeTimer = null;
-                if (msg.type === 'LOBBY') showToast(`🎉 部屋 ${code} に参加しました！`);
+              if (Net.transport === 'wss') {
+                handleGuestMessage(msg);
               }
+            });
+
+            const onDown = () => {
+              entry.connected = false;
+              entry.subscribed = false;
+              if (!Net.mqttClients.includes(entry)) return;
+              if (settled && Net.transport === 'wss' && Net.active) {
+                Net.signalingState = 'reconnecting';
+                updateRoomSignalUI();
+              }
+            };
+            client.on('close', onDown);
+            client.on('offline', onDown);
+            client.on('reconnect', () => {
+              if (!Net.mqttClients.includes(entry)) return;
+              if (settled && Net.transport === 'wss' && Net.active) {
+                Net.signalingState = 'online';
+                updateRoomSignalUI();
+              }
+            });
+            client.on('error', () => {
+              entry.connected = false;
+              entry.subscribed = false;
+            });
+          } catch {}
+        });
+
+        // 定期的にJOINを再送（1〜2回目はプライマリ優先、3回目以降は接続済の全ブローカーへ送信）
+        clearInterval(Net.joinHandshakeTimer);
+        Net.joinHandshakeTimer = setInterval(() => {
+          if (settled || Net.joinCancelled) {
+            clearInterval(Net.joinHandshakeTimer);
+            Net.joinHandshakeTimer = null;
+            return;
+          }
+          wssAttempt++;
+          const ready = Net.mqttClients.filter(m => m.connected && m.subscribed);
+          if (wssAttempt >= maxAttempts) {
+            clearInterval(Net.joinHandshakeTimer);
+            Net.joinHandshakeTimer = null;
+            mqttDone = true;
+            if (peerFailed) {
+              failJoin(`部屋【${code}】が見つかりませんでした。①ホストが待合室を開いたままか ②4桁コードが合っているか ③双方とも画面左上が v2.2 になっているか ご確認ください。`);
             }
-            handleGuestMessage(msg);
+            return;
+          }
+          if (ready.length > 0) {
+            const joinMsg = JSON.stringify({
+              type: 'JOIN',
+              clientId: guestId,
+              name: getMyDisplayName(),
+              avatar: Profile.avatar,
+              _from: guestId
+            });
+            const targets = (wssAttempt <= 2) ? [ready[0]] : ready;
+            targets.forEach(t => {
+              try { t.client.publish(hostTopic, joinMsg, { qos: 0, retain: false }); } catch {}
+            });
+            showOnlineNotice(`🔍 部屋【${code}】を検索中… (${wssAttempt}/${maxAttempts}) — WSS高速リレー`, { showCancel: true });
+          } else {
+            showOnlineNotice(`🔍 リレーサーバーへ接続中… (${wssAttempt}/${maxAttempts})`, { showCancel: true });
+          }
+        }, 1500);
+      };
+
+      // --- Transport B: PeerJS WebRTC（旧版互換・直接P2Pフォールバック） ---
+      const startPeerJsJoin = () => {
+        if (typeof Peer === 'undefined') { peerFailed = true; return; }
+        let pAttempt = 0;
+
+        const tryConnectPeer = () => {
+          if (settled || Net.joinCancelled || !Net.peer || Net.peer.destroyed) return;
+          pAttempt++;
+          try {
+            const conn = Net.peer.connect(peerIdFromCode(code), { reliable: true, serialization: 'json' });
+            activePeerConn = conn;
+
+            clearTimeout(Net.connectingTimer);
+            Net.connectingTimer = setTimeout(() => {
+              if (!settled && activePeerConn === conn) {
+                try { conn.close(); } catch {}
+                activePeerConn = null;
+                if (pAttempt < 2) {
+                  Net.joinRetryTimer = setTimeout(tryConnectPeer, 1800);
+                } else {
+                  peerFailed = true;
+                  if (mqttDone) {
+                    failJoin(`部屋【${code}】が見つかりませんでした。①ホストが待合室を開いたままか ②4桁コードが合っているか ご確認ください。`);
+                  }
+                }
+              }
+            }, 14000);
+
+            conn.on('open', () => {
+              if (settled || activePeerConn !== conn || Net.joinCancelled) {
+                try { conn.close(); } catch {}
+                return;
+              }
+              try {
+                conn.send({ type: 'JOIN', clientId: guestId, name: getMyDisplayName(), avatar: Profile.avatar });
+              } catch {}
+            });
+
+            conn.on('data', (msg) => {
+              if (!msg || typeof msg !== 'object') return;
+              if (!settled) {
+                if (msg.type === 'LOBBY' || msg.type === 'SYNC' || msg.type === 'ERR') {
+                  acceptWinningConnection(conn, 'peerjs');
+                  if (msg.type === 'LOBBY') showToast(`🎉 部屋 ${code} に参加しました！（P2P接続）`);
+                  handleGuestMessage(msg);
+                }
+                return;
+              }
+              if (Net.transport === 'peerjs') {
+                Net.lastHostSeen = Date.now();
+                Net.hostWarnedStale = false;
+                handleGuestMessage(msg);
+              }
+            });
+
+            conn.on('close', () => {
+              if (settled && Net.transport === 'peerjs' && Net.active && activePeerConn === conn) {
+                cleanupPeer();
+                abortMatchToTitle();
+                showToast('ホストとの接続が切れました');
+              }
+            });
+          } catch {
+            peerFailed = true;
+          }
+        };
+
+        try {
+          const peer = new Peer(PEER_CONFIG);
+          Net.peer = peer;
+
+          peer.on('open', (id) => {
+            if (Net.peer !== peer || settled) return;
+            Net.myPeerId = id;
+            tryConnectPeer();
           });
 
-          conn.on('close', () => {
-            if (activeConn !== conn) return;
-            if (Net.active) {
-              cleanupPeer();
-              abortMatchToTitle();
-              showToast('ホストとの接続が切れました');
-            } else if (!Net.joinCancelled) {
-              scheduleRetry('close');
+          peer.on('disconnected', () => {
+            if (Net.peer !== peer || Net.joinCancelled) return;
+            if (settled && Net.transport === 'peerjs' && Net.active) {
+              Net.signalingState = 'reconnecting';
+              updateRoomSignalUI();
             }
+            try { peer.reconnect(); } catch {}
           });
 
-          conn.on('error', () => {
-            if (activeConn !== conn) return;
-            if (!Net.active && !Net.joinCancelled) {
-              scheduleRetry('conn-error');
+          peer.on('error', (err) => {
+            if (Net.peer !== peer) return;
+            const etype = (err && err.type) || 'unknown';
+            if (!settled) {
+              if (etype === 'peer-unavailable' && pAttempt < 4 && !Net.joinCancelled) {
+                clearTimeout(Net.joinRetryTimer);
+                Net.joinRetryTimer = setTimeout(tryConnectPeer, 2200);
+                return;
+              }
+              peerFailed = true;
+              if (mqttDone) {
+                failJoin(`部屋【${code}】が見つかりませんでした (${etype})。ホストの待合室表示とコードをご確認ください。`);
+              }
+              return;
+            }
+            if (settled && Net.transport === 'peerjs' && peer.disconnected && !peer.destroyed) {
+              try { peer.reconnect(); } catch {}
             }
           });
         } catch {
-          scheduleRetry('exception');
+          peerFailed = true;
         }
       };
 
-      try {
-        const peer = new Peer(PEER_CONFIG);
-        Net.peer = peer;
-
-        peer.on('open', (id) => {
-          if (Net.peer !== peer) return;
-          Net.myPeerId = id;
-          tryConnectToHost(1);
-        });
-
-        peer.on('disconnected', () => {
-          if (Net.peer !== peer || Net.joinCancelled) return;
-          if (Net.active) {
-            Net.signalingState = 'reconnecting';
-            updateRoomSignalUI();
-          }
-          try { peer.reconnect(); } catch {}
-        });
-
-        peer.on('error', (err) => {
-          if (Net.peer !== peer) return;
-          const etype = (err && err.type) || 'unknown';
-          if (!Net.active) {
-            if (etype === 'peer-unavailable' && !Net.joinCancelled) {
-              scheduleRetry('peer-unavailable');
-              return;
-            }
-            failJoin(`接続エラー (${etype})。部屋コードや電波状況をご確認ください。`);
-            return;
-          }
-          // ★ 接続確立後のシグナリング一時切断では絶対に試合を落とさない！
-          if (peer.disconnected && !peer.destroyed) {
-            try { peer.reconnect(); } catch {}
-          }
-        });
-      } catch {
-        clearNetTimers();
-        document.getElementById('joinRoomBtn').disabled = false;
-        showOnlineNotice('WebRTC通信が制限されています。「端末回し」をお使いください。');
-      }
+      startWssJoin();
+      startPeerJsJoin();
     }
 
     function handleGuestMessage(msg) {
       if (!msg || typeof msg !== 'object') return;
+      Net.lastHostSeen = Date.now();
+      Net.hostWarnedStale = false;
 
       if (msg.type === 'HELLO' || msg.type === 'PONG') return;
       if (msg.type === 'PING') {
         try { if (Net.hostConn && Net.hostConn.open) Net.hostConn.send({ type: 'PONG', t: msg.t || Date.now() }); } catch {}
+        return;
+      }
+      if (msg.type === 'HOST_LEAVE') {
+        cleanupPeer();
+        abortMatchToTitle();
+        showToast('ホストが部屋を解散しました');
         return;
       }
 
@@ -2627,7 +3064,6 @@
         State.stats = msg.stats || State.stats;
         State.pendingActionLock = false;
 
-        // ターゲット選択の安全性クリア
         if (State.phase !== 'main' && State.phase !== 'override') {
           State.selectedCardUid = null;
           hideTargetPicker();
@@ -2683,7 +3119,7 @@
       }
     }
 
-    // ホストから全ゲストへ、手札秘匿済みのSYNCを送る
+    // ホストから全ゲストへ、手札秘匿済みのSYNCを送る（各ゲストの専用トピック宛て）
     function broadcastSync(resultObj = null) {
       if (State.mode !== 'online' || !Net.isHost) return;
       const base = {
@@ -2846,12 +3282,15 @@
       copyInviteLink();
     }
 
-    // アプリ切替・復帰・回線復活時にホスト公開＆WakeLockを自動回復
+    // アプリ切替・復帰・回線復活時にホスト公開＆WakeLockを自動回復（pagehideでは退室させない！）
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && Net.active) {
         requestScreenWakeLock();
-        if (Net.isHost) ensureHostSignalingAlive();
-        else if (Net.hostConn && Net.hostConn.open) {
+        if (Net.isHost) {
+          ensureHostSignalingAlive();
+          if (State.phase === 'room') broadcastLobby();
+          else if (State.mode === 'online') broadcastSync(State.phase === 'gameover' ? State.lastResult : null);
+        } else if (Net.hostConn && Net.hostConn.open) {
           try { Net.hostConn.send({ type: 'PING', t: Date.now() }); } catch {}
         }
       }
