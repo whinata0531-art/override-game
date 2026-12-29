@@ -68,13 +68,13 @@
 
     body {
       background:
-        radial-gradient(ellipse 85% 50% at 50% -10%, rgba(124, 58, 237, 0.26), transparent 62%),
-        radial-gradient(circle at 8% 92%, rgba(0, 229, 255, 0.10), transparent 42%),
-        radial-gradient(circle at 92% 88%, rgba(255, 46, 95, 0.12), transparent 42%),
-        var(--bg-base);
+        radial-gradient(ellipse 90% 52% at 50% -12%, rgba(124, 58, 237, 0.30), transparent 62%),
+        radial-gradient(circle at 6% 90%, rgba(0, 229, 255, 0.13), transparent 44%),
+        radial-gradient(circle at 94% 86%, rgba(255, 46, 95, 0.15), transparent 44%),
+        linear-gradient(180deg, #070812 0%, #05060b 55%, #070914 100%);
     }
 
-    /* 背景グリッド（中央に向かってフェード） */
+    /* 背景グリッド＋微細なクロスヘア（中央に向かってフェード） */
     body::before {
       content: '';
       position: fixed;
@@ -82,11 +82,27 @@
       pointer-events: none;
       z-index: 0;
       background-image:
-        linear-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.032) 1px, transparent 1px);
-      background-size: 28px 28px;
-      -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 30%, #000 25%, transparent 85%);
-      mask-image: radial-gradient(ellipse 90% 70% at 50% 30%, #000 25%, transparent 85%);
+        linear-gradient(rgba(0, 229, 255, 0.036) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.036) 1px, transparent 1px),
+        radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+      background-size: 32px 32px, 32px 32px, 96px 96px;
+      background-position: -1px -1px, -1px -1px, 15px 15px;
+      -webkit-mask-image: radial-gradient(ellipse 92% 72% at 50% 34%, #000 28%, transparent 88%);
+      mask-image: radial-gradient(ellipse 92% 72% at 50% 34%, #000 28%, transparent 88%);
+    }
+
+    /* 遠近感のある下部ネオンフロア発光 */
+    body::after {
+      content: '';
+      position: fixed;
+      inset-inline: 0;
+      bottom: 0;
+      height: 36vh;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 65% 80% at 50% 100%, rgba(124, 58, 237, 0.14), transparent 70%),
+        linear-gradient(180deg, transparent 0%, rgba(3, 5, 14, 0.45) 100%);
     }
 
     .font-num {
@@ -95,19 +111,40 @@
     }
 
     /* =========================================================
-       パネル
+       パネル（多層メタリック＋上部スペキュラハイライト）
        ========================================================= */
     .glass-panel {
-      background: linear-gradient(180deg, rgba(23, 28, 50, 0.92) 0%, rgba(12, 15, 28, 0.95) 100%);
-      border: 1px solid var(--line-strong);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 24px 48px -18px rgba(0, 0, 0, 0.75);
+      position: relative;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, transparent 18%),
+        linear-gradient(180deg, rgba(22, 28, 52, 0.94) 0%, rgba(10, 13, 26, 0.97) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.45),
+        0 24px 52px -18px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(2, 4, 12, 0.55);
     }
     .panel-blur {
-      background: linear-gradient(180deg, rgba(20, 25, 45, 0.94) 0%, rgba(11, 14, 26, 0.96) 100%);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, transparent 20%),
+        linear-gradient(165deg, rgba(20, 26, 50, 0.96) 0%, rgba(9, 12, 24, 0.98) 100%);
     }
     .well {
-      background: var(--well);
-      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(2, 4, 11, 0.78), rgba(6, 9, 20, 0.68));
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+    .panel-spec-top::before {
+      content: '';
+      position: absolute;
+      inset-inline: 18%;
+      top: 0;
+      height: 1px;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent, rgba(103, 232, 249, 0.75), rgba(255, 184, 0, 0.55), transparent);
+      opacity: 0.9;
+      z-index: 2;
     }
 
     /* 小見出し */
@@ -165,23 +202,58 @@
     }
     .btn:hover:not(:disabled) { filter: brightness(1.08); }
 
+    @keyframes btn-sheen {
+      0%, 72% { transform: translateX(-140%) skewX(-22deg); }
+      100% { transform: translateX(220%) skewX(-22deg); }
+    }
+    .btn-primary, .btn-online, .btn-local {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+    }
+    .btn-primary::after, .btn-online::after, .btn-local::after {
+      content: '';
+      position: absolute;
+      top: -20%;
+      bottom: -20%;
+      left: 0;
+      width: 38%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
+      pointer-events: none;
+      transform: translateX(-140%) skewX(-22deg);
+      animation: btn-sheen 4.4s ease-in-out infinite;
+    }
     .btn-primary {
       color: #fff;
-      background: linear-gradient(100deg, #e11d48 0%, #f59e0b 52%, #9333ea 100%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 12px 28px -10px rgba(255, 46, 95, 0.7);
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      background: linear-gradient(105deg, #e11d48 0%, #f59e0b 48%, #9333ea 100%);
+      border-color: rgba(255, 255, 255, 0.24);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.45),
+        inset 0 -3px 0 rgba(0, 0, 0, 0.28),
+        0 14px 30px -10px rgba(255, 46, 95, 0.78),
+        0 0 24px -8px rgba(245, 158, 11, 0.5);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
     }
     .btn-online {
       color: #fff;
-      background: linear-gradient(100deg, #7c3aed 0%, #2563eb 55%, #06b6d4 100%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 12px 28px -10px rgba(124, 58, 237, 0.75);
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+      background: linear-gradient(105deg, #6d28d9 0%, #2563eb 52%, #06b6d4 100%);
+      border-color: rgba(165, 243, 252, 0.28);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.38),
+        inset 0 -3px 0 rgba(0, 0, 0, 0.28),
+        0 14px 30px -10px rgba(37, 99, 235, 0.8),
+        0 0 24px -8px rgba(6, 182, 212, 0.48);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
     }
     .btn-local {
       color: #fff;
-      background: linear-gradient(100deg, #f59e0b 0%, #e11d48 100%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 12px 28px -10px rgba(245, 158, 11, 0.6);
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+      background: linear-gradient(105deg, #f59e0b 0%, #ea580c 48%, #e11d48 100%);
+      border-color: rgba(253, 230, 138, 0.28);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.4),
+        inset 0 -3px 0 rgba(0, 0, 0, 0.28),
+        0 14px 30px -10px rgba(245, 158, 11, 0.65);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
     }
     .btn-success {
       color: #04120c;
@@ -286,9 +358,19 @@
     .seg-btn:active { transform: scale(0.97); }
     .seg-btn.is-active {
       color: var(--accent);
-      background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 20%, transparent), color-mix(in srgb, var(--accent) 8%, transparent));
-      border-color: color-mix(in srgb, var(--accent) 60%, transparent);
-      box-shadow: 0 8px 18px -10px var(--accent), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 24%, transparent), color-mix(in srgb, var(--accent) 8%, transparent));
+      border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+      box-shadow: 0 10px 22px -10px var(--accent), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+    .seg-btn.is-active::before {
+      content: '';
+      position: absolute;
+      inset-inline: 22%;
+      top: 0;
+      height: 2px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
     }
     .seg-sm .seg-btn { padding: 0.3rem 0.65rem; border-radius: 10px; font-size: 11px; }
     .seg-sm { padding: 3px; border-radius: 13px; gap: 3px; }
@@ -377,15 +459,90 @@
       pointer-events: none;
     }
 
+    /* プレイヤーライセンス枠＆ランクバッジ */
+    .license-card {
+      position: relative;
+      border-radius: 18px;
+      padding: 0.65rem 0.75rem;
+      background:
+        linear-gradient(135deg, rgba(0, 229, 255, 0.09) 0%, rgba(124, 58, 237, 0.08) 55%, rgba(255, 46, 95, 0.06) 100%),
+        rgba(3, 5, 13, 0.65);
+      border: 1px solid rgba(103, 232, 249, 0.24);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .rank-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.2), rgba(244, 63, 94, 0.16));
+      color: #fde68a;
+      white-space: nowrap;
+    }
+
+    /* タイトル画面のコンボデモ帯 */
+    .combo-showcase {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: nowrap;
+      gap: 4px;
+      padding: 5px 8px;
+      border-radius: 999px;
+      background: rgba(6, 9, 22, 0.76);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 24px -14px rgba(0, 0, 0, 0.9);
+      max-width: 100%;
+      overflow-x: auto;
+    }
+    .demo-step {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 900;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .demo-arrow { font-size: 9px; color: #64748b; font-weight: 900; flex-shrink: 0; }
+
     /* タイトルロゴ */
     .logo-title {
       font-family: 'Orbitron', 'Inter', sans-serif;
       font-weight: 900;
-      font-size: clamp(3rem, 14vw, 4.25rem);
-      line-height: 1;
-      letter-spacing: -0.02em;
+      font-size: clamp(3.1rem, 14.5vw, 4.55rem);
+      line-height: 0.98;
+      letter-spacing: 0.02em;
       padding: 0.15rem 0;
+      text-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
     }
+    .logo-subbar {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: 'Orbitron', 'Inter', sans-serif;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      color: #67e8f9;
+      text-transform: uppercase;
+      opacity: 0.88;
+    }
+    .logo-subbar::before, .logo-subbar::after {
+      content: '';
+      width: 18px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(103, 232, 249, 0.8));
+    }
+    .logo-subbar::after { transform: scaleX(-1); }
     .version-tag {
       position: fixed;
       bottom: max(0.5rem, env(safe-area-inset-bottom));
@@ -484,19 +641,46 @@
       position: relative;
       border-radius: 14px;
       padding: 7px 9px 8px;
-      background: linear-gradient(180deg, rgba(25, 30, 54, 0.94), rgba(15, 18, 34, 0.94));
-      border: 1px solid var(--line-strong);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, transparent 30%),
+        linear-gradient(180deg, rgba(24, 30, 56, 0.95), rgba(12, 16, 32, 0.97));
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 8px 18px -12px rgba(0, 0, 0, 0.85);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, transform 0.14s ease;
     }
     .rival.is-turn {
-      border-color: rgba(34, 211, 238, 0.8);
-      box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.3), 0 0 18px -4px rgba(0, 229, 255, 0.5);
+      border-color: rgba(34, 211, 238, 0.88);
+      box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.35), 0 0 22px -4px rgba(0, 229, 255, 0.58);
     }
     .rival.is-target {
-      background: linear-gradient(180deg, rgba(76, 5, 25, 0.75), rgba(40, 6, 18, 0.85));
-      border-color: rgba(244, 63, 94, 0.9);
-      box-shadow: inset 0 0 0 1px rgba(244, 63, 94, 0.35), 0 0 20px -4px rgba(255, 46, 95, 0.6);
+      background:
+        linear-gradient(180deg, rgba(244, 63, 94, 0.18) 0%, transparent 50%),
+        linear-gradient(180deg, rgba(84, 8, 28, 0.84), rgba(38, 6, 18, 0.94));
+      border-color: rgba(251, 113, 133, 0.95);
+      box-shadow: inset 0 0 0 1px rgba(244, 63, 94, 0.45), 0 0 24px -3px rgba(255, 46, 95, 0.72);
+    }
+    .rival.is-target::before, .rival.is-target::after {
+      content: '';
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      border-color: #fda4af;
+      border-style: solid;
+      pointer-events: none;
+      z-index: 15;
+    }
+    .rival.is-target::before { top: 2px; left: 2px; border-width: 2px 0 0 2px; border-top-left-radius: 5px; }
+    .rival.is-target::after  { bottom: 2px; right: 2px; border-width: 0 2px 2px 0; border-bottom-right-radius: 5px; }
+    @keyframes lethal-pulse {
+      0%, 100% { box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.7), 0 0 18px -2px rgba(255, 46, 95, 0.65); }
+      50% { box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.9), 0 0 28px 0 rgba(255, 46, 95, 0.95); }
+    }
+    .rival.is-lethal {
+      border-color: rgba(253, 224, 71, 0.9) !important;
+      animation: lethal-pulse 0.75s ease-in-out infinite;
+    }
+    .rival.is-danger {
+      border-color: rgba(244, 63, 94, 0.55);
     }
     .rival.is-spectated {
       background: linear-gradient(180deg, rgba(8, 51, 68, 0.7), rgba(8, 30, 44, 0.85));
@@ -543,11 +727,149 @@
       transition: width 0.18s ease-out;
     }
 
-    /* アリーナ */
+    /* アリーナ（タクティカルリアクター背景＆威力ティア連動） */
     #arenaPanel {
       background:
-        radial-gradient(ellipse 70% 60% at 50% 45%, rgba(124, 58, 237, 0.10), transparent 70%),
-        linear-gradient(180deg, rgba(20, 24, 44, 0.92) 0%, rgba(10, 12, 24, 0.96) 100%);
+        radial-gradient(ellipse 72% 62% at 50% 48%, rgba(124, 58, 237, 0.14), transparent 70%),
+        linear-gradient(180deg, rgba(21, 27, 50, 0.95) 0%, rgba(9, 12, 24, 0.98) 100%);
+    }
+    #arenaPanel.tier-warm {
+      background:
+        radial-gradient(ellipse 78% 66% at 50% 50%, rgba(255, 184, 0, 0.18), transparent 68%),
+        linear-gradient(180deg, rgba(34, 24, 42, 0.95) 0%, rgba(11, 12, 24, 0.98) 100%);
+      border-color: rgba(251, 191, 36, 0.72) !important;
+      box-shadow: 0 0 28px -8px rgba(255, 184, 0, 0.45), inset 0 0 28px -10px rgba(255, 184, 0, 0.25);
+    }
+    #arenaPanel.tier-hot {
+      background:
+        radial-gradient(ellipse 80% 68% at 50% 50%, rgba(255, 46, 95, 0.24), transparent 68%),
+        linear-gradient(180deg, rgba(44, 14, 34, 0.96) 0%, rgba(12, 8, 20, 0.98) 100%);
+    }
+    #arenaPanel.tier-overload {
+      background:
+        radial-gradient(ellipse 85% 75% at 50% 50%, rgba(255, 184, 0, 0.26), rgba(168, 85, 247, 0.16) 52%, transparent 74%),
+        linear-gradient(180deg, rgba(24, 16, 46, 0.97) 0%, rgba(10, 8, 22, 0.99) 100%);
+    }
+    @keyframes reticle-spin {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+    @keyframes reticle-spin-rev {
+      from { transform: translate(-50%, -50%) rotate(360deg); }
+      to { transform: translate(-50%, -50%) rotate(0deg); }
+    }
+    .arena-reticle {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: min(76vw, 310px);
+      height: min(76vw, 310px);
+      border-radius: 999px;
+      border: 1px dashed rgba(103, 232, 249, 0.16);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 1;
+      animation: reticle-spin 36s linear infinite;
+    }
+    .arena-reticle::before {
+      content: '';
+      position: absolute;
+      inset: 14%;
+      border-radius: 999px;
+      border: 1px solid rgba(168, 85, 247, 0.16);
+      border-top-color: rgba(0, 229, 255, 0.36);
+      border-bottom-color: rgba(255, 46, 95, 0.32);
+    }
+    .arena-reticle::after {
+      content: '';
+      position: absolute;
+      inset: 28%;
+      border-radius: 999px;
+      border: 1px dotted rgba(255, 184, 0, 0.14);
+    }
+    #arenaPanel.arena-override .arena-reticle {
+      border-color: rgba(255, 184, 0, 0.36);
+      animation-duration: 9s;
+    }
+    #arenaPanel.tier-hot .arena-reticle, #arenaPanel.tier-overload .arena-reticle {
+      border-color: rgba(255, 46, 95, 0.45);
+      animation-duration: 4.5s;
+    }
+    #arenaPanel.tier-overload .arena-reticle::before {
+      border-top-color: rgba(255, 184, 0, 0.8);
+      border-bottom-color: rgba(0, 229, 255, 0.8);
+    }
+    .arena-corner {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-color: rgba(103, 232, 249, 0.38);
+      border-style: solid;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .arena-corner.tl { top: 6px; left: 6px; border-width: 2px 0 0 2px; border-top-left-radius: 6px; }
+    .arena-corner.tr { top: 6px; right: 6px; border-width: 2px 2px 0 0; border-top-right-radius: 6px; }
+    .arena-corner.bl { bottom: 28px; left: 6px; border-width: 0 0 2px 2px; border-bottom-left-radius: 6px; }
+    .arena-corner.br { bottom: 28px; right: 6px; border-width: 0 2px 2px 0; border-bottom-right-radius: 6px; }
+    #arenaPanel.arena-override .arena-corner { border-color: rgba(251, 191, 36, 0.8); }
+    #arenaPanel.tier-hot .arena-corner { border-color: rgba(251, 113, 133, 0.9); }
+
+    /* タイマー残り3秒以下の緊急脈動 */
+    @keyframes timer-urgent-pulse {
+      0%, 100% { filter: brightness(1); transform: scale(1); }
+      50% { filter: brightness(1.38); transform: scale(1.06); }
+    }
+    #timerBar.timer-urgent {
+      background: linear-gradient(90deg, #ff2e5f, #fde047, #ff2e5f) !important;
+      box-shadow: 0 0 12px rgba(255, 46, 95, 0.95);
+    }
+    #timerText.timer-urgent {
+      color: #fecdd3 !important;
+      background: rgba(159, 18, 57, 0.72) !important;
+      border-color: rgba(251, 113, 133, 0.95) !important;
+      box-shadow: 0 0 14px rgba(255, 46, 95, 0.8);
+      animation: timer-urgent-pulse 0.35s ease-in-out infinite;
+    }
+
+    /* 外周ビネット＆集中暗転（タメ演出） */
+    #ambientVignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      opacity: 0;
+      transition: opacity 0.28s ease;
+    }
+    @keyframes vig-pulse {
+      0%, 100% { opacity: 0.72; }
+      50% { opacity: 1; }
+    }
+    #ambientVignette.vig-override {
+      opacity: 1;
+      box-shadow: inset 0 0 72px rgba(255, 184, 0, 0.36), inset 0 0 24px rgba(255, 46, 95, 0.28);
+      animation: vig-pulse 0.9s ease-in-out infinite;
+    }
+    #ambientVignette.vig-danger {
+      opacity: 1;
+      box-shadow: inset 0 0 92px rgba(255, 46, 95, 0.62), inset 0 0 32px rgba(255, 46, 95, 0.45);
+      animation: vig-pulse 0.55s ease-in-out infinite;
+    }
+    #ambientVignette.vig-defense {
+      opacity: 1;
+      box-shadow: inset 0 0 68px rgba(0, 229, 255, 0.34);
+    }
+    #impactDarken {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 48;
+      opacity: 0;
+      background: radial-gradient(circle at 50% 42%, rgba(0, 0, 0, 0.14) 0%, rgba(0, 0, 0, 0.84) 72%);
+      transition: opacity 0.16s ease-out;
+    }
+    #impactDarken.is-active {
+      opacity: 1;
     }
 
     /* スタンプチップ */
@@ -609,29 +931,61 @@
     .action-btn.act-curse2 { background: linear-gradient(180deg, #c026d3, #86198f); }
 
     /* =========================================================
-       手札カード
+       手札カード（デジタルTCGフレーム＋キラ加工対応）
        ========================================================= */
     .game-card {
       position: relative;
       overflow: hidden;
       border-radius: 14px;
-      box-shadow: 0 8px 16px -6px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      box-shadow: 0 9px 18px -6px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.28);
       transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, opacity 0.18s ease, filter 0.18s ease;
     }
     .game-card::before {
       content: '';
       position: absolute;
       inset: 0;
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 34%, transparent 58%);
+      background: linear-gradient(148deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.06) 32%, transparent 56%, rgba(0, 0, 0, 0.24) 100%);
       pointer-events: none;
+      z-index: 0;
     }
     .game-card::after {
       content: '';
       position: absolute;
       inset: 3px;
       border-radius: 11px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.28);
       pointer-events: none;
+      z-index: 0;
+    }
+    /* ホログラムキラカード加工（切り札・レア枠） */
+    @keyframes holo-sweep {
+      0% { transform: translateX(-125%) rotate(18deg); opacity: 0; }
+      18% { opacity: 0.75; }
+      45% { transform: translateX(135%) rotate(18deg); opacity: 0; }
+      100% { transform: translateX(135%) rotate(18deg); opacity: 0; }
+    }
+    .card-holo .holo-sheen {
+      position: absolute;
+      inset: -35%;
+      pointer-events: none;
+      z-index: 1;
+      background: linear-gradient(
+        112deg,
+        transparent 34%,
+        rgba(255, 255, 255, 0.28) 44%,
+        rgba(255, 184, 0, 0.26) 49%,
+        rgba(0, 229, 255, 0.28) 54%,
+        rgba(168, 85, 247, 0.22) 59%,
+        transparent 68%
+      );
+      animation: holo-sweep 3.4s ease-in-out infinite;
+    }
+    .card-holo {
+      box-shadow:
+        0 10px 22px -6px rgba(0, 0, 0, 0.8),
+        inset 0 0 0 1px rgba(253, 224, 71, 0.45),
+        0 0 16px -4px rgba(251, 191, 36, 0.45);
     }
     .card-orb {
       display: flex;
@@ -640,12 +994,19 @@
       width: 34px;
       height: 34px;
       border-radius: 999px;
-      background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.24), rgba(0, 0, 0, 0.28) 72%);
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 4px 10px -4px rgba(0, 0, 0, 0.6);
+      background: radial-gradient(circle at 38% 28%, rgba(255, 255, 255, 0.34), rgba(0, 0, 0, 0.34) 72%);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow:
+        inset 0 0 0 2px rgba(0, 0, 0, 0.22),
+        0 4px 12px -3px rgba(0, 0, 0, 0.7),
+        0 0 12px -4px rgba(255, 255, 255, 0.35);
     }
     @media (min-width: 640px) { .card-orb { width: 44px; height: 44px; } }
     .game-card.card-usable {
-      box-shadow: 0 8px 16px -6px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.24), 0 0 14px var(--glow, rgba(255, 255, 255, 0.18));
+      box-shadow:
+        0 9px 18px -6px rgba(0, 0, 0, 0.75),
+        0 0 0 1px rgba(255, 255, 255, 0.32),
+        0 0 16px var(--glow, rgba(255, 255, 255, 0.22));
     }
     .game-card.card-usable:hover {
       transform: translateY(-6px) scale(1.03);
@@ -746,7 +1107,74 @@
     }
     .animate-pop { animation: pop-bump 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
 
-    /* カットイン帯 */
+    /* カットイン帯（スピードライン＆ネオンエッジ発光） */
+    #cutinBar {
+      position: relative;
+      overflow: hidden;
+      box-shadow:
+        0 0 36px rgba(255, 184, 0, 0.42),
+        0 18px 44px rgba(0, 0, 0, 0.85),
+        inset 0 1px 0 rgba(255, 255, 255, 0.55),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.35);
+    }
+    #cutinBar::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: repeating-linear-gradient(
+        -24deg,
+        rgba(255, 255, 255, 0.14) 0px,
+        rgba(255, 255, 255, 0.14) 6px,
+        transparent 6px,
+        transparent 22px
+      );
+      opacity: 0.65;
+    }
+    #cutinBar > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* 中央発動カードのメタリック質感＆高威力オーラ */
+    #stackMainCardBox {
+      position: relative;
+      overflow: hidden;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.34),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+        0 12px 28px -8px rgba(255, 46, 95, 0.65);
+    }
+    #stackMainCardBox::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(148deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.04) 34%, transparent 60%);
+    }
+    @keyframes overdrive-card-pulse {
+      0%, 100% {
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.48),
+          inset 0 0 0 1px rgba(253, 224, 71, 0.55),
+          0 0 20px rgba(255, 184, 0, 0.55),
+          0 12px 28px -6px rgba(255, 46, 95, 0.72);
+        transform: scale(1);
+      }
+      50% {
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.65),
+          inset 0 0 0 1.5px rgba(253, 224, 71, 0.9),
+          0 0 34px rgba(255, 184, 0, 0.9),
+          0 0 48px rgba(255, 46, 95, 0.62);
+        transform: scale(1.03);
+      }
+    }
+    #stackMainCardBox.stack-card-overdrive {
+      border-color: rgba(253, 224, 71, 0.95) !important;
+      animation: overdrive-card-pulse 0.8s ease-in-out infinite;
+    }
+
     @keyframes cutin-slide {
       0% { transform: translateX(-110%) skewX(-12deg); opacity: 0; }
       14% { transform: translateX(0%) skewX(-12deg); opacity: 1; }
@@ -767,7 +1195,7 @@
       cursor: pointer;
     }
 
-    /* 浮遊ダメージ＆スタンプログ */
+    /* 浮遊ダメージ＆割り込み倍率ポップ＆スタンプログ */
     @keyframes float-up-dmg {
       0% { transform: translate(-50%, 6px) scale(0.45); opacity: 0; }
       18% { transform: translate(-50%, -20px) scale(1.3); opacity: 1; }
@@ -776,6 +1204,16 @@
     }
     .float-dmg {
       animation: float-up-dmg 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes float-boost-pop {
+      0% { transform: translate(-64%, 14px) scale(0.35) rotate(-8deg); opacity: 0; }
+      20% { transform: translate(-50%, -18px) scale(1.38) rotate(-3deg); opacity: 1; }
+      68% { transform: translate(-42%, -42px) scale(1.06) rotate(2deg); opacity: 1; }
+      100% { transform: translate(-34%, -76px) scale(0.88) rotate(5deg); opacity: 0; }
+    }
+    .float-boost {
+      animation: float-boost-pop 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      text-shadow: 0 0 18px rgba(255, 184, 0, 0.72), 0 4px 14px rgba(0, 0, 0, 0.95);
     }
 
     @keyframes stamp-pop {
@@ -894,6 +1332,8 @@
     /* 動きを減らす設定への配慮（装飾アニメのみ停止） */
     @media (prefers-reduced-motion: reduce) {
       .card-hot, .logo-title.rainbow-text, .mode-tile .mode-icon,
+      .btn-primary::after, .btn-online::after, .btn-local::after,
+      .card-holo .holo-sheen, .arena-reticle, #ambientVignette,
       #titleScreen:not(.hidden), #roomLobbyScreen:not(.hidden), #resultScreen:not(.hidden),
       .modal-backdrop:not(.hidden) > .sheet {
         animation: none !important;
@@ -903,6 +1343,10 @@
   </style>
 </head>
 <body class="flex flex-col items-center justify-center min-h-[100dvh]">
+
+  <!-- 外周フェーズ・危機ビネット & 無音タメ暗転レイヤー -->
+  <div id="ambientVignette"></div>
+  <div id="impactDarken"></div>
 
   <!-- エフェクト用パーティクルCanvas & 閃光フラッシュ -->
   <canvas id="fxCanvas"></canvas>
@@ -928,29 +1372,41 @@
   <div id="appShell" class="w-full max-w-2xl flex flex-col min-h-[100dvh] px-2.5 sm:px-4 relative">
 
     <!-- ==================== 1. タイトル＆ロビー画面 ==================== -->
-    <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-6 sm:py-8 gap-5 relative">
+    <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-5 sm:py-7 gap-4 relative">
       <!-- バージョン表示（画面右下） -->
       <div class="version-tag select-none">
-        v3.1
+        v3.2-pre
       </div>
 
       <!-- タイトルロゴ -->
-      <header class="text-center space-y-2.5">
-        <div class="chip chip-gold text-[11px] px-3 py-1">
-          <span>⚡ 2〜5人オンライン対応・割り込み頭脳バトル</span>
+      <header class="text-center space-y-2 w-full max-w-md">
+        <div class="logo-subbar justify-center">
+          <span>TACTICAL INTERRUPT BATTLE</span>
         </div>
         <h1 class="logo-title rainbow-text">OVERRIDE</h1>
-        <p class="text-slate-300/90 text-xs sm:text-sm max-w-sm mx-auto font-medium leading-relaxed">
-          普通の「攻撃7」を割り込み連鎖で<span class="text-amber-300 font-bold">「威力56・盾破壊・対象1位」</span>へ魔改造。<br>
+        <!-- ゲーム性が0.5秒で伝わるコンボデモ帯 -->
+        <div class="combo-showcase mx-auto w-fit no-scrollbar" aria-hidden="true">
+          <span class="demo-step bg-rose-500/20 border-rose-400/50 text-rose-200">⚔️攻撃7</span>
+          <span class="demo-arrow">▸</span>
+          <span class="demo-step bg-amber-500/20 border-amber-400/55 text-amber-200">⚡×2</span>
+          <span class="demo-arrow">▸</span>
+          <span class="demo-step bg-fuchsia-500/20 border-fuchsia-400/55 text-fuchsia-200">🎲×4</span>
+          <span class="demo-arrow">▸</span>
+          <span class="demo-step bg-cyan-500/20 border-cyan-400/55 text-cyan-200">🪞反射!?</span>
+          <span class="demo-arrow">▸</span>
+          <span class="demo-step bg-rose-600/35 border-rose-300/70 text-white font-num">56 KO</span>
+        </div>
+        <p class="text-slate-300/90 text-[11.5px] sm:text-xs max-w-sm mx-auto font-medium leading-relaxed">
+          普通の攻撃を全員の割り込み連鎖で<span class="text-amber-300 font-bold">魔改造</span>。<br>
           無音の0.48秒の果てに、誰かが吹っ飛ぶ。
         </p>
       </header>
 
       <!-- ロビーカード -->
-      <div class="w-full max-w-md glass-panel panel-blur rounded-[28px] p-4 sm:p-5 space-y-4">
+      <div class="w-full max-w-md glass-panel panel-blur panel-spec-top rounded-[28px] p-4 sm:p-5 space-y-4">
 
-        <!-- 自分のプロフィール（全モード共通） -->
-        <div class="flex items-center gap-3">
+        <!-- 自分のプロフィール（PLAYER LICENSE仕様） -->
+        <div class="license-card flex items-center gap-3">
           <div class="relative shrink-0">
             <button id="myAvatarCycleBtn" onclick="cycleProfileAvatar()" class="avatar-btn btn-3d" title="タップでアイコン変更" aria-label="アイコンを変更">
               😎
@@ -958,7 +1414,10 @@
             <span class="avatar-badge" aria-hidden="true">↻</span>
           </div>
           <div class="flex-1 min-w-0">
-            <label for="profileNameInput" class="eyebrow block mb-1">あなたの表示名</label>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <label for="profileNameInput" class="eyebrow !text-cyan-300/90">PLAYER LICENSE</label>
+              <span id="lobbyRankBadge" class="rank-pill">⚡ ROOKIE</span>
+            </div>
             <input id="profileNameInput" type="text" maxlength="10" placeholder="あなた" autocomplete="off"
               class="field w-full px-3 py-2 font-black text-sm"
               oninput="saveProfileName(this.value)">
@@ -1085,7 +1544,7 @@
 
     <!-- ==================== 2. オンライン待合ロビー画面 ==================== -->
     <section id="roomLobbyScreen" class="hidden flex-1 flex flex-col items-center justify-center py-6 gap-4">
-      <div class="w-full max-w-md glass-panel panel-blur rounded-[28px] p-4 sm:p-5 space-y-4">
+      <div class="w-full max-w-md glass-panel panel-blur panel-spec-top rounded-[28px] p-4 sm:p-5 space-y-4">
         <!-- ヘッダー -->
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0">
@@ -1204,10 +1663,10 @@
 
       <!-- 4ステップ進行インジケーター -->
       <div id="phaseLampBar" class="phase-track shrink-0">
-        <div id="lampMain" class="phase-step step-main">攻撃</div>
-        <div id="lampOverride" class="phase-step step-override">割込</div>
-        <div id="lampDefense" class="phase-step step-defense">防御</div>
-        <div id="lampResolve" class="phase-step step-resolve">解決</div>
+        <div id="lampMain" class="phase-step step-main"><span class="font-num text-[9px] opacity-65">01</span>攻撃</div>
+        <div id="lampOverride" class="phase-step step-override"><span class="font-num text-[9px] opacity-65">02</span>割込</div>
+        <div id="lampDefense" class="phase-step step-defense"><span class="font-num text-[9px] opacity-65">03</span>防御</div>
+        <div id="lampResolve" class="phase-step step-resolve"><span class="font-num text-[9px] opacity-65">04</span>解決</div>
       </div>
 
       <!-- ライバルエリア（均一高さ・遅延HPバー・ダイレクトタップ指定） -->
@@ -1216,10 +1675,17 @@
       </div>
 
       <!-- 中央：STACK ARENA（ゲームの主役・視覚的焦点） -->
-      <div id="arenaPanel" class="flex-1 min-h-[168px] relative glass-panel rounded-[20px] border-2 border-slate-700/70 flex flex-col justify-between overflow-hidden transition-all duration-200">
+      <div id="arenaPanel" class="flex-1 min-h-[168px] relative glass-panel panel-spec-top rounded-[20px] border-2 border-slate-700/70 flex flex-col justify-between overflow-hidden transition-all duration-200">
+        <!-- 背景タクティカル・リアクターレティクル＆コーナー照準 -->
+        <div class="arena-reticle" aria-hidden="true"></div>
+        <div class="arena-corner tl" aria-hidden="true"></div>
+        <div class="arena-corner tr" aria-hidden="true"></div>
+        <div class="arena-corner bl" aria-hidden="true"></div>
+        <div class="arena-corner br" aria-hidden="true"></div>
+
         <!-- 割り込みタイマーゲージ（アリーナ上辺に一体化） -->
-        <div id="timerTrack" class="w-full h-1.5 bg-slate-900/90 overflow-hidden hidden shrink-0">
-          <div id="timerBar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 w-full"></div>
+        <div id="timerTrack" class="w-full h-2 bg-slate-900/95 overflow-hidden hidden shrink-0 relative z-10">
+          <div id="timerBar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 w-full transition-[background] duration-150"></div>
         </div>
 
         <!-- アリーナ上段：フェーズピル -->
@@ -1227,7 +1693,10 @@
           <div id="phaseBanner" class="text-[11px] sm:text-xs font-black tracking-wide text-cyan-300 truncate">
             準備中…
           </div>
-          <div id="timerText" class="font-num font-black text-xs sm:text-sm text-amber-300 shrink-0 hidden px-2 py-0.5 rounded-full bg-black/40 border border-amber-400/40">5.0s</div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="chainComboPill" class="hidden px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500/30 to-rose-500/30 border border-amber-300/80 text-amber-200 font-num font-black text-[10px] tracking-wider shadow-[0_0_12px_rgba(255,184,0,0.45)]"></span>
+            <div id="timerText" class="font-num font-black text-xs sm:text-sm text-amber-300 shrink-0 hidden px-2 py-0.5 rounded-full bg-black/55 border border-amber-400/50">5.0s</div>
+          </div>
         </div>
 
         <!-- アリーナ中段：アイドル表示 or 攻撃スタック表示 -->
@@ -1285,13 +1754,20 @@
         <!-- 盤面右端の連鎖スタック（連鎖中だけ表示・誰が何をやったか重ねて可視化） -->
         <div id="playedCardsTrail" class="hidden absolute right-1.5 top-8 bottom-7 pointer-events-none z-20 flex flex-col justify-center items-end gap-0 max-w-[116px] sm:max-w-[144px] overflow-hidden"></div>
 
-        <!-- 確率ルーレットオーバーレイ（arenaPanel直下・最前面で見切れ防止） -->
+        <!-- 確率ルーレットオーバーレイ（プロ仕様ジャッジメントゲージ） -->
         <div id="rouletteBox" class="hidden absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-1.5 z-40 border-2 border-amber-400/85 shadow-2xl px-3 transition-all duration-150">
           <div id="rouletteChanceBadge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300 text-amber-200 text-[10px] font-black tracking-[0.18em] animate-pulse">⚡ CHANCE UP</div>
-          <div id="rouletteLabel" class="text-xs font-black tracking-[0.14em] text-amber-300 uppercase text-center">JUDGING...</div>
-          <div class="w-4/5 max-w-xs h-5 bg-slate-800 rounded-full overflow-hidden border border-slate-600 relative shadow-inner">
-            <div id="rouletteSuccessZone" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 opacity-85"></div>
-            <div id="rouletteNeedle" class="absolute top-0 bottom-0 w-1.5 bg-white shadow-[0_0_10px_#fff]"></div>
+          <div class="flex items-center justify-between w-11/12 max-w-xs gap-2">
+            <div id="rouletteLabel" class="text-[11px] font-black tracking-[0.12em] text-amber-300 uppercase truncate">JUDGING...</div>
+            <div id="roulettePctLive" class="font-num font-black text-xs px-1.5 py-0.5 rounded bg-black/60 border border-white/15 text-slate-200 shrink-0">--%</div>
+          </div>
+          <div class="w-11/12 max-w-xs h-6 bg-slate-900 rounded-full overflow-visible border border-slate-500/80 relative shadow-[inset_0_2px_8px_rgba(0,0,0,0.85)]">
+            <div class="absolute inset-0 rounded-full overflow-hidden">
+              <div id="rouletteSuccessZone" class="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 opacity-90 shadow-[0_0_16px_rgba(16,185,129,0.5)]"></div>
+              <div class="absolute inset-0 pointer-events-none opacity-30" style="background-image: repeating-linear-gradient(90deg, rgba(255,255,255,0.65) 0px, rgba(255,255,255,0.65) 1px, transparent 1px, transparent 10%);"></div>
+            </div>
+            <div id="rouletteThresholdMarker" class="absolute -top-1 -bottom-1 w-0.5 bg-amber-300 shadow-[0_0_8px_rgba(251,191,36,0.95)] pointer-events-none z-10" style="left:50%"></div>
+            <div id="rouletteNeedle" class="absolute -top-1.5 -bottom-1.5 w-2 rounded-full bg-white shadow-[0_0_14px_#fff,0_0_4px_#00e5ff] z-20" style="left:0%"></div>
           </div>
           <div id="rouletteResultText" class="font-num font-black text-xl text-white">・・・</div>
         </div>
@@ -1314,7 +1790,7 @@
       </div>
 
       <!-- 下部：自分ドック＆手札（5枚がスマホ縦画面で一望可能） -->
-      <div id="playerControlBox" class="shrink-0 glass-panel rounded-[20px] p-2 sm:p-2.5 space-y-1.5 relative">
+      <div id="playerControlBox" class="shrink-0 glass-panel panel-spec-top rounded-[20px] p-2 sm:p-2.5 space-y-1.5 relative">
         <!-- 自分のスタンプ吹き出し -->
         <div id="selfEmoteAnchor" class="pointer-events-none absolute -top-7 left-3 z-40"></div>
 
@@ -1372,7 +1848,7 @@
 
     <!-- ==================== 4. リザルト画面 ==================== -->
     <section id="resultScreen" class="hidden flex-1 flex flex-col items-center justify-center py-6 gap-4">
-      <div class="w-full max-w-md glass-panel panel-blur rounded-[28px] p-5 sm:p-6 text-center space-y-4 relative overflow-hidden" style="border-color: rgba(255,184,0,0.4); box-shadow: 0 0 60px -10px rgba(255,184,0,0.25), inset 0 1px 0 rgba(255,255,255,0.07);">
+      <div class="w-full max-w-md glass-panel panel-blur panel-spec-top rounded-[28px] p-5 sm:p-6 text-center space-y-4 relative overflow-hidden" style="border-color: rgba(255,184,0,0.45); box-shadow: 0 0 70px -10px rgba(255,184,0,0.3), inset 0 1px 0 rgba(255,255,255,0.12);">
         <div class="absolute inset-x-0 top-0 h-32 pointer-events-none bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,184,0,0.2),transparent_70%)]"></div>
         <div id="resultIcon" class="relative text-6xl drop-shadow-[0_8px_20px_rgba(255,184,0,0.45)]">👑</div>
         <div class="relative">
@@ -1626,7 +2102,15 @@
       playHitExplosion(dmg) {
         if (!this.enabled || !this.ready) return;
         const now = Tone.now();
-        if (dmg >= 28) {
+        if (dmg >= 45) {
+          this.bass.triggerAttackRelease('A0', '1n', now);
+          this.noise.triggerAttackRelease('2n', now);
+          this.metal.triggerAttackRelease('4n', now);
+          this.synth.triggerAttackRelease(['C4', 'E4', 'G4', 'C5'], '16n', now + 0.04);
+          this.synth.triggerAttackRelease(['E4', 'G#4', 'B4', 'E5'], '16n', now + 0.14);
+          this.synth.triggerAttackRelease(['G4', 'B4', 'D5', 'G5'], '8n', now + 0.24);
+          this.synth.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '2n', now + 0.36);
+        } else if (dmg >= 28) {
           this.bass.triggerAttackRelease('C1', '2n', now);
           this.noise.triggerAttackRelease('4n', now);
           this.metal.triggerAttackRelease('8n', now);
@@ -1641,6 +2125,23 @@
           this.bass.triggerAttackRelease('G1', '8n', now);
           this.noise.triggerAttackRelease('16n', now);
         }
+      },
+      playTensionCharge() {
+        if (!this.enabled || !this.ready) return;
+        const now = Tone.now();
+        this.bass.triggerAttackRelease('C2', '4n', now);
+        this.synth.triggerAttackRelease('G5', '16n', now);
+        this.synth.triggerAttackRelease('C6', '8n', now + 0.08);
+      },
+      playTargetAlert() {
+        if (!this.enabled || !this.ready) return;
+        const now = Tone.now();
+        this.synth.triggerAttackRelease('A5', '64n', now);
+        this.synth.triggerAttackRelease('D6', '32n', now + 0.075);
+      },
+      playCountRoll() {
+        if (!this.enabled || !this.ready) return;
+        this.synth.triggerAttackRelease('G5', '64n');
       },
       playReflect() {
         if (!this.enabled || !this.ready) return;
@@ -1687,11 +2188,14 @@
       }
     };
 
-    // ---------- 2. パーティクル演出エンジン ----------
+    // ---------- 2. パーティクル・衝撃波・紙吹雪エフェクトエンジン ----------
     const FX = {
       canvas: null,
       ctx: null,
       particles: [],
+      rings: [],
+      confettiList: [],
+      maxParticles: 180,
 
       init() {
         this.canvas = document.getElementById('fxCanvas');
@@ -1705,32 +2209,115 @@
         this.canvas.width = window.innerWidth;
         this.canvas.height = window.innerHeight;
       },
+      trimParticles() {
+        if (this.particles.length > this.maxParticles) {
+          this.particles.splice(0, this.particles.length - this.maxParticles);
+        }
+      },
       burst(x, y, count = 32, palette = ['#ff2e5f', '#ffb800', '#ffffff']) {
         for (let i = 0; i < count; i++) {
           const angle = Math.random() * Math.PI * 2;
-          const speed = 2.5 + Math.random() * 10.5;
+          const speed = 2.5 + Math.random() * 11;
           this.particles.push({
+            kind: 'dot',
             x, y,
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed - 2.2,
-            size: 2.5 + Math.random() * 5.5,
+            size: 2.2 + Math.random() * 5.2,
             color: palette[Math.floor(Math.random() * palette.length)],
             alpha: 1,
             decay: 0.018 + Math.random() * 0.022,
             gravity: 0.24
           });
         }
+        this.trimParticles();
+      },
+      sparks(x, y, count = 24, palette = ['#fde047', '#00e5ff', '#ff2e5f', '#ffffff']) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 7 + Math.random() * 14;
+          this.particles.push({
+            kind: 'spark',
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            size: 2 + Math.random() * 2.5,
+            len: 10 + Math.random() * 18,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            alpha: 1,
+            decay: 0.032 + Math.random() * 0.028,
+            gravity: 0.14
+          });
+        }
+        this.trimParticles();
+      },
+      shockwave(x, y, color = '#00e5ff', maxRadius = 220, lineWidth = 5) {
+        this.rings.push({ x, y, r: 10, maxRadius, color, lineWidth, alpha: 0.95 });
+        if (this.rings.length > 8) this.rings.shift();
+      },
+      confetti() {
+        const palette = ['#ff2e5f', '#ffb800', '#10b981', '#00e5ff', '#a855f7', '#ffffff'];
+        const w = window.innerWidth;
+        for (let i = 0; i < 64; i++) {
+          this.confettiList.push({
+            x: Math.random() * w,
+            y: -15 - Math.random() * 120,
+            vx: (Math.random() - 0.5) * 3.4,
+            vy: 2.2 + Math.random() * 4.2,
+            w: 6 + Math.random() * 6,
+            h: 4 + Math.random() * 5,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.24,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            alpha: 1,
+            decay: 0.0045 + Math.random() * 0.004
+          });
+        }
+        if (this.confettiList.length > 140) {
+          this.confettiList.splice(0, this.confettiList.length - 140);
+        }
       },
       rainbowExplosion() {
-        this.burst(window.innerWidth / 2, window.innerHeight * 0.4, 80, ['#ff2e5f', '#ffb800', '#10b981', '#00e5ff', '#a855f7', '#ffffff']);
+        const cx = window.innerWidth / 2;
+        const cy = window.innerHeight * 0.4;
+        const pal = ['#ff2e5f', '#ffb800', '#10b981', '#00e5ff', '#a855f7', '#ffffff'];
+        this.shockwave(cx, cy, '#ffb800', Math.min(window.innerWidth * 0.65, 340), 7);
+        this.shockwave(cx, cy, '#00e5ff', Math.min(window.innerWidth * 0.48, 250), 4);
+        this.sparks(cx, cy, 34, pal);
+        this.burst(cx, cy, 62, pal);
       },
       deathBurst() {
-        this.burst(window.innerWidth / 2, window.innerHeight * 0.42, 60, ['#be123c', '#881337', '#1f2937', '#6b7280', '#f43f5e']);
+        const cx = window.innerWidth / 2;
+        const cy = window.innerHeight * 0.42;
+        this.shockwave(cx, cy, '#f43f5e', Math.min(window.innerWidth * 0.6, 300), 8);
+        this.sparks(cx, cy, 24, ['#f43f5e', '#fb7185', '#ffffff']);
+        this.burst(cx, cy, 48, ['#be123c', '#881337', '#1f2937', '#6b7280', '#f43f5e']);
       },
       loop() {
         requestAnimationFrame(() => this.loop());
         if (!this.ctx) return;
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        // 衝撃波リング
+        for (let i = this.rings.length - 1; i >= 0; i--) {
+          const rg = this.rings[i];
+          rg.r += (rg.maxRadius - rg.r) * 0.16 + 3;
+          rg.alpha -= 0.042;
+          if (rg.alpha <= 0 || rg.r >= rg.maxRadius) {
+            this.rings.splice(i, 1);
+            continue;
+          }
+          this.ctx.save();
+          this.ctx.globalAlpha = rg.alpha;
+          this.ctx.strokeStyle = rg.color;
+          this.ctx.lineWidth = rg.lineWidth * rg.alpha;
+          this.ctx.beginPath();
+          this.ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+          this.ctx.stroke();
+          this.ctx.restore();
+        }
+
+        // パーティクル＆スパーク
         for (let i = this.particles.length - 1; i >= 0; i--) {
           const p = this.particles[i];
           p.x += p.vx;
@@ -1743,14 +2330,51 @@
           }
           this.ctx.save();
           this.ctx.globalAlpha = p.alpha;
-          this.ctx.fillStyle = p.color;
-          this.ctx.beginPath();
-          this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          this.ctx.fill();
+          if (p.kind === 'spark') {
+            this.ctx.strokeStyle = p.color;
+            this.ctx.lineWidth = p.size;
+            this.ctx.lineCap = 'round';
+            this.ctx.beginPath();
+            this.ctx.moveTo(p.x, p.y);
+            this.ctx.lineTo(p.x - p.vx * 1.4, p.y - p.vy * 1.4);
+            this.ctx.stroke();
+          } else {
+            this.ctx.fillStyle = p.color;
+            this.ctx.beginPath();
+            this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            this.ctx.fill();
+          }
+          this.ctx.restore();
+        }
+
+        // 紙吹雪
+        for (let i = this.confettiList.length - 1; i >= 0; i--) {
+          const c = this.confettiList[i];
+          c.x += c.vx + Math.sin(c.rot) * 0.8;
+          c.y += c.vy;
+          c.rot += c.vRot;
+          c.alpha -= c.decay;
+          if (c.alpha <= 0 || c.y > this.canvas.height + 30) {
+            this.confettiList.splice(i, 1);
+            continue;
+          }
+          this.ctx.save();
+          this.ctx.globalAlpha = c.alpha;
+          this.ctx.translate(c.x, c.y);
+          this.ctx.rotate(c.rot);
+          this.ctx.fillStyle = c.color;
+          this.ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
           this.ctx.restore();
         }
       }
     };
+
+    // キラカード（ホログラム加工）対象ID
+    const HOLO_CARD_IDS = new Set([
+      'atk_thunder', 'atk_meteor', 'sup_reload',
+      'ovr_x3', 'ovr_gamble', 'ovr_sure',
+      'def_godmir', 'def_mirror'
+    ]);
 
     // ---------- 3. 役割ごとの統一色 & カード定義 ----------
     const ROLE_STYLE = {
@@ -1881,7 +2505,9 @@
       idleMain: '',
       idleSub: '',
       rouletteActive: false,
-      spectatePlayerId: null
+      spectatePlayerId: null,
+      _prevRenderedDmg: null,
+      _prevLockedMe: false
     };
 
     let cardUidSeq = 1;
@@ -1961,12 +2587,24 @@
     }
 
     // ---------- 6. プロフィール＆ロビーUI ----------
+    function getPlayerRankLabel() {
+      const best = State.record.bestDmg || 0;
+      const st = State.record.streak || 0;
+      if (st >= 5 || best >= 80) return '👑 LEGEND';
+      if (st >= 3 || best >= 48) return '💥 DESTROYER';
+      if (st >= 2 || best >= 28) return '⚡ OVERDRIVER';
+      if (best >= 16) return '🔥 CHALLENGER';
+      return '⚡ ROOKIE';
+    }
+
     function initProfileUI() {
       const input = document.getElementById('profileNameInput');
       input.value = Profile.name || '';
       document.getElementById('myAvatarCycleBtn').textContent = Profile.avatar;
       document.getElementById('lobbyStreak').textContent = State.record.streak;
       document.getElementById('lobbyMaxDmg').textContent = State.record.bestDmg;
+      const rankEl = document.getElementById('lobbyRankBadge');
+      if (rankEl) rankEl.textContent = getPlayerRankLabel();
       renderLocalNameInputs();
     }
 
@@ -2065,6 +2703,11 @@
       if (name === 'title') {
         document.getElementById('lobbyStreak').textContent = State.record.streak;
         document.getElementById('lobbyMaxDmg').textContent = State.record.bestDmg;
+        const rankEl = document.getElementById('lobbyRankBadge');
+        if (rankEl) rankEl.textContent = getPlayerRankLabel();
+      }
+      if (name !== 'game') {
+        updateAmbientVignette();
       }
     }
 
@@ -3739,7 +4382,16 @@
           break;
         case 'BURST':
           if (evt.rainbow) FX.rainbowExplosion();
-          else FX.burst(window.innerWidth / 2, window.innerHeight * 0.36, 26, ['#ff2e5f', '#ffb800', '#ffffff']);
+          else {
+            const cx = window.innerWidth / 2;
+            const cy = window.innerHeight * 0.36;
+            FX.shockwave(cx, cy, '#ff2e5f', 150, 4);
+            FX.sparks(cx, cy, 14, ['#ffb800', '#ff2e5f', '#ffffff']);
+            FX.burst(cx, cy, 26, ['#ff2e5f', '#ffb800', '#ffffff']);
+          }
+          break;
+        case 'TENSION':
+          triggerTensionFreeze(evt.ms || 460, evt.dmg || 0);
           break;
         case 'FLOAT':
           spawnFloatingText(evt.text, evt.extraClass);
@@ -4332,8 +4984,15 @@
       const pct = Math.max(0, Math.min(100, (remainMs / Math.max(1, maxMs)) * 100));
       const bar = document.getElementById('timerBar');
       const txt = document.getElementById('timerText');
-      if (bar) bar.style.width = `${pct}%`;
-      if (txt) txt.textContent = `${Math.max(0, remainMs / 1000).toFixed(1)}s`;
+      const urgent = remainMs > 0 && remainMs <= 3000;
+      if (bar) {
+        bar.style.width = `${pct}%`;
+        bar.classList.toggle('timer-urgent', urgent);
+      }
+      if (txt) {
+        txt.textContent = `${Math.max(0, remainMs / 1000).toFixed(1)}s`;
+        txt.classList.toggle('timer-urgent', urgent);
+      }
     }
 
     function syncGuestOverrideTimerLoop() {
@@ -4458,6 +5117,20 @@
       broadcastSync();
       broadcastEvent({ kind: 'SFX', sound: 'chain', val: State.stack.chainCount });
       broadcastEvent({ kind: 'POP_DMG' });
+      const boostPopMap = {
+        mul2:     { text: '⚡ ×2!!',    cls: 'float-boost text-amber-300 text-4xl sm:text-5xl' },
+        mul3:     { text: '🔥 ×3!!',    cls: 'float-boost rainbow-text text-4xl sm:text-5xl' },
+        gamble4:  { text: '🎲 ×4!!',    cls: 'float-boost rainbow-text text-4xl sm:text-5xl' },
+        plus8:    { text: '💢 +8!!',    cls: 'float-boost text-rose-300 text-4xl sm:text-5xl' },
+        halfDmg:  { text: '❄️ ÷2',      cls: 'float-boost text-cyan-300 text-3xl sm:text-4xl' },
+        pierce:   { text: '💀 盾破壊!!', cls: 'float-boost text-rose-400 text-3xl sm:text-4xl' },
+        redirect: { text: '👉 転嫁!!',  cls: 'float-boost text-amber-200 text-3xl sm:text-4xl' },
+        sureHit:  { text: '🎯 必中!!',  cls: 'float-boost text-emerald-300 text-3xl sm:text-4xl' }
+      };
+      const boostPop = boostPopMap[card.op];
+      if (boostPop && !(card.op === 'redirect' && State.stack.aoe)) {
+        broadcastEvent({ kind: 'FLOAT', text: boostPop.text, extraClass: boostPop.cls });
+      }
       broadcastEvent({
         kind: 'CARD_PLAY',
         cardType: 'override',
@@ -4697,8 +5370,15 @@
       const hasProb = (st.acc < 100) || (st.aoe
         ? Object.values(st.aoeDefenses || {}).some(d => d && ((d.reflect && d.reflect < 100) || d.dodge))
         : (st.defenseCard && ((st.defenseCard.reflect && st.defenseCard.reflect < 100) || st.defenseCard.dodge)));
-      const isBig = st.dmg >= 16 || st.chainCount >= 2;
-      await sleep((isBig || hasProb) ? 280 : 140, sid);
+      const targetCheck = State.players[st.targetId];
+      const isLethalTarget = !st.aoe && targetCheck && targetCheck.alive && st.dmg >= targetCheck.hp;
+      const isBig = st.dmg >= 18 || st.chainCount >= 2 || isLethalTarget;
+      if (isBig) {
+        broadcastEvent({ kind: 'TENSION', ms: 460, dmg: st.dmg });
+        await sleep(460, sid);
+      } else {
+        await sleep(hasProb ? 260 : 140, sid);
+      }
 
       // 1) 命中判定（全体攻撃も1回判定）
       if (st.acc < 100) {
@@ -4756,6 +5436,8 @@
       const lbl = document.getElementById('rouletteLabel');
       const resTxt = document.getElementById('rouletteResultText');
       const badge = document.getElementById('rouletteChanceBadge');
+      const marker = document.getElementById('rouletteThresholdMarker');
+      const pctLive = document.getElementById('roulettePctLive');
 
       // 前回の非表示タイマーと古いアニメーションを確実に破棄（連続ルーレットの非表示バグ防止）
       clearTimeout(box._t);
@@ -4763,6 +5445,11 @@
 
       lbl.textContent = isBig ? `🔥 ${label}` : label;
       zone.style.width = `${chance}%`;
+      if (marker) marker.style.left = `${chance}%`;
+      if (pctLive) {
+        pctLive.textContent = '--%';
+        pctLive.className = 'font-num font-black text-xs px-1.5 py-0.5 rounded bg-black/60 border border-white/15 text-slate-200 shrink-0';
+      }
       resTxt.textContent = hype ? '！？' : '・・・';
       resTxt.className = hype
         ? 'font-num font-black text-xl text-amber-300 animate-pulse'
@@ -4791,6 +5478,16 @@
         ? Math.min(96, chance + 6 + Math.random() * 12)
         : Math.max(3, chance - 6 - Math.random() * 12);
 
+      const updateLivePct = (val) => {
+        if (!pctLive) return;
+        const n = Math.max(0, Math.min(100, Math.round(val)));
+        pctLive.textContent = `${n}%`;
+        const inside = val < chance;
+        pctLive.className = inside
+          ? 'font-num font-black text-xs px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/70 text-emerald-300 shrink-0'
+          : 'font-num font-black text-xs px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-400/70 text-rose-300 shrink-0';
+      };
+
       // 前半はテンポ良く、後半はグッとスローダウンするステップ配列
       const steps = isBig ? 18 : 13;
       const weights = [];
@@ -4815,7 +5512,8 @@
           pos = Math.random() * 98;
         }
         needle.style.transition = `left ${Math.max(40, Math.floor((weights[i] / wSum) * spinMs * 0.75))}ms ease-out`;
-        needle.style.left = `calc(${pos}% - 3px)`;
+        needle.style.left = `calc(${pos}% - 4px)`;
+        updateLivePct(pos);
         if (i % (isBig ? 2 : 3) === 0 || i >= steps - 3) {
           SoundFX.playTick(i >= steps - 3);
         }
@@ -4840,7 +5538,8 @@
           badge.textContent = '🔄 REVERSAL!!';
         }
         needle.style.transition = 'left 360ms cubic-bezier(0.22, 1, 0.36, 1)';
-        needle.style.left = `calc(${roll}% - 3px)`;
+        needle.style.left = `calc(${roll}% - 4px)`;
+        updateLivePct(roll);
         await new Promise(r => setTimeout(r, 420));
         if (box._seq !== mySeq) return;
       } else if (isBig || hype) {
@@ -4850,8 +5549,12 @@
       }
 
       if (success && (hype || isBig || fakeout)) {
+        const cx = window.innerWidth / 2;
+        const cy = window.innerHeight * 0.36;
         triggerFlash('rgba(16, 185, 129, 0.32)');
-        FX.burst(window.innerWidth / 2, window.innerHeight * 0.36, fakeout ? 50 : 36, ['#10b981', '#00e5ff', '#ffb800', '#ffffff']);
+        FX.shockwave(cx, cy, '#10b981', 210, 5);
+        FX.sparks(cx, cy, 24, ['#10b981', '#00e5ff', '#fde047', '#ffffff']);
+        FX.burst(cx, cy, fakeout ? 46 : 32, ['#10b981', '#00e5ff', '#ffb800', '#ffffff']);
       }
 
       resTxt.textContent = success ? 'SUCCESS!!' : 'FAILED...';
@@ -5349,10 +6052,91 @@
 
     function spawnFloatingText(text, extraClass) {
       const el = document.createElement('div');
-      el.className = `fixed left-1/2 top-[38%] z-50 font-num font-black pointer-events-none float-dmg drop-shadow-[0_4px_14px_rgba(0,0,0,0.92)] ${extraClass}`;
+      const animCls = String(extraClass || '').includes('float-boost') ? '' : 'float-dmg ';
+      el.className = `fixed left-1/2 top-[38%] z-50 font-num font-black pointer-events-none ${animCls}drop-shadow-[0_4px_14px_rgba(0,0,0,0.92)] ${extraClass}`;
       el.textContent = text;
       document.body.appendChild(el);
       setTimeout(() => el.remove(), 1200);
+    }
+
+    function triggerTensionFreeze(ms = 460, dmg = 0) {
+      const ov = document.getElementById('impactDarken');
+      SoundFX.playTensionCharge();
+      if (ov) {
+        clearTimeout(ov._t);
+        ov.classList.add('is-active');
+        ov._t = setTimeout(() => ov.classList.remove('is-active'), ms);
+      }
+      const dmgEl = document.getElementById('stackDamageNum');
+      if (dmgEl) {
+        dmgEl.classList.remove('animate-pop');
+        void dmgEl.offsetWidth;
+        dmgEl.classList.add('animate-pop');
+      }
+      if (dmg >= 30) {
+        FX.shockwave(window.innerWidth / 2, window.innerHeight * 0.38, '#ffb800', 160, 4);
+      }
+    }
+
+    function updateAmbientVignette() {
+      const vig = document.getElementById('ambientVignette');
+      if (!vig) return;
+      const gameScreen = document.getElementById('gameScreen');
+      if (!gameScreen || gameScreen.classList.contains('hidden')) {
+        vig.className = '';
+        State._prevLockedMe = false;
+        return;
+      }
+      const viewer = State.players[State.viewingPlayerIdx];
+      const isMeTarget = !!(viewer && viewer.alive && State.stack && (
+        State.stack.targetId === viewer.id ||
+        (State.stack.aoe && (State.stack.aoeTargetIds || []).includes(viewer.id))
+      ));
+      const isLethalMe = isMeTarget && State.stack && State.stack.dmg >= viewer.hp;
+
+      if (isMeTarget && !State._prevLockedMe && State.phase !== 'resolving') {
+        SoundFX.playTargetAlert();
+        triggerFlash('rgba(255, 46, 95, 0.18)');
+      }
+      State._prevLockedMe = isMeTarget;
+
+      if (State.phase === 'defense' && isMeTarget) {
+        vig.className = isLethalMe ? 'vig-danger' : 'vig-defense';
+      } else if (State.phase === 'override' && isLethalMe) {
+        vig.className = 'vig-danger';
+      } else if (State.phase === 'override') {
+        vig.className = 'vig-override';
+      } else {
+        vig.className = '';
+      }
+    }
+
+    let _dmgRollRaf = null;
+    function animateDamageNumber(el, fromVal, toVal) {
+      if (_dmgRollRaf) cancelAnimationFrame(_dmgRollRaf);
+      const start = performance.now();
+      const duration = 240;
+      const diff = toVal - fromVal;
+      if (diff <= 0 || fromVal === null) {
+        el.textContent = toVal;
+        return;
+      }
+      SoundFX.playCountRoll();
+      if (diff >= 10) {
+        FX.shockwave(window.innerWidth / 2, window.innerHeight * 0.38, toVal >= 30 ? '#ffb800' : '#ff2e5f', 130, 3);
+      }
+      const step = (now) => {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = Math.round(fromVal + diff * eased);
+        if (t < 1) {
+          _dmgRollRaf = requestAnimationFrame(step);
+        } else {
+          el.textContent = toVal;
+          _dmgRollRaf = null;
+        }
+      };
+      _dmgRollRaf = requestAnimationFrame(step);
     }
 
     // ---------- 17. 全体レンダリング ----------
@@ -5374,6 +6158,7 @@
       renderOpponents();
       renderStackArena();
       renderSelfPanel();
+      updateAmbientVignette();
     }
 
     function renderPhaseLamps() {
@@ -5423,6 +6208,7 @@
         const isPassed = State.phase === 'override' && State.passedOverrideIds.has(p.id);
         const isPickable = pickableIds.includes(p.id);
         const isLethal = isPickable && estDmg > 0 && estDmg >= p.hp;
+        const isStackLethal = p.alive && isTarget && State.stack && State.stack.dmg >= p.hp && !isPickable;
         const isSpectated = !viewing.alive && p.alive && State.spectatePlayerId === p.id;
 
         const hpPct = Math.max(0, (p.hp / p.maxHp) * 100);
@@ -5436,14 +6222,14 @@
           !p.alive
             ? 'dead-card-overlay opacity-75'
             : isPickable
-              ? 'is-pickable pickable-rival'
+              ? `is-pickable pickable-rival${isLethal ? ' is-lethal' : ''}`
               : isSpectated
                 ? 'is-spectated'
                 : isTarget
-                  ? 'is-target'
+                  ? `is-target${isStackLethal ? ' is-lethal' : ''}`
                   : isTurn
                     ? 'is-turn'
-                    : (!viewing.alive ? 'is-browsable' : '')
+                    : (hpPct <= 25 ? 'is-danger' : (!viewing.alive ? 'is-browsable' : ''))
         }`;
 
         el.innerHTML = `
@@ -5496,8 +6282,11 @@
 
       const koBadge = document.getElementById('koReachBadge');
       const chainTrail = document.getElementById('playedCardsTrail');
+      const comboPill = document.getElementById('chainComboPill');
       if (!State.stack) {
-        panel.classList.remove('rainbow-border');
+        panel.classList.remove('rainbow-border', 'tier-warm', 'tier-hot', 'tier-overload');
+        State._prevRenderedDmg = null;
+        if (comboPill) comboPill.classList.add('hidden');
         document.getElementById('stackIdleView').classList.remove('hidden');
         document.getElementById('stackActiveView').classList.add('hidden');
         document.getElementById('idleMainMsg').textContent = State.idleMain || 'ターン進行中…';
@@ -5524,19 +6313,50 @@
       if (iconEl) iconEl.textContent = st.cardIcon || '⚔️';
       if (nameEl) nameEl.textContent = st.cardName || '';
       if (subEl) subEl.textContent = st.cardShort || (st.aoe ? '全体攻撃' : `命中${st.acc}%`);
+      const mainCardBox = document.getElementById('stackMainCardBox');
+      if (mainCardBox) {
+        mainCardBox.classList.toggle('stack-card-overdrive', st.dmg >= 18);
+      }
       if (koBadge) {
-        koBadge.classList.toggle('hidden', showAllLabel || !(target && target.alive && st.dmg >= target.hp));
+        const viewer = State.players[State.viewingPlayerIdx];
+        const isKo = !showAllLabel && !!(target && target.alive && st.dmg >= target.hp);
+        const isMeLethal = isKo && !!(viewer && target.id === viewer.id);
+        koBadge.textContent = isKo ? '💀 LETHAL!!' : 'K.O.';
+        koBadge.className = isKo
+          ? (isMeLethal
+            ? 'px-1.5 rounded-full bg-rose-600 text-white text-[9px] font-black border border-yellow-300 shadow-[0_0_12px_rgba(255,46,95,0.95)] animate-pulse'
+            : 'px-1.5 rounded-full bg-rose-600/90 text-white text-[9px] font-black')
+          : 'hidden px-1.5 rounded-full bg-rose-600/90 text-white text-[9px] font-black';
+      }
+
+      if (comboPill) {
+        if (st.chainCount >= 2) {
+          comboPill.textContent = st.chainCount >= 4 ? `🔥 OVERDRIVE ×${st.chainCount}` : `⚡ CHAIN ×${st.chainCount}`;
+          comboPill.classList.remove('hidden');
+        } else {
+          comboPill.classList.add('hidden');
+        }
       }
 
       const dmgEl = document.getElementById('stackDamageNum');
-      dmgEl.textContent = st.dmg;
+      if (State._prevRenderedDmg !== null && st.dmg > State._prevRenderedDmg) {
+        animateDamageNumber(dmgEl, State._prevRenderedDmg, st.dmg);
+      } else {
+        dmgEl.textContent = st.dmg;
+      }
+      State._prevRenderedDmg = st.dmg;
 
-      if (st.dmg >= 30) {
+      panel.classList.remove('tier-warm', 'tier-hot', 'tier-overload');
+      if (st.dmg >= 50) {
         dmgEl.className = 'font-num font-black text-5xl sm:text-6xl leading-[1.02] rainbow-text';
-        panel.classList.add('rainbow-border');
+        panel.classList.add('rainbow-border', 'tier-overload');
+      } else if (st.dmg >= 30) {
+        dmgEl.className = 'font-num font-black text-5xl sm:text-6xl leading-[1.02] rainbow-text';
+        panel.classList.add('rainbow-border', 'tier-hot');
       } else if (st.dmg >= 18) {
-        dmgEl.className = 'font-num font-black text-5xl sm:text-6xl leading-[1.02] text-amber-300 drop-shadow-[0_0_20px_rgba(255,184,0,0.75)]';
+        dmgEl.className = 'font-num font-black text-5xl sm:text-6xl leading-[1.02] text-amber-300 drop-shadow-[0_0_22px_rgba(255,184,0,0.85)]';
         panel.classList.remove('rainbow-border');
+        panel.classList.add('tier-warm');
       } else {
         dmgEl.className = 'font-num font-black text-5xl sm:text-6xl leading-[1.02] text-rose-400 drop-shadow-[0_0_16px_rgba(255,46,95,0.65)]';
         panel.classList.remove('rainbow-border');
@@ -5801,18 +6621,20 @@
             spec.hand.forEach(c => {
               const ts = ROLE_STYLE[c.type] || ROLE_STYLE.attack;
               const statText = formatCardStat(c);
+              const isHolo = HOLO_CARD_IDS.has(c.id);
               const el = document.createElement('div');
-              el.className = `game-card ${isWideSpec ? 'w-[66px] sm:w-[90px] shrink-0' : 'flex-1 basis-0 min-w-0'} p-1.5 sm:p-2 flex flex-col justify-between items-center text-center border-2 ${ts.top} bg-gradient-to-b ${ts.color} opacity-90`;
+              el.className = `game-card ${isHolo ? 'card-holo' : ''} ${isWideSpec ? 'w-[66px] sm:w-[90px] shrink-0' : 'flex-1 basis-0 min-w-0'} p-1.5 sm:p-2 flex flex-col justify-between items-center text-center border-2 ${ts.top} bg-gradient-to-b ${ts.color} opacity-90`;
               el.innerHTML = `
-                <div class="relative z-[1] flex items-center justify-between w-full gap-0.5 leading-none">
+                ${isHolo ? '<div class="holo-sheen" aria-hidden="true"></div>' : ''}
+                <div class="relative z-[2] flex items-center justify-between w-full gap-0.5 leading-none">
                   <span class="text-[8px] sm:text-[9px] font-black px-1 py-0.5 rounded-md ${ts.badge}">${ts.label}</span>
                   <span class="font-num font-black text-[10px] sm:text-xs text-white drop-shadow">${statText}</span>
                 </div>
-                <div class="relative z-[1] my-1 flex flex-col items-center w-full">
+                <div class="relative z-[2] my-1 flex flex-col items-center w-full">
                   <div class="card-orb text-[19px] sm:text-[24px] leading-none">${c.icon}</div>
                   <div class="text-[9px] sm:text-[11px] font-black text-white mt-1 leading-tight tracking-tight w-full truncate drop-shadow">${c.name}</div>
                 </div>
-                <div class="relative z-[1] w-full text-[8px] sm:text-[9.5px] leading-tight font-bold rounded-md py-0.5 px-0.5 truncate bg-black/35 text-white/90">${c.short}</div>
+                <div class="relative z-[2] w-full text-[8px] sm:text-[9.5px] leading-tight font-bold rounded-md py-0.5 px-0.5 truncate bg-black/35 text-white/90">${c.short}</div>
               `;
               container.appendChild(el);
             });
@@ -5838,25 +6660,27 @@
         const statText = formatCardStat(c);
         const hotClass = usable && (State.phase === 'override' || State.phase === 'defense') ? 'card-hot' : '';
         const preview = usable ? getCardLivePreview(c) : null;
+        const isHolo = HOLO_CARD_IDS.has(c.id);
 
         const el = document.createElement('button');
         el.onclick = () => onCardClick(c.uid);
         el.style.setProperty('--glow', ts.glow);
-        el.className = `game-card ${isWideHand ? 'w-[66px] sm:w-[90px] shrink-0' : 'flex-1 basis-0 min-w-0'} p-1.5 sm:p-2 flex flex-col justify-between items-center text-center border-2 ${ts.top} bg-gradient-to-b ${ts.color} ${
+        el.className = `game-card ${isHolo ? 'card-holo' : ''} ${isWideHand ? 'w-[66px] sm:w-[90px] shrink-0' : 'flex-1 basis-0 min-w-0'} p-1.5 sm:p-2 flex flex-col justify-between items-center text-center border-2 ${ts.top} bg-gradient-to-b ${ts.color} ${
           usable ? `card-usable cursor-pointer ${hotClass}` : 'card-disabled'
         } ${selected ? 'card-selected' : ''}`;
 
         el.innerHTML = `
-          <div class="relative z-[1] flex items-center justify-between w-full gap-0.5 leading-none">
+          ${isHolo && usable ? '<div class="holo-sheen" aria-hidden="true"></div>' : ''}
+          <div class="relative z-[2] flex items-center justify-between w-full gap-0.5 leading-none">
             <span class="text-[8px] sm:text-[9px] font-black px-1 py-0.5 rounded-md ${ts.badge}">${ts.label}</span>
             <span class="font-num font-black text-[10px] sm:text-xs text-white drop-shadow">${statText}</span>
           </div>
-          <div class="relative z-[1] my-1 flex flex-col items-center w-full">
+          <div class="relative z-[2] my-1 flex flex-col items-center w-full">
             <div class="card-orb text-[20px] sm:text-[26px] leading-none">${c.icon}</div>
             <div class="text-[9.5px] sm:text-xs font-black text-white mt-1 leading-tight tracking-tight w-full truncate drop-shadow">${c.name}</div>
           </div>
-          <div class="relative z-[1] w-full text-[8px] sm:text-[9.5px] leading-tight font-bold rounded-md py-0.5 px-0.5 truncate ${
-            preview ? 'bg-amber-300 text-slate-950 font-black' : 'bg-black/35 text-white/90'
+          <div class="relative z-[2] w-full text-[8px] sm:text-[9.5px] leading-tight font-bold rounded-md py-0.5 px-0.5 truncate ${
+            preview ? 'bg-gradient-to-r from-amber-300 to-yellow-200 text-slate-950 font-black shadow-[0_0_10px_rgba(251,191,36,0.65)]' : 'bg-black/40 text-white/90'
           }">
             ${preview ? preview : c.short}
           </div>
@@ -5964,6 +6788,10 @@
       }
 
       showScreen('result');
+      if (isMyWin) {
+        FX.confetti();
+        setTimeout(() => FX.confetti(), 480);
+      }
     }
 
     function handleRematchClick() {
