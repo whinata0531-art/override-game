@@ -287,6 +287,41 @@
       border-color: rgba(251, 113, 133, 0.68);
     }
 
+    /* カードが前に飛び出すアニメーション */
+    @keyframes card-thrust {
+      0% { transform: translateY(34px) scale(0.72); opacity: 0; }
+      20% { transform: translateY(-4px) scale(1.06); opacity: 1; }
+      82% { transform: translateY(0) scale(1); opacity: 1; }
+      100% { transform: translateY(-10px) scale(0.95); opacity: 0; }
+    }
+    .card-thrust-anim {
+      animation: card-thrust 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* 自分が死んだ時の YOU DIED 演出 */
+    @keyframes death-banner {
+      0% { opacity: 0; transform: scale(1.18); }
+      16% { opacity: 1; transform: scale(1); }
+      80% { opacity: 1; transform: scale(1.02); }
+      100% { opacity: 0; transform: scale(1.06); }
+    }
+    .death-banner-anim {
+      animation: death-banner 1.85s ease-out forwards;
+    }
+
+    /* 死亡プレイヤー用の暗い赤系斜線背景 */
+    .dead-card-overlay {
+      background-color: rgba(24, 6, 12, 0.88);
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(190, 18, 60, 0.14) 0px,
+        rgba(190, 18, 60, 0.14) 6px,
+        transparent 6px,
+        transparent 14px
+      );
+      border-color: rgba(159, 18, 57, 0.65) !important;
+    }
+
     /* 安全余白対応 */
     .safe-pb {
       padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
@@ -307,6 +342,14 @@
     </div>
   </div>
 
+  <!-- 自分の死亡専用オーバーレイ（YOU DIED） -->
+  <div id="youDiedOverlay" class="fixed inset-0 pointer-events-none z-[58] hidden flex items-center justify-center bg-rose-950/55 backdrop-blur-[2px]">
+    <div id="youDiedInner" class="w-full py-6 px-4 text-center bg-gradient-to-b from-transparent via-black/90 to-transparent border-y-2 border-rose-500/80 shadow-[0_0_50px_rgba(225,29,72,0.55)]">
+      <div class="font-num font-black text-4xl sm:text-6xl tracking-[0.2em] text-rose-500 drop-shadow-[0_0_24px_rgba(244,63,94,0.85)]">💀 YOU DIED</div>
+      <div class="text-xs sm:text-sm font-black text-rose-200/95 mt-2 tracking-wider">脱落しました — 観戦モードへ移行（呪い1回使用可）</div>
+    </div>
+  </div>
+
   <!-- メインアプリコンテナ -->
   <div id="appShell" class="w-full max-w-2xl flex flex-col min-h-[100dvh] px-2 sm:px-4 relative">
 
@@ -314,7 +357,7 @@
     <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-4 sm:py-6 gap-4 relative">
       <!-- バージョン表示（画面右下） -->
       <div class="fixed bottom-2 right-3 text-[10px] font-num font-bold text-slate-500/80 pointer-events-none select-none z-20">
-        v2.4
+        v2.5
       </div>
       <!-- タイトルロゴ -->
       <div class="text-center space-y-1.5">
@@ -565,14 +608,17 @@
           <span id="onlineRoomPill" class="hidden text-[10px] font-num font-black px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shrink-0"></span>
         </div>
         <div class="flex items-center gap-1 shrink-0">
-          <button onclick="openLogDrawer()" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[10px] font-bold text-slate-200 border border-slate-700" title="履歴ログ">
+          <button onclick="openRulesModal('cards')" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-[10px] font-black text-amber-200 border border-amber-400/50" title="全カード図鑑・排出率">
+            🃏図鑑
+          </button>
+          <button onclick="openRulesModal('rules')" class="px-1.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[10px] font-bold text-slate-300 border border-slate-700" title="ルール">
+            📖
+          </button>
+          <button onclick="openLogDrawer()" class="px-1.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[10px] font-bold text-slate-200 border border-slate-700" title="履歴ログ">
             📜
           </button>
-          <button id="soundToggleBtn" onclick="toggleSound()" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[10px] font-bold text-cyan-300 border border-slate-700">
+          <button id="soundToggleBtn" onclick="toggleSound()" class="px-1.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[10px] font-bold text-cyan-300 border border-slate-700">
             🔊
-          </button>
-          <button onclick="openRulesModal('cards')" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[10px] font-bold text-slate-300 border border-slate-700" title="ルール・全カード図鑑">
-            ？
           </button>
           <button onclick="requestBackToLobby()" class="px-2 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-900 text-[10px] font-bold text-rose-300 border border-rose-800/60">
             退出
@@ -594,7 +640,7 @@
       </div>
 
       <!-- 中央：STACK ARENA（ゲームの主役・視覚的焦点） -->
-      <div id="arenaPanel" class="flex-1 min-h-[164px] relative glass-panel rounded-2xl border-2 border-slate-700/80 flex flex-col justify-between overflow-hidden transition-all duration-200">
+      <div id="arenaPanel" class="flex-1 min-h-[168px] relative glass-panel rounded-2xl border-2 border-slate-700/80 flex flex-col justify-between overflow-hidden transition-all duration-200">
         <!-- 割り込みタイマーゲージ（アリーナ上辺に一体化） -->
         <div id="timerTrack" class="w-full h-1.5 bg-slate-900/90 overflow-hidden hidden shrink-0">
           <div id="timerBar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 w-full"></div>
@@ -608,7 +654,7 @@
           <div id="timerText" class="font-num font-black text-xs sm:text-sm text-amber-300 shrink-0 hidden">5.0s</div>
         </div>
 
-        <!-- アリーナ中段：アイドル表示 or 攻撃スタック表示 -->
+        <!-- アリーナ中段：アイドル表示 or 攻撃スタック表示（2カラムで大きくわかりやすく） -->
         <div id="stackCenter" class="flex-1 flex flex-col items-center justify-center px-3 py-1 z-10 relative min-h-0">
           <!-- アイドル -->
           <div id="stackIdleView" class="text-center space-y-0.5">
@@ -616,31 +662,39 @@
             <div id="idleSubMsg" class="text-[11px] text-slate-400"></div>
           </div>
 
-          <!-- アクティブスタック -->
+          <!-- アクティブスタック（発動カード＋巨大数値） -->
           <div id="stackActiveView" class="hidden w-full flex flex-col items-center justify-center gap-1.5">
-            <!-- 攻撃者 → カード → 対象 -->
-            <div class="flex items-center flex-wrap justify-center gap-1.5 text-[11px] sm:text-xs font-bold bg-slate-950/85 px-2.5 py-0.5 rounded-full border border-slate-700/80 max-w-full">
-              <span id="stackAttacker" class="text-rose-400 font-black truncate max-w-[88px]">P1</span>
+            <!-- 攻撃者 ▶ 対象 -->
+            <div class="flex items-center flex-wrap justify-center gap-1.5 text-[11px] sm:text-xs font-black bg-slate-950/85 px-3 py-0.5 rounded-full border border-slate-700/80 max-w-full">
+              <span id="stackAttacker" class="text-rose-400 truncate max-w-[100px]">P1</span>
               <span class="text-slate-500 text-[10px]">▶</span>
-              <span id="stackCardName" class="text-white font-black shrink-0">⚔️斬撃</span>
-              <span class="text-slate-500 text-[10px]">▶</span>
-              <span id="stackTarget" class="text-cyan-300 font-black truncate max-w-[88px]">P2</span>
+              <span id="stackTarget" class="text-cyan-300 truncate max-w-[100px]">P2</span>
               <span id="koReachBadge" class="hidden px-1.5 py-0.2 rounded bg-rose-600/90 text-white text-[9px] font-black">K.O.</span>
             </div>
 
-            <!-- 巨大インフレ数値＆バッジ群 -->
-            <div class="flex items-center justify-center gap-3 sm:gap-5">
-              <div class="text-center">
-                <div class="text-[9px] font-bold text-slate-400 tracking-[0.2em] uppercase leading-none">DMG</div>
-                <div id="stackDamageNum" class="font-num font-black text-5xl sm:text-6xl leading-[1.02] text-white drop-shadow-[0_0_16px_rgba(255,46,95,0.65)]">
-                  10
-                </div>
+            <!-- 2カラム：左＝発動カード、右＝ダメージ数値＆情報 -->
+            <div class="flex items-center justify-center gap-3 sm:gap-5 w-full max-w-sm">
+              <!-- 左：現在発動中のカードタイル -->
+              <div id="stackMainCardBox" class="shrink-0 w-[92px] sm:w-[108px] rounded-xl border-2 bg-gradient-to-b from-rose-700 to-rose-950 border-rose-400/90 px-2 py-1.5 text-center shadow-lg">
+                <div id="stackCardIcon" class="text-2xl sm:text-3xl leading-none">⚔️</div>
+                <div id="stackCardName" class="text-[11px] sm:text-xs font-black text-white mt-0.5 truncate">斬撃</div>
+                <div id="stackCardSub" class="text-[9px] font-bold text-white/85 bg-black/35 rounded px-1 py-0.2 mt-0.5 truncate">必中ダメ</div>
               </div>
-              <div class="flex flex-col gap-1 items-start">
-                <div id="stackAccBadge" class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-600 text-[11px] font-num font-black text-emerald-300">
-                  命中 100%
+
+              <!-- 右：巨大ダメージ＆命中・効果フラグ -->
+              <div class="flex flex-col items-start justify-center min-w-0">
+                <div class="flex items-baseline gap-1.5 leading-none">
+                  <div id="stackDamageNum" class="font-num font-black text-5xl sm:text-6xl leading-[1.0] text-white drop-shadow-[0_0_16px_rgba(255,46,95,0.65)]">
+                    10
+                  </div>
+                  <span class="text-[10px] font-bold text-slate-400 tracking-wider uppercase">DMG</span>
                 </div>
-                <div id="stackFlagsRow" class="flex flex-wrap gap-1"></div>
+                <div class="flex flex-wrap items-center gap-1 mt-1">
+                  <div id="stackAccBadge" class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-600 text-[11px] font-num font-black text-emerald-300">
+                    命中 100%
+                  </div>
+                </div>
+                <div id="stackFlagsRow" class="flex flex-wrap gap-1 mt-1"></div>
               </div>
             </div>
 
@@ -648,9 +702,12 @@
             <div id="stackChainHistory" class="flex flex-wrap items-center justify-center gap-1 max-h-[34px] overflow-y-auto no-scrollbar max-w-full px-1"></div>
 
             <!-- 防御カード表示 -->
-            <div id="stackDefenseBadge" class="hidden px-2.5 py-0.5 rounded-lg bg-cyan-500/20 border border-cyan-400/80 text-cyan-200 text-[10px] sm:text-[11px] font-black max-w-full truncate"></div>
+            <div id="stackDefenseBadge" class="hidden px-2.5 py-0.5 rounded-lg bg-sky-500/20 border border-cyan-400/80 text-cyan-200 text-[10px] sm:text-[11px] font-black max-w-full truncate"></div>
           </div>
         </div>
+
+        <!-- カードが前に飛び出す演出ステージ（z-30） -->
+        <div id="cardStageOverlay" class="hidden absolute inset-0 pointer-events-none z-30 flex items-center justify-center p-2"></div>
 
         <!-- 確率ルーレットオーバーレイ（arenaPanel直下・最前面で見切れ防止） -->
         <div id="rouletteBox" class="hidden absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-1.5 z-40 border-2 border-amber-400/85 shadow-2xl px-3 transition-all duration-150">
@@ -692,6 +749,12 @@
             <div id="targetPickerButtons" class="flex flex-wrap gap-1"></div>
             <button onclick="cancelTargetSelection()" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-black border border-slate-600" title="選択をキャンセル">✕</button>
           </div>
+        </div>
+
+        <!-- 自分の脱落状態バナー -->
+        <div id="selfDeadBanner" class="hidden px-2.5 py-1 rounded-xl bg-rose-950/90 border border-rose-500/80 text-rose-200 text-[11px] font-black flex items-center justify-between gap-2">
+          <span>💀 あなたは脱落しました（観戦モード）</span>
+          <span id="selfCurseRemainBadge" class="text-[9.5px] px-1.5 py-0.5 rounded bg-purple-600/80 text-white shrink-0">呪い残1</span>
         </div>
 
         <!-- 自分ステータス ＋ コンテキストボタン -->
@@ -812,7 +875,7 @@
       <!-- タブ切替 -->
       <div class="grid grid-cols-2 gap-1.5 bg-slate-950/80 p-1 rounded-xl border border-slate-800 shrink-0">
         <button id="guideTabRules" onclick="switchRulesTab('rules')" class="py-1.5 rounded-lg text-xs font-black bg-cyan-500/20 text-cyan-200 border border-cyan-400/50">📖 遊び方</button>
-        <button id="guideTabCards" onclick="switchRulesTab('cards')" class="py-1.5 rounded-lg text-xs font-black text-slate-400 hover:text-slate-200">🃏 全カード図鑑</button>
+        <button id="guideTabCards" onclick="switchRulesTab('cards')" class="py-1.5 rounded-lg text-xs font-black text-slate-400 hover:text-slate-200">🃏 図鑑・排出率</button>
       </div>
       <!-- 遊び方タブ -->
       <div id="guidePaneRules" class="space-y-2.5 text-xs text-slate-300 leading-relaxed overflow-y-auto pr-1">
@@ -1019,6 +1082,25 @@
         if (!this.enabled || !this.ready) return;
         const now = Tone.now();
         ['C5', 'E5', 'G5', 'C6', 'G5', 'C6'].forEach((n, i) => this.synth.triggerAttackRelease(n, '8n', now + [0, 0.1, 0.2, 0.32, 0.48, 0.6][i]));
+      },
+      playDeath() {
+        if (!this.enabled || !this.ready) return;
+        const now = Tone.now();
+        this.bass.triggerAttackRelease('C1', '1n', now);
+        this.noise.triggerAttackRelease('2n', now);
+        ['F#3', 'D3', 'A2'].forEach((n, i) => this.synth.triggerAttackRelease(n, '4n', now + i * 0.18));
+      },
+      playReversal() {
+        if (!this.enabled || !this.ready) return;
+        const now = Tone.now();
+        this.metal.triggerAttackRelease('16n', now);
+        ['G4', 'B4', 'D5', 'G5', 'B5'].forEach((n, i) => this.synth.triggerAttackRelease(n, '32n', now + i * 0.045));
+      },
+      playCardThrust() {
+        if (!this.enabled || !this.ready) return;
+        const now = Tone.now();
+        this.synth.triggerAttackRelease('E5', '64n', now);
+        this.noise.triggerAttackRelease('32n', now);
       }
     };
 
@@ -1059,6 +1141,9 @@
       rainbowExplosion() {
         this.burst(window.innerWidth / 2, window.innerHeight * 0.4, 80, ['#ff2e5f', '#ffb800', '#10b981', '#00e5ff', '#a855f7', '#ffffff']);
       },
+      deathBurst() {
+        this.burst(window.innerWidth / 2, window.innerHeight * 0.42, 60, ['#be123c', '#881337', '#1f2937', '#6b7280', '#f43f5e']);
+      },
       loop() {
         requestAnimationFrame(() => this.loop());
         if (!this.ctx) return;
@@ -1084,34 +1169,51 @@
       }
     };
 
-    // ---------- 3. カード定義（短縮ラベル＆フル説明） ----------
+    // ---------- 3. 役割ごとの統一色 & カード定義 ----------
+    const ROLE_STYLE = {
+      attack:   { label: '攻', badge: 'bg-rose-500 text-white',      top: 'border-t-4 border-t-rose-400',    color: 'from-rose-700 to-rose-950 border-rose-400/90',     glow: 'rgba(255,46,95,0.4)' },
+      support:  { label: '補', badge: 'bg-emerald-400 text-slate-950', top: 'border-t-4 border-t-emerald-300', color: 'from-emerald-700 to-emerald-950 border-emerald-400/90', glow: 'rgba(16,185,129,0.4)' },
+      override: { label: '割', badge: 'bg-amber-400 text-slate-950',  top: 'border-t-4 border-t-amber-300',   color: 'from-amber-600 to-amber-950 border-amber-300/95',  glow: 'rgba(255,184,0,0.45)' },
+      defense:  { label: '防', badge: 'bg-cyan-400 text-slate-950',   top: 'border-t-4 border-t-cyan-300',    color: 'from-sky-700 to-blue-950 border-cyan-400/90',      glow: 'rgba(0,229,255,0.42)' }
+    };
+
     const CARD_DB = [
-      // 攻撃・補助
-      { id: 'atk_slash',   type: 'attack',   name: '斬撃',     icon: '⚔️', dmg: 7,  acc: 100, weight: 14, short: '必中ダメ',   desc: '確実な基本攻撃', color: 'from-rose-700 to-rose-950 border-rose-400/80', glow: 'rgba(255,46,95,0.35)' },
-      { id: 'atk_heavy',   type: 'attack',   name: '強打',     icon: '🔨', dmg: 11, acc: 90,  weight: 11, short: '命中90%',    desc: '命中90%の重撃',  color: 'from-red-700 to-rose-950 border-red-400/80', glow: 'rgba(239,68,68,0.35)' },
-      { id: 'atk_drain',   type: 'attack',   name: '吸血刃',   icon: '🩸', dmg: 8,  acc: 100, drain: true, weight: 8, short: '半額吸収', desc: '与ダメ半分回復', color: 'from-pink-700 to-rose-950 border-pink-400/80', glow: 'rgba(236,72,153,0.35)' },
-      { id: 'atk_thunder', type: 'attack',   name: '奇跡の雷', icon: '🌩️', dmg: 18, acc: 55,  weight: 7,  short: '55%大雷',    desc: '55%で特大18ダメ', color: 'from-orange-600 to-rose-950 border-amber-400/90', glow: 'rgba(251,146,60,0.4)' },
-      { id: 'atk_snipe',   type: 'attack',   name: '貫通槍',   icon: '🔱', dmg: 9,  acc: 95,  pierce: true, weight: 7, short: '盾を無視', desc: '盾軽減を無視！', color: 'from-rose-600 to-purple-950 border-fuchsia-400/85', glow: 'rgba(232,121,249,0.35)' },
-      { id: 'atk_aoe',     type: 'attack',   name: '大地震',   icon: '🌋', dmg: 6,  acc: 90,  aoe: true,    weight: 8, short: '全体攻撃', desc: '自分以外全員に6ダメ', color: 'from-orange-700 to-red-950 border-amber-400/90', glow: 'rgba(249,115,22,0.42)' },
-      { id: 'sup_heal',    type: 'support',  name: '秘薬',     icon: '🧪', heal: 12, weight: 9, short: 'HP+12', desc: 'HPを12回復', color: 'from-emerald-700 to-teal-950 border-emerald-400/80', glow: 'rgba(16,185,129,0.35)' },
-      { id: 'sup_greed',   type: 'support',  name: '強欲の壺', icon: '🏺', heal: 5, drawChance: 25, weight: 6, short: '+5/25%連引', desc: 'HP+5＆25%で連続ドロー', color: 'from-teal-700 to-emerald-950 border-teal-300/80', glow: 'rgba(45,212,191,0.35)' },
+      // 攻撃 (attack: 統一レッド)
+      { id: 'atk_slash',   type: 'attack',   name: '斬撃',     icon: '⚔️', dmg: 7,  acc: 100, weight: 14, short: '必中ダメ',   desc: '確実な基本攻撃' },
+      { id: 'atk_heavy',   type: 'attack',   name: '強打',     icon: '🔨', dmg: 11, acc: 90,  weight: 11, short: '命中90%',    desc: '命中90%の重撃' },
+      { id: 'atk_drain',   type: 'attack',   name: '吸血刃',   icon: '🩸', dmg: 8,  acc: 100, drain: true, weight: 8, short: '半額吸収', desc: '与ダメ半分回復' },
+      { id: 'atk_thunder', type: 'attack',   name: '奇跡の雷', icon: '🌩️', dmg: 18, acc: 55,  weight: 7,  short: '55%大雷',    desc: '55%で特大18ダメ' },
+      { id: 'atk_snipe',   type: 'attack',   name: '貫通槍',   icon: '🔱', dmg: 9,  acc: 95,  pierce: true, weight: 7, short: '盾を無視', desc: '盾軽減を無視！' },
+      { id: 'atk_aoe',     type: 'attack',   name: '大地震',   icon: '🌋', dmg: 6,  acc: 90,  aoe: true, weight: 8, short: '全体攻撃', desc: '自分以外全員に6ダメ' },
+      { id: 'atk_combo',   type: 'attack',   name: '疾風刃',   icon: '🗡️', dmg: 10, acc: 95,  weight: 8,  short: '高命中10',   desc: '命中95%の鋭い一撃' },
+      { id: 'atk_meteor',  type: 'attack',   name: '破滅弾',   icon: '☄️', dmg: 14, acc: 75,  weight: 6,  short: '75%で14',   desc: '75%で大ダメージ14' },
 
-      // 割り込み (OVERRIDE)
-      { id: 'ovr_x2',      type: 'override', name: '×2増幅',   icon: '⚡', op: 'mul2',    weight: 12, short: '威力2倍',   desc: '現在ダメを2倍！', color: 'from-amber-600 to-orange-950 border-amber-300', glow: 'rgba(255,184,0,0.45)' },
-      { id: 'ovr_x3',      type: 'override', name: '×3暴走',   icon: '🔥', op: 'mul3',    weight: 7,  short: '3倍/反動3', desc: 'ダメ3倍(反動3)',  color: 'from-orange-600 to-red-950 border-amber-400', glow: 'rgba(249,115,22,0.45)' },
-      { id: 'ovr_gamble',  type: 'override', name: '博打×4',   icon: '🎲', op: 'gamble4', weight: 8,  short: '50%で4倍',  desc: '4倍！命中50%化',  color: 'from-purple-600 to-fuchsia-950 border-fuchsia-300', glow: 'rgba(192,132,252,0.45)' },
-      { id: 'ovr_redirect',type: 'override', name: '対象変更', icon: '👉', op: 'redirect',weight: 12, short: '転嫁する',  desc: '別プレイヤーへ',  color: 'from-violet-600 to-indigo-950 border-violet-300', glow: 'rgba(139,92,246,0.45)' },
-      { id: 'ovr_plus8',   type: 'override', name: '+8追撃',   icon: '💢', op: 'plus8',   weight: 9,  short: '威力+8',    desc: '現在ダメに+8',    color: 'from-amber-700 to-yellow-950 border-yellow-300', glow: 'rgba(250,204,21,0.4)' },
-      { id: 'ovr_pierce',  type: 'override', name: '盾破壊',   icon: '💀', op: 'pierce',  weight: 7,  short: '軽減無効',  desc: '防御軽減を無効',  color: 'from-fuchsia-700 to-purple-950 border-pink-400', glow: 'rgba(244,114,182,0.4)' },
-      { id: 'ovr_half',    type: 'override', name: '÷2減衰',   icon: '❄️', op: 'halfDmg', weight: 6,  short: '威力半減',  desc: '攻撃を半分に阻害', color: 'from-teal-700 to-slate-900 border-cyan-300', glow: 'rgba(34,211,238,0.38)' },
+      // 補助 (support: 統一グリーン)
+      { id: 'sup_heal',    type: 'support',  name: '秘薬',     icon: '🧪', heal: 12, weight: 9, short: 'HP+12', desc: 'HPを12回復' },
+      { id: 'sup_greed',   type: 'support',  name: '強欲の壺', icon: '🏺', heal: 5, drawChance: 25, weight: 6, short: '+5/25%連引', desc: 'HP+5＆25%で連続ドロー' },
+      { id: 'sup_steal',   type: 'support',  name: '強奪',     icon: '🎭', steal: 1, needsTarget: true, weight: 8, short: '1枚奪う', desc: '相手の手札を1枚奪う' },
+      { id: 'sup_reload',  type: 'support',  name: '運命改変', icon: '🔄', mulligan: true, heal: 4, weight: 5, short: '全入替+4', desc: '手札全入替＆HP+4' },
 
-      // 防御・カウンター
-      { id: 'def_shield',  type: 'defense',  name: '鉄壁の盾', icon: '🛡️', block: 10, weight: 12, short: '-10軽減', desc: 'ダメージを10軽減', color: 'from-sky-700 to-blue-950 border-sky-400', glow: 'rgba(56,189,248,0.38)' },
-      { id: 'def_half',    type: 'defense',  name: '絶対障壁', icon: '💠', half: true, weight: 8,  short: 'ダメ半減', desc: 'ダメージを半減',   color: 'from-blue-600 to-indigo-950 border-cyan-300', glow: 'rgba(96,165,250,0.4)' },
-      { id: 'def_mirror',  type: 'defense',  name: '反射鏡',   icon: '🪞', reflect: 55, weight: 11, short: '55%反射', desc: '55%で全反射！',    color: 'from-cyan-600 to-teal-950 border-cyan-300', glow: 'rgba(0,229,255,0.45)' },
-      { id: 'def_dodge',   type: 'defense',  name: '見切り',   icon: '💨', dodge: 65,   weight: 9,  short: '65%回避', desc: '65%で完全回避',    color: 'from-teal-600 to-cyan-950 border-emerald-300', glow: 'rgba(52,211,153,0.4)' },
-      { id: 'def_godmir',  type: 'defense',  name: '神の反射', icon: '💎', reflect: 100,weight: 3,  short: '100%反射', desc: '100%全反射!!',    color: 'from-indigo-500 via-cyan-500 to-purple-600 border-white', glow: 'rgba(255,255,255,0.55)' }
-    ];
+      // 割り込み (override: 統一アンバー)
+      { id: 'ovr_x2',      type: 'override', name: '×2増幅',   icon: '⚡', op: 'mul2',    weight: 12, short: '威力2倍',   desc: '現在ダメを2倍！' },
+      { id: 'ovr_x3',      type: 'override', name: '×3暴走',   icon: '🔥', op: 'mul3',    weight: 7,  short: '3倍/反動3', desc: 'ダメ3倍(反動3)' },
+      { id: 'ovr_gamble',  type: 'override', name: '博打×4',   icon: '🎲', op: 'gamble4', weight: 8,  short: '50%で4倍',  desc: '4倍！命中50%化' },
+      { id: 'ovr_redirect',type: 'override', name: '対象変更', icon: '👉', op: 'redirect',weight: 12, short: '転嫁する',  desc: '別プレイヤーへ' },
+      { id: 'ovr_plus8',   type: 'override', name: '+8追撃',   icon: '💢', op: 'plus8',   weight: 9,  short: '威力+8',    desc: '現在ダメに+8' },
+      { id: 'ovr_pierce',  type: 'override', name: '盾破壊',   icon: '💀', op: 'pierce',  weight: 7,  short: '軽減無効',  desc: '防御軽減を無効' },
+      { id: 'ovr_half',    type: 'override', name: '÷2減衰',   icon: '❄️', op: 'halfDmg', weight: 6,  short: '威力半減',  desc: '攻撃を半分に阻害' },
+      { id: 'ovr_blind',   type: 'override', name: '目くらまし', icon: '🌫️', op: 'accDown', weight: 7, short: '命中-30%', desc: '命中率を30%下げる' },
+      { id: 'ovr_sure',    type: 'override', name: '必中ロック', icon: '🎯', op: 'sureHit', weight: 6, short: '必中＆+4', desc: '命中100%化＆威力+4' },
+
+      // 防御・カウンター (defense: 統一ブルー)
+      { id: 'def_shield',  type: 'defense',  name: '鉄壁の盾',   icon: '🛡️', block: 10, weight: 12, short: '-10軽減',   desc: 'ダメージを10軽減' },
+      { id: 'def_half',    type: 'defense',  name: '絶対障壁',   icon: '💠', half: true, weight: 8,  short: 'ダメ半減',  desc: 'ダメージを半減' },
+      { id: 'def_mirror',  type: 'defense',  name: '反射鏡',     icon: '🪞', reflect: 55, weight: 11, short: '55%反射', desc: '55%で全反射！' },
+      { id: 'def_dodge',   type: 'defense',  name: '見切り',     icon: '💨', dodge: 65,   weight: 9,  short: '65%回避', desc: '65%で完全回避' },
+      { id: 'def_godmir',  type: 'defense',  name: '神の反射',   icon: '💎', reflect: 100,weight: 3,  short: '100%反射', desc: '100%全反射!!' },
+      { id: 'def_counter', type: 'defense',  name: '反撃の構え', icon: '⚡', half: true, counterDmg: 6, weight: 6, short: '半減+反撃6', desc: 'ダメ半減＆攻撃者に6反撃' },
+      { id: 'def_absorb',  type: 'defense',  name: '吸収障壁',   icon: '💚', block: 8, healOnDef: 5, weight: 6, short: '-8＆HP+5', desc: '8軽減＆HP5回復' }
+    ].map(c => ({ ...c, color: ROLE_STYLE[c.type].color, glow: ROLE_STYLE[c.type].glow }));
 
     // ---------- 4. グローバル状態管理 ----------
     const Profile = {
@@ -1410,19 +1512,49 @@
       const pane = document.getElementById('guidePaneCards');
       if (!pane || pane.dataset.rendered === '1') return;
       pane.dataset.rendered = '1';
+      const totalWeight = CARD_DB.reduce((s, c) => s + (c.weight || 1), 0);
       const groups = [
-        { type: 'attack',   title: '⚔️ 攻撃カード（自分の手番）', color: 'text-rose-300 border-rose-500/35 bg-rose-950/30' },
-        { type: 'support',  title: '🧪 補助カード（自分の手番）', color: 'text-emerald-300 border-emerald-500/35 bg-emerald-950/30' },
-        { type: 'override', title: '⚡ 割り込みカード（全員同時）', color: 'text-amber-300 border-amber-500/40 bg-amber-950/30' },
-        { type: 'defense',  title: '🛡️ 防御・反射カード（被弾時）', color: 'text-cyan-300 border-cyan-500/35 bg-cyan-950/30' }
+        { type: 'attack',   title: '⚔️ 攻撃（赤）',   bar: 'bg-rose-500',    color: 'text-rose-300 border-rose-500/35 bg-rose-950/30' },
+        { type: 'support',  title: '🧪 補助（緑）',   bar: 'bg-emerald-400', color: 'text-emerald-300 border-emerald-500/35 bg-emerald-950/30' },
+        { type: 'override', title: '⚡ 割込（黄）',   bar: 'bg-amber-400',   color: 'text-amber-300 border-amber-500/40 bg-amber-950/30' },
+        { type: 'defense',  title: '🛡️ 防御（青）',   bar: 'bg-cyan-400',    color: 'text-cyan-300 border-cyan-500/35 bg-cyan-950/30' }
       ];
-      pane.innerHTML = groups.map(g => {
+
+      const ratioData = groups.map(g => {
+        const w = CARD_DB.filter(c => c.type === g.type).reduce((s, c) => s + (c.weight || 1), 0);
+        return { ...g, pct: (w / totalWeight) * 100 };
+      });
+
+      const headerHtml = `
+        <div class="p-2.5 rounded-xl bg-slate-950/85 border border-slate-800 space-y-1.5">
+          <div class="flex items-center justify-between text-[10px] font-black text-slate-300">
+            <span>📦 デッキ排出率（全${CARD_DB.length}種）</span>
+            <span class="text-slate-500">合計 100%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full overflow-hidden flex bg-slate-800">
+            ${ratioData.map(r => `<div class="${r.bar} h-full" style="width:${r.pct.toFixed(1)}%"></div>`).join('')}
+          </div>
+          <div class="flex flex-wrap gap-x-2.5 gap-y-0.5 text-[10px] font-num font-bold">
+            ${ratioData.map(r => `<span class="${r.color.split(' ')[0]}">${r.title.replace(/（.*?）/, '')} ${r.pct.toFixed(1)}%</span>`).join('')}
+          </div>
+        </div>
+      `;
+
+      pane.innerHTML = headerHtml + groups.map(g => {
         const items = CARD_DB.filter(c => c.type === g.type);
         return `
           <div class="space-y-1 pt-1">
             <div class="text-[11px] font-black ${g.color.split(' ')[0]}">${g.title}</div>
             ${items.map(c => {
-              const stat = c.dmg ? `威力${c.dmg} / 命中${c.acc}%` : c.heal && c.draw ? `HP+${c.heal}・${c.draw}枚引` : c.heal ? `HP+${c.heal}` : c.short;
+              const rate = ((c.weight || 1) / totalWeight * 100).toFixed(1);
+              const stat = c.dmg ? `威力${c.dmg} / ${c.acc}%`
+                : c.drawChance ? `HP+${c.heal} / ${c.drawChance}%連`
+                : c.steal ? `${c.steal}枚強奪`
+                : c.mulligan ? `全入替+HP${c.heal || 0}`
+                : c.heal ? `HP+${c.heal}`
+                : c.counterDmg ? `半減+反撃${c.counterDmg}`
+                : c.healOnDef ? `-${c.block}/HP+${c.healOnDef}`
+                : c.short;
               return `
                 <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border ${g.color}">
                   <div class="flex items-center gap-2 min-w-0">
@@ -1432,7 +1564,10 @@
                       <div class="text-[10px] text-slate-300 truncate">${c.desc}</div>
                     </div>
                   </div>
-                  <span class="text-[10px] font-num font-black text-amber-200 shrink-0">${stat}</span>
+                  <div class="text-right shrink-0">
+                    <div class="text-[10px] font-num font-black text-amber-200 leading-tight">${stat}</div>
+                    <div class="text-[9.5px] font-num font-bold text-slate-300 leading-tight">排出 ${rate}%</div>
+                  </div>
                 </div>
               `;
             }).join('')}
@@ -2950,6 +3085,9 @@
           else if (evt.sound === 'miss') SoundFX.playMiss();
           else if (evt.sound === 'heal') SoundFX.playHeal();
           else if (evt.sound === 'victory') SoundFX.playVictory();
+          else if (evt.sound === 'death') SoundFX.playDeath();
+          else if (evt.sound === 'reversal') SoundFX.playReversal();
+          else if (evt.sound === 'cardThrust') SoundFX.playCardThrust();
           break;
         case 'CUTIN':
           triggerCutin(evt.sub, evt.main, evt.grad);
@@ -2980,10 +3118,69 @@
           SoundFX.playEmote();
           showEmoteBubble(evt.playerId, evt.text);
           break;
+        case 'CARD_PLAY':
+          triggerCardStage(evt);
+          break;
+        case 'PLAYER_DEATH':
+          SoundFX.playDeath();
+          FX.deathBurst();
+          triggerShake('lg');
+          triggerFlash('rgba(190, 18, 60, 0.55)');
+          if (evt.victimId === State.viewingPlayerIdx) {
+            triggerYouDiedOverlay();
+          } else {
+            triggerCutin('💀 KNOCK OUT!!', `${evt.victimAvatar || '💀'} ${evt.victimName} 撃破！`, 'from-rose-900 via-red-700 to-black');
+          }
+          break;
         case 'ROULETTE':
-          animateRouletteUI(evt.label, evt.chance, evt.roll, evt.success, evt.spinMs, !!evt.isBig, !!evt.hype);
+          animateRouletteUI(evt.label, evt.chance, evt.roll, evt.success, evt.spinMs, !!evt.isBig, !!evt.hype, !!evt.fakeout);
           break;
       }
+    }
+
+    function triggerCardStage(evt) {
+      const stage = document.getElementById('cardStageOverlay');
+      if (!stage) return;
+      clearTimeout(stage._t);
+      const mySeq = (stage._seq = (stage._seq || 0) + 1);
+      const rs = ROLE_STYLE[evt.cardType] || ROLE_STYLE.attack;
+      const route = evt.targetName
+        ? `${escapeHtml(evt.actorName || '')} ▶ ${escapeHtml(evt.targetName)}`
+        : escapeHtml(evt.actorName || '');
+
+      SoundFX.playCardThrust();
+      stage.innerHTML = `
+        <div class="card-thrust-anim w-44 sm:w-52 rounded-2xl border-2 ${rs.top} bg-gradient-to-b ${rs.color} p-3 text-center shadow-[0_14px_40px_rgba(0,0,0,0.85)]">
+          <div class="flex items-center justify-between gap-1 leading-none">
+            <span class="text-[9px] font-black px-1.5 py-0.5 rounded ${rs.badge}">${rs.label}</span>
+            <span class="text-[10px] font-bold text-white/90 truncate">${route}</span>
+          </div>
+          <div class="text-4xl sm:text-5xl leading-none my-2 drop-shadow">${evt.cardIcon || '🃏'}</div>
+          <div class="text-base sm:text-lg font-black text-white leading-tight truncate">${escapeHtml(evt.cardName || '')}</div>
+          <div class="mt-1.5 px-2 py-1 rounded-lg bg-black/50 text-xs font-black text-amber-200 truncate">${escapeHtml(evt.effectText || '')}</div>
+        </div>
+      `;
+      stage.classList.remove('hidden');
+      stage._t = setTimeout(() => {
+        if (stage._seq === mySeq) {
+          stage.classList.add('hidden');
+          stage.innerHTML = '';
+        }
+      }, 1080);
+    }
+
+    function triggerYouDiedOverlay() {
+      const ov = document.getElementById('youDiedOverlay');
+      const inner = document.getElementById('youDiedInner');
+      if (!ov || !inner) return;
+      clearTimeout(ov._t);
+      ov.classList.remove('hidden');
+      inner.classList.remove('death-banner-anim');
+      void inner.offsetWidth;
+      inner.classList.add('death-banner-anim');
+      ov._t = setTimeout(() => {
+        ov.classList.add('hidden');
+      }, 1850);
     }
 
     function sendEmote(text) {
@@ -3242,15 +3439,54 @@
       hideTargetPicker();
 
       if (card.type === 'support') {
-        if (card.heal) actor.hp = Math.min(actor.maxHp, actor.hp + card.heal);
-        if (card.draw) refillHand(actor, card.draw);
+        let targetObj = null;
+        let effectText = card.short || '補助発動';
+
+        if (card.steal) {
+          targetObj = State.players[targetId];
+          if (!targetObj || !targetObj.alive || targetObj.id === actor.id) {
+            targetObj = getAlivePlayers().find(p => p.id !== actor.id) || null;
+          }
+          if (targetObj && targetObj.hand && targetObj.hand.length > 0 && actor.hand.length < 10) {
+            const pickIdx = Math.floor(Math.random() * targetObj.hand.length);
+            const stolen = targetObj.hand.splice(pickIdx, 1)[0];
+            actor.hand.push(stolen);
+            effectText = `${targetObj.name}から${stolen.icon}${stolen.name}強奪！`;
+            pushLog(`🎭 ${actor.name} が ${targetObj.name} から【${stolen.name}】を強奪！`);
+          } else {
+            if (actor.hand.length < 10) actor.hand.push(weightedPickCard());
+            effectText = '山札から1枚ドロー';
+            pushLog(`🎭 ${actor.name} の【${card.name}】（相手手札なし→1枚ドロー）`);
+          }
+        } else if (card.mulligan) {
+          actor.hand = [];
+          refillHand(actor);
+          if (card.heal) actor.hp = Math.min(actor.maxHp, actor.hp + card.heal);
+          effectText = `全入替＆HP+${card.heal || 0}`;
+          pushLog(`🔄 ${actor.name} が【${card.name}】で手札全入替！（HP:${actor.hp}）`);
+        } else {
+          if (card.heal) {
+            actor.hp = Math.min(actor.maxHp, actor.hp + card.heal);
+            effectText = `HP+${card.heal}` + (card.drawChance ? ` / ${card.drawChance}%連引` : '');
+          }
+          if (card.draw) refillHand(actor, card.draw);
+        }
+
         broadcastEvent({ kind: 'SFX', sound: 'heal' });
-        broadcastEvent({ kind: 'CUTIN', sub: 'SUPPORT', main: `${card.icon} ${card.name}!!`, grad: 'from-emerald-600 to-teal-700' });
+        broadcastEvent({
+          kind: 'CARD_PLAY',
+          cardType: card.type,
+          cardIcon: card.icon,
+          cardName: card.name,
+          effectText,
+          actorName: actor.name,
+          targetName: targetObj ? targetObj.name : ''
+        });
         renderAll();
         broadcastSync();
 
         if (card.drawChance) {
-          await sleep(480, sid);
+          await sleep(620, sid);
           let drawn = 0;
           const maxChain = 6;
           const maxHand = 10;
@@ -3271,12 +3507,14 @@
           }
           renderAll();
           broadcastSync();
-          await sleep(drawn >= 2 ? 750 : 420, sid);
+          await sleep(drawn >= 2 ? 780 : 450, sid);
           return;
         }
 
-        pushLog(`🧪 ${actor.name} が【${card.name}】を使用！(HP:${actor.hp})`);
-        await sleep(850, sid);
+        if (!card.steal && !card.mulligan) {
+          pushLog(`🧪 ${actor.name} が【${card.name}】を使用！(HP:${actor.hp})`);
+        }
+        await sleep(1050, sid);
         return;
       }
 
@@ -3296,6 +3534,7 @@
         aoeDefenses: {},
         cardName: card.name,
         cardIcon: card.icon,
+        cardShort: card.short || '',
         dmg: card.dmg,
         acc: card.acc,
         pierce: !!card.pierce,
@@ -3309,9 +3548,19 @@
         ? `🌋 ${actor.name} ▶ 全員に【${card.name}(${card.dmg})】！`
         : `⚔️ ${actor.name} ▶ ${target.name} に【${card.name}(${card.dmg})】！`);
       broadcastEvent({ kind: 'SFX', sound: 'attack' });
+      broadcastEvent({
+        kind: 'CARD_PLAY',
+        cardType: 'attack',
+        cardIcon: card.icon,
+        cardName: card.name,
+        effectText: isAoe ? `全員に ${card.dmg} ダメ` : `${card.dmg} ダメ / 命中${card.acc}%`,
+        actorName: actor.name,
+        targetName: isAoe ? '全員' : target.name
+      });
       renderAll();
       broadcastSync();
 
+      await sleep(360, sid);
       await runOverridePhase(overrideSec, sid);
       await runDefensePhase(sid);
       await runResolvePhase(sid);
@@ -3496,33 +3745,51 @@
       if (State.stack.chainCount > State.stats.maxChain) State.stats.maxChain = State.stack.chainCount;
 
       let label = card.name;
+      let effText = `${State.stack.dmg} ダメ`;
       switch (card.op) {
         case 'mul2':
           State.stack.dmg = Math.min(999, State.stack.dmg * 2);
+          effText = `→ ${State.stack.dmg} ダメ！`;
           break;
         case 'mul3':
           State.stack.dmg = Math.min(999, State.stack.dmg * 3);
           actor.hp = Math.max(1, actor.hp - 3);
+          effText = `→ ${State.stack.dmg} ダメ（反動3）`;
           break;
         case 'gamble4':
           State.stack.dmg = Math.min(999, State.stack.dmg * 4);
           State.stack.acc = Math.min(State.stack.acc, 50);
+          effText = `→ ${State.stack.dmg} ダメ / 命中${State.stack.acc}%`;
           break;
         case 'plus8':
           State.stack.dmg = Math.min(999, State.stack.dmg + 8);
+          effText = `→ ${State.stack.dmg} ダメ！`;
           break;
         case 'halfDmg':
           State.stack.dmg = Math.max(1, Math.ceil(State.stack.dmg / 2));
+          effText = `→ ${State.stack.dmg} ダメに半減`;
           break;
         case 'pierce':
           State.stack.pierce = true;
+          effText = '防御の軽減を無効化！';
+          break;
+        case 'accDown':
+          State.stack.acc = Math.max(15, State.stack.acc - 30);
+          effText = `→ 命中 ${State.stack.acc}%`;
+          break;
+        case 'sureHit':
+          State.stack.acc = 100;
+          State.stack.dmg = Math.min(999, State.stack.dmg + 4);
+          effText = `→ 必中100% / ${State.stack.dmg}ダメ`;
           break;
         case 'redirect':
           if (State.stack.aoe) {
             label = '全体は変更不可';
+            effText = '全体攻撃は変更不可';
           } else if (newTargetId !== null && State.players[newTargetId]?.alive && newTargetId !== State.stack.targetId) {
             State.stack.targetId = newTargetId;
             label = `👉${State.players[newTargetId].name}`;
+            effText = `対象 ▶ ${State.players[newTargetId].name}`;
           }
           break;
       }
@@ -3537,6 +3804,15 @@
 
       broadcastEvent({ kind: 'SFX', sound: 'chain', val: State.stack.chainCount });
       broadcastEvent({ kind: 'POP_DMG' });
+      broadcastEvent({
+        kind: 'CARD_PLAY',
+        cardType: 'override',
+        cardIcon: card.icon,
+        cardName: card.name,
+        effectText: effText,
+        actorName: actor.name,
+        targetName: State.stack.aoe ? '全員' : (State.players[State.stack.targetId]?.name || '')
+      });
 
       if (State.mode !== 'local') {
         const extend = Math.max(2200, (State.overrideEndsAt - Date.now()) + 1400);
@@ -3631,9 +3907,18 @@
             st.defenseCard = picked;
             pushLog(`🛡️ ${target.name} は【${picked.name}】を構えた！`);
             broadcastEvent({ kind: 'SFX', sound: 'def' });
+            broadcastEvent({
+              kind: 'CARD_PLAY',
+              cardType: 'defense',
+              cardIcon: picked.icon,
+              cardName: picked.name,
+              effectText: picked.short || '防御展開',
+              actorName: target.name,
+              targetName: ''
+            });
             renderAll();
             broadcastSync();
-            await sleep(st.aoe ? 320 : 420, sid);
+            await sleep(st.aoe ? 480 : 580, sid);
           }
         } else {
           if (State.mode === 'local') {
@@ -3657,9 +3942,18 @@
             st.defenseCard = chosen;
             pushLog(`🛡️ ${target.name} は【${chosen.name}】を構えた！`);
             broadcastEvent({ kind: 'SFX', sound: 'def' });
+            broadcastEvent({
+              kind: 'CARD_PLAY',
+              cardType: 'defense',
+              cardIcon: chosen.icon,
+              cardName: chosen.name,
+              effectText: chosen.short || '防御展開',
+              actorName: target.name,
+              targetName: ''
+            });
             renderAll();
             broadcastSync();
-            await sleep(300, sid);
+            await sleep(460, sid);
           }
         }
       }
@@ -3720,17 +4014,31 @@
 
       // 3) 最終ダメージ計算
       let finalDmg = st.dmg;
+      let defActive = false;
       if (def && (def.block || def.half)) {
         if (st.pierce) {
           pushLog(`💀 盾破壊！${target.name} の【${def.name}】を粉砕！`);
-        } else if (def.half) {
-          finalDmg = Math.ceil(finalDmg / 2);
-        } else if (def.block) {
-          finalDmg = Math.max(0, finalDmg - def.block);
+        } else {
+          defActive = true;
+          if (def.half) finalDmg = Math.ceil(finalDmg / 2);
+          else if (def.block) finalDmg = Math.max(0, finalDmg - def.block);
+          if (def.healOnDef && target.alive) {
+            target.hp = Math.min(target.maxHp, target.hp + def.healOnDef);
+            pushLog(`💚 ${target.name} の【${def.name}】でHP+${def.healOnDef}回復！`);
+          }
         }
       }
 
       await applyDamageWithExplosion(target, attacker, finalDmg, st.drain, sid);
+
+      // 反撃の構え（盾破壊されていない時、攻撃者へ反撃ダメージ）
+      if (defActive && def && def.counterDmg && attacker && attacker.alive && attacker.id !== target.id) {
+        await sleep(220, sid);
+        broadcastEvent({ kind: 'CUTIN', sub: 'COUNTER ATTACK!!', main: `⚡ ${target.name} の反撃 ${def.counterDmg}ダメ！`, grad: 'from-sky-500 via-cyan-600 to-indigo-700' });
+        pushLog(`⚡ ${target.name} の【${def.name}】で ${attacker.name} に ${def.counterDmg} 反撃！`);
+        await sleep(360, sid);
+        await applyDamageWithExplosion(attacker, target, def.counterDmg, false, sid);
+      }
     }
 
     async function runResolvePhase(sid) {
@@ -3782,16 +4090,21 @@
       const dmg = State.stack ? State.stack.dmg : 0;
       const isBig = dmg >= 20;
       // 確率自体は変えず、たまに入るチャンス演出（当たり時は出やすく、ハズレ時は低確率）
-      const hypeChance = success ? (isBig ? 0.6 : 0.5) : 0.15;
+      const hypeChance = success ? (isBig ? 0.55 : 0.45) : 0.15;
       const hype = Math.random() < hypeChance;
-      const spinMs = (isBig ? 1520 : 860) + (hype ? 220 : 0);
-      broadcastEvent({ kind: 'ROULETTE', label, chance, roll, success, spinMs, dmg, isBig, hype });
+      // 止まったと思ったら逆に動くフェイク停止演出（極端な確率では発生させない）
+      const canFakeout = chance >= 10 && chance <= 90;
+      const fakeChance = success ? (isBig ? 0.38 : 0.25) : 0.08;
+      const fakeout = canFakeout && Math.random() < fakeChance;
+      const spinMs = (isBig ? 1480 : 880) + (hype ? 200 : 0);
+      const extraWait = fakeout ? 1050 : 0;
+      broadcastEvent({ kind: 'ROULETTE', label, chance, roll, success, spinMs, dmg, isBig, hype, fakeout });
       // ゲスト側の受信・描画・結果余韻を保証する待機時間
-      await sleep(spinMs + 720, sid);
+      await sleep(spinMs + extraWait + 720, sid);
       return success;
     }
 
-    async function animateRouletteUI(label, chance, roll, success, spinMs, isBig = false, hype = false) {
+    async function animateRouletteUI(label, chance, roll, success, spinMs, isBig = false, hype = false, fakeout = false) {
       const box = document.getElementById('rouletteBox');
       if (!box) return;
       const zone = document.getElementById('rouletteSuccessZone');
@@ -3829,6 +4142,11 @@
       }
       if (isBig) triggerShake('sm');
 
+      // fakeout時の仮停止位置（本当の勝敗とは逆側）
+      const fakeStopPos = success
+        ? Math.min(96, chance + 6 + Math.random() * 12)
+        : Math.max(3, chance - 6 - Math.random() * 12);
+
       // 前半はテンポ良く、後半はグッとスローダウンするステップ配列
       const steps = isBig ? 18 : 13;
       const weights = [];
@@ -3844,8 +4162,8 @@
         if (box._seq !== mySeq) return;
         let pos;
         if (i === steps - 1) {
-          pos = roll;
-        } else if (i >= steps - 4 && (isBig || hype)) {
+          pos = fakeout ? fakeStopPos : roll;
+        } else if (i >= steps - 4 && (isBig || hype || fakeout)) {
           // 終盤は成功ゾーン境界付近をかすめてハラハラさせる
           const jitter = ((i % 2 === 0 ? 1 : -1) * (4 + Math.random() * 10));
           pos = Math.max(2, Math.min(97, chance + jitter));
@@ -3862,15 +4180,34 @@
       }
 
       if (box._seq !== mySeq) return;
-      if (isBig || hype) {
+
+      // 確定遅延＆逆回転フェイク停止演出
+      if (fakeout) {
+        resTxt.textContent = '……！？';
+        resTxt.className = 'font-num font-black text-xl text-amber-200 animate-pulse';
+        await new Promise(r => setTimeout(r, 560));
+        if (box._seq !== mySeq) return;
+
+        SoundFX.playReversal();
+        triggerFlash('rgba(0, 229, 255, 0.35)');
+        triggerShake('sm');
+        if (badge) {
+          badge.classList.remove('hidden');
+          badge.textContent = '🔄 REVERSAL!!';
+        }
+        needle.style.transition = 'left 360ms cubic-bezier(0.22, 1, 0.36, 1)';
+        needle.style.left = `calc(${roll}% - 3px)`;
+        await new Promise(r => setTimeout(r, 420));
+        if (box._seq !== mySeq) return;
+      } else if (isBig || hype) {
         // 決着直前のほんの一瞬のタメ
-        await new Promise(r => setTimeout(r, isBig ? 220 : 120));
+        await new Promise(r => setTimeout(r, isBig ? 260 : 140));
         if (box._seq !== mySeq) return;
       }
 
-      if (success && (hype || isBig)) {
-        triggerFlash('rgba(16, 185, 129, 0.28)');
-        FX.burst(window.innerWidth / 2, window.innerHeight * 0.36, 36, ['#10b981', '#00e5ff', '#ffb800', '#ffffff']);
+      if (success && (hype || isBig || fakeout)) {
+        triggerFlash('rgba(16, 185, 129, 0.32)');
+        FX.burst(window.innerWidth / 2, window.innerHeight * 0.36, fakeout ? 50 : 36, ['#10b981', '#00e5ff', '#ffb800', '#ffffff']);
       }
 
       resTxt.textContent = success ? 'SUCCESS!!' : 'FAILED...';
@@ -3880,7 +4217,7 @@
 
       box._t = setTimeout(() => {
         if (box._seq === mySeq) box.classList.add('hidden');
-      }, isBig ? 640 : 520);
+      }, isBig || fakeout ? 660 : 520);
     }
 
     async function applyDamageWithExplosion(victim, dealer, dmg, drain, sid) {
@@ -3917,9 +4254,15 @@
       if (victim.hp <= 0 && victim.alive) {
         victim.alive = false;
         victim.elimOrder = State.players.filter(p => !p.alive).length;
-        await sleep(280, sid);
-        broadcastEvent({ kind: 'CUTIN', sub: 'KNOCK OUT!!', main: `💀 ${victim.name} 撃破！！`, grad: 'from-rose-700 via-red-600 to-black' });
+        await sleep(320, sid);
+        broadcastEvent({
+          kind: 'PLAYER_DEATH',
+          victimId: victim.id,
+          victimName: victim.name,
+          victimAvatar: victim.avatar
+        });
         pushLog(`💀 ${victim.name} が脱落！（1回だけ「👻呪い介入」可能）`);
+        await sleep(600, sid);
       }
 
       renderAll();
@@ -3935,9 +4278,15 @@
       if (aliveEnemies.length === 0) return { card: ai.hand[0], targetId: ai.id };
       const leaderId = getLeaderId();
 
-      const healCard = ai.hand.find(c => c.type === 'support');
+      const healCard = ai.hand.find(c => c.type === 'support' && c.heal && !c.mulligan);
       if (healCard && ai.hp <= Math.floor(ai.maxHp * 0.45) && Math.random() < 0.78) {
         return { card: healCard, targetId: ai.id };
+      }
+
+      const stealCard = ai.hand.find(c => c.steal);
+      const richEnemy = [...aliveEnemies].sort((a, b) => (b.hand ? b.hand.length : 0) - (a.hand ? a.hand.length : 0))[0];
+      if (stealCard && richEnemy && (ai.hand.length <= 3 || (richEnemy.hand && richEnemy.hand.length >= 4)) && Math.random() < 0.45) {
+        return { card: stealCard, targetId: richEnemy.id };
       }
 
       const atkCards = ai.hand.filter(c => c.type === 'attack');
@@ -3953,10 +4302,14 @@
       }
 
       let target = aliveEnemies[Math.floor(Math.random() * aliveEnemies.length)];
-      const killable = aliveEnemies.find(p => p.hp <= (chosen.dmg || 8));
-      if (killable && Math.random() < 0.75) target = killable;
-      else if (leaderId !== -1 && leaderId !== ai.id && State.players[leaderId]?.alive && (ai.trait === 'tactician' || Math.random() < 0.55)) {
-        target = State.players[leaderId];
+      if (chosen.steal && richEnemy) {
+        target = richEnemy;
+      } else {
+        const killable = aliveEnemies.find(p => p.hp <= (chosen.dmg || 8));
+        if (killable && Math.random() < 0.75) target = killable;
+        else if (leaderId !== -1 && leaderId !== ai.id && State.players[leaderId]?.alive && (ai.trait === 'tactician' || Math.random() < 0.55)) {
+          target = State.players[leaderId];
+        }
       }
       if (!target) target = aliveEnemies[0];
       return { card: chosen, targetId: target.id };
@@ -3969,7 +4322,7 @@
       const leaderId = getLeaderId();
       const others = getAlivePlayers().filter(p => p.id !== ai.id && p.id !== st.targetId);
 
-      // 自分が狙われている時は「対象変更」か「÷2減衰」を最優先！
+      // 自分が狙われている時は「対象変更」「目くらまし」「÷2減衰」を最優先！
       if (!st.aoe && st.targetId === ai.id) {
         const redir = ovrCards.find(c => c.op === 'redirect');
         if (redir && others.length > 0) {
@@ -3978,6 +4331,8 @@
             : others[Math.floor(Math.random() * others.length)];
           return { card: redir, newTargetId: dest.id };
         }
+        const blind = ovrCards.find(c => c.op === 'accDown');
+        if (blind && st.acc >= 50) return { card: blind, newTargetId: null };
         const half = ovrCards.find(c => c.op === 'halfDmg');
         if (half && st.dmg >= 12) return { card: half, newTargetId: null };
         return null;
@@ -3989,6 +4344,12 @@
         if (half && Math.random() < 0.55) return { card: half, newTargetId: null };
       }
 
+      // 命中が低い攻撃には「必中ロック」を使うことがある
+      if (st.acc <= 65 && st.targetId !== ai.id && Math.random() < 0.55) {
+        const sure = ovrCards.find(c => c.op === 'sureHit');
+        if (sure) return { card: sure, newTargetId: null };
+      }
+
       let urge = 0.28;
       if (!st.aoe && st.targetId === leaderId) urge += 0.34;
       if (st.aoe) urge += 0.2;
@@ -3997,7 +4358,7 @@
       if (st.dmg >= 24) urge += 0.14;
       if (Math.random() > urge) return null;
 
-      const boosts = ovrCards.filter(c => c.op !== 'redirect' && c.op !== 'halfDmg');
+      const boosts = ovrCards.filter(c => c.op !== 'redirect' && c.op !== 'halfDmg' && c.op !== 'accDown');
       if (boosts.length > 0) {
         if (ai.trait === 'gambler') {
           const g = boosts.find(c => c.op === 'gamble4');
@@ -4051,7 +4412,7 @@
           return;
         }
         SoundFX.playClick();
-        if (card.type === 'support' || card.aoe) {
+        if ((card.type === 'support' && !card.needsTarget) || card.aoe) {
           dispatchMainAction(card, player.id);
           return;
         }
@@ -4062,7 +4423,10 @@
           State.selectedCardUid = (State.selectedCardUid === uid) ? null : uid;
           renderAll();
           if (State.selectedCardUid) {
-            openTargetPicker(`🎯【${card.icon}${card.name}】を誰に撃つ？`, enemies, tid => dispatchMainAction(card, tid));
+            const promptMsg = card.steal
+              ? `🎭 誰から手札を奪う？`
+              : `🎯【${card.icon}${card.name}】を誰に撃つ？`;
+            openTargetPicker(promptMsg, enemies, tid => dispatchMainAction(card, tid));
           } else {
             hideTargetPicker();
           }
@@ -4141,6 +4505,8 @@
             else if (card.op === 'plus8') State.stack.dmg = Math.min(999, State.stack.dmg + 8);
             else if (card.op === 'halfDmg') State.stack.dmg = Math.max(1, Math.ceil(State.stack.dmg / 2));
             else if (card.op === 'pierce') State.stack.pierce = true;
+            else if (card.op === 'accDown') State.stack.acc = Math.max(15, State.stack.acc - 30);
+            else if (card.op === 'sureHit') { State.stack.acc = 100; State.stack.dmg = Math.min(999, State.stack.dmg + 4); }
             else if (card.op === 'redirect' && !State.stack.aoe && newTargetId !== null) State.stack.targetId = newTargetId;
             SoundFX.playOverrideChain(State.stack.chainCount + 1);
             renderAll();
@@ -4392,7 +4758,7 @@
         el.onclick = () => onOpponentCardTap(p.id);
         el.className = `relative rounded-xl px-2 py-1.5 border transition-all ${
           !p.alive
-            ? 'bg-slate-950/60 border-slate-800/70 opacity-45 grayscale'
+            ? 'dead-card-overlay opacity-75'
             : isPickable
               ? 'bg-amber-950/40 border-amber-400 pickable-rival'
               : isSpectated
@@ -4406,18 +4772,19 @@
 
         el.innerHTML = `
           <div id="emoteAnchor-${p.id}" class="pointer-events-none absolute -bottom-2 right-1 z-30"></div>
+          ${!p.alive ? '<div class="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded bg-rose-900 border border-rose-500/80 text-[8px] font-black text-rose-100 shadow whitespace-nowrap z-20">💀 DEAD</div>' : ''}
           ${isPickable ? `<div class="absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded-full ${isLethal ? 'bg-rose-600 text-white' : 'bg-amber-400 text-slate-950'} text-[8px] font-black shadow whitespace-nowrap z-20">${isLethal ? '💀K.O.' : 'タップ'}</div>` : ''}
-          ${isTarget && !isPickable ? '<div class="absolute -top-1.5 right-1.5 px-1 py-0.2 rounded bg-rose-600 text-[8px] font-black text-white shadow">🎯</div>' : ''}
-          ${isLeader && !isPickable ? '<div class="absolute -top-1.5 left-1.5 px-1 rounded bg-amber-400 text-[8px] font-black text-slate-950 shadow">👑</div>' : ''}
-          ${isTurn && !isPickable && !isTarget ? '<div class="absolute -top-1.5 right-1.5 px-1 rounded bg-cyan-400 text-[8px] font-black text-slate-950 shadow">番</div>' : ''}
+          ${isTarget && !isPickable && p.alive ? '<div class="absolute -top-1.5 right-1.5 px-1 py-0.2 rounded bg-rose-600 text-[8px] font-black text-white shadow">🎯</div>' : ''}
+          ${isLeader && !isPickable && p.alive ? '<div class="absolute -top-1.5 left-1.5 px-1 rounded bg-amber-400 text-[8px] font-black text-slate-950 shadow">👑</div>' : ''}
+          ${isTurn && !isPickable && !isTarget && p.alive ? '<div class="absolute -top-1.5 right-1.5 px-1 rounded bg-cyan-400 text-[8px] font-black text-slate-950 shadow">番</div>' : ''}
           ${isSpectated && !isTarget && !isTurn ? '<div class="absolute -top-1.5 right-1.5 px-1 rounded bg-cyan-400 text-[8px] font-black text-slate-950 shadow">👁</div>' : ''}
           ${isPassed && p.alive && !isTarget && !isSpectated ? '<div class="absolute top-0.5 right-1 text-[8px] font-bold text-slate-500">済</div>' : ''}
           <div class="flex items-center gap-1.5">
             <div class="text-lg leading-none shrink-0">${p.alive ? p.avatar : '💀'}</div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-[11px] font-black text-white truncate">${escapeHtml(p.name)}</span>
-                <span class="text-[9px] font-bold text-slate-400 shrink-0">${p.alive ? `🃏${cardCount}` : 'KO'}</span>
+                <span class="text-[11px] font-black truncate ${p.alive ? 'text-white' : 'text-rose-200/70 line-through'}">${escapeHtml(p.name)}</span>
+                <span class="text-[9px] font-bold shrink-0 ${p.alive ? 'text-slate-400' : 'text-rose-400'}">${p.alive ? `🃏${cardCount}` : '死亡'}</span>
               </div>
               <div class="flex items-center justify-between gap-1 mt-0.5">
                 <div class="flex-1 h-1.5 bg-slate-900 rounded-full overflow-hidden relative">
@@ -4469,8 +4836,13 @@
       const target = State.players[st.targetId];
       const showAllLabel = st.aoe && (State.phase === 'override' || State.phase === 'main');
       document.getElementById('stackAttacker').textContent = State.players[st.attackerId]?.name || '?';
-      document.getElementById('stackCardName').textContent = `${st.cardIcon}${st.cardName}`;
       document.getElementById('stackTarget').textContent = showAllLabel ? '全員' : (target?.name || '?');
+      const iconEl = document.getElementById('stackCardIcon');
+      const nameEl = document.getElementById('stackCardName');
+      const subEl = document.getElementById('stackCardSub');
+      if (iconEl) iconEl.textContent = st.cardIcon || '⚔️';
+      if (nameEl) nameEl.textContent = st.cardName || '';
+      if (subEl) subEl.textContent = st.cardShort || (st.aoe ? '全体攻撃' : `命中${st.acc}%`);
       if (koBadge) {
         koBadge.classList.toggle('hidden', showAllLabel || !(target && target.alive && st.dmg >= target.hp));
       }
@@ -4524,10 +4896,14 @@
         if (card.op === 'gamble4') return `▶${Math.min(999, st.dmg * 4)}ダメ`;
         if (card.op === 'plus8') return `▶${Math.min(999, st.dmg + 8)}ダメ`;
         if (card.op === 'halfDmg') return `▶${Math.max(1, Math.ceil(st.dmg / 2))}ダメ`;
+        if (card.op === 'accDown') return `▶命中${Math.max(15, st.acc - 30)}%`;
+        if (card.op === 'sureHit') return `▶必中/${Math.min(999, st.dmg + 4)}`;
         if (card.op === 'redirect') return '👉他へ転嫁';
         if (card.op === 'pierce') return '💀盾無効化';
       }
       if (State.phase === 'defense' && card.type === 'defense') {
+        if (card.counterDmg && !st.pierce) return `▶被${Math.ceil(st.dmg / 2)}/返${card.counterDmg}`;
+        if (card.healOnDef && !st.pierce) return `▶被${Math.max(0, st.dmg - card.block)}/+${card.healOnDef}`;
         if (card.block && !st.pierce) return `▶被${Math.max(0, st.dmg - card.block)}`;
         if (card.half && !st.pierce) return `▶被${Math.ceil(st.dmg / 2)}`;
         if (card.reflect) return `${card.reflect}%→${st.dmg}返`;
@@ -4536,11 +4912,58 @@
       return null;
     }
 
+    function formatCardStat(c) {
+      if (c.dmg) return `${c.dmg}`;
+      if (c.drawChance) return `+${c.heal}`;
+      if (c.mulligan) return '全入替';
+      if (c.steal) return '奪1';
+      if (c.heal) return `+${c.heal}`;
+      if (c.draw) return `+${c.draw}枚`;
+      if (c.op === 'mul2') return '×2';
+      if (c.op === 'mul3') return '×3';
+      if (c.op === 'gamble4') return '×4';
+      if (c.op === 'plus8') return '+8';
+      if (c.op === 'halfDmg') return '÷2';
+      if (c.op === 'accDown') return '-30%';
+      if (c.op === 'sureHit') return '必中';
+      if (c.reflect) return `${c.reflect}%`;
+      if (c.dodge) return `${c.dodge}%`;
+      if (c.counterDmg) return `返${c.counterDmg}`;
+      if (c.healOnDef) return `-${c.block}`;
+      if (c.block) return `-${c.block}`;
+      if (c.half) return '½';
+      return '★';
+    }
+
     function renderSelfPanel() {
       const p = State.players[State.viewingPlayerIdx];
       if (!p) return;
 
-      document.getElementById('selfAvatar').textContent = p.alive ? p.avatar : '💀';
+      const selfBox = document.getElementById('playerControlBox');
+      const deadBanner = document.getElementById('selfDeadBanner');
+      const curseBadge = document.getElementById('selfCurseRemainBadge');
+      const selfAvatar = document.getElementById('selfAvatar');
+
+      if (selfBox) {
+        selfBox.classList.toggle('border-rose-500/75', !p.alive);
+        selfBox.classList.toggle('dead-card-overlay', !p.alive);
+      }
+      if (deadBanner) {
+        deadBanner.classList.toggle('hidden', p.alive);
+      }
+      if (curseBadge && !p.alive) {
+        curseBadge.textContent = p.curseUsed ? '呪い済' : '呪い残1';
+        curseBadge.className = p.curseUsed
+          ? 'text-[9.5px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0'
+          : 'text-[9.5px] px-1.5 py-0.5 rounded bg-purple-600/85 text-white shrink-0';
+      }
+      if (selfAvatar) {
+        selfAvatar.textContent = p.alive ? p.avatar : '💀';
+        selfAvatar.className = p.alive
+          ? 'w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-700 flex items-center justify-center text-base border border-white/25 shadow shrink-0'
+          : 'w-8 h-8 rounded-xl bg-gradient-to-br from-rose-900 to-slate-950 flex items-center justify-center text-base border border-rose-500/80 shadow shrink-0';
+      }
+
       const isLeader = getLeaderId() === p.id && p.alive;
       document.getElementById('selfName').textContent = `${p.name}${isLeader ? ' 👑' : ''}${!p.alive ? ' (脱落)' : ''}`;
       document.getElementById('selfHpText').textContent = `${p.hp}/${p.maxHp}`;
@@ -4631,13 +5054,6 @@
       const container = document.getElementById('handContainer');
       container.innerHTML = '';
 
-      const typeStyles = {
-        attack:   { label: '攻', badge: 'bg-rose-500 text-white',      top: 'border-t-4 border-t-rose-400' },
-        support:  { label: '補', badge: 'bg-emerald-400 text-slate-950', top: 'border-t-4 border-t-emerald-300' },
-        override: { label: '割', badge: 'bg-amber-400 text-slate-950',  top: 'border-t-4 border-t-amber-300' },
-        defense:  { label: '防', badge: 'bg-cyan-400 text-slate-950',   top: 'border-t-4 border-t-cyan-300' }
-      };
-
       if (!p.alive) {
         const aliveTargets = State.players.filter(x => x.alive && x.id !== p.id);
         if (aliveTargets.length > 0) {
@@ -4654,11 +5070,12 @@
               }).join('');
           }
           if (spec && spec.hand && spec.hand.length > 0) {
+            const isWideSpec = spec.hand.length > 5;
             spec.hand.forEach(c => {
-              const ts = typeStyles[c.type] || typeStyles.attack;
-              const statText = c.dmg ? `${c.dmg}` : c.heal ? `+${c.heal}` : c.draw ? `+${c.draw}枚` : c.op === 'mul2' ? '×2' : c.op === 'mul3' ? '×3' : c.op === 'gamble4' ? '×4' : c.op === 'plus8' ? '+8' : c.op === 'halfDmg' ? '÷2' : c.reflect ? `${c.reflect}%` : c.dodge ? `${c.dodge}%` : c.block ? `-${c.block}` : c.half ? '½' : '★';
+              const ts = ROLE_STYLE[c.type] || ROLE_STYLE.attack;
+              const statText = formatCardStat(c);
               const el = document.createElement('div');
-              el.className = `game-card flex-1 basis-0 min-w-0 rounded-xl p-1.5 sm:p-2 flex flex-col justify-between text-center border-2 ${ts.top} bg-gradient-to-b ${c.color} opacity-90`;
+              el.className = `game-card ${isWideSpec ? 'w-[64px] sm:w-[88px] shrink-0' : 'flex-1 basis-0 min-w-0'} rounded-xl p-1.5 sm:p-2 flex flex-col justify-between text-center border-2 ${ts.top} bg-gradient-to-b ${ts.color} opacity-90`;
               el.innerHTML = `
                 <div class="flex items-center justify-between w-full gap-0.5 leading-none">
                   <span class="text-[8px] sm:text-[9px] font-black px-1 py-0.5 rounded ${ts.badge}">${ts.label}</span>
@@ -4677,7 +5094,7 @@
         }
         if (spectateBar) spectateBar.classList.add('hidden');
         container.innerHTML = `
-          <div class="w-full flex items-center justify-center text-center text-xs text-purple-200 font-bold bg-purple-950/35 rounded-xl border border-purple-700/45 p-3">
+          <div class="w-full flex items-center justify-center text-center text-xs text-rose-200 font-bold bg-rose-950/40 rounded-xl border border-rose-700/50 p-3">
             ${p.curseUsed ? '💀 観戦中（決着を見届けよう）' : '👻 脱落中！割込時に「呪い」で1回乱入できます'}
           </div>
         `;
@@ -4690,15 +5107,15 @@
       p.hand.forEach(c => {
         const usable = isCardUsableNow(p, c);
         const selected = State.selectedCardUid === c.uid;
-        const ts = typeStyles[c.type] || typeStyles.attack;
-        const statText = c.dmg ? `${c.dmg}` : c.heal ? `+${c.heal}` : c.draw ? `+${c.draw}枚` : c.op === 'mul2' ? '×2' : c.op === 'mul3' ? '×3' : c.op === 'gamble4' ? '×4' : c.op === 'plus8' ? '+8' : c.op === 'halfDmg' ? '÷2' : c.reflect ? `${c.reflect}%` : c.dodge ? `${c.dodge}%` : c.block ? `-${c.block}` : c.half ? '½' : '★';
+        const ts = ROLE_STYLE[c.type] || ROLE_STYLE.attack;
+        const statText = formatCardStat(c);
         const hotClass = usable && (State.phase === 'override' || State.phase === 'defense') ? 'card-hot' : '';
         const preview = usable ? getCardLivePreview(c) : null;
 
         const el = document.createElement('button');
         el.onclick = () => onCardClick(c.uid);
-        el.style.setProperty('--glow', c.glow || 'rgba(255,255,255,0.2)');
-        el.className = `game-card ${isWideHand ? 'w-[64px] sm:w-[88px] shrink-0' : 'flex-1 basis-0 min-w-0'} rounded-xl p-1.5 sm:p-2 flex flex-col justify-between text-center border-2 ${ts.top} bg-gradient-to-b ${c.color} ${
+        el.style.setProperty('--glow', ts.glow);
+        el.className = `game-card ${isWideHand ? 'w-[64px] sm:w-[88px] shrink-0' : 'flex-1 basis-0 min-w-0'} rounded-xl p-1.5 sm:p-2 flex flex-col justify-between text-center border-2 ${ts.top} bg-gradient-to-b ${ts.color} ${
           usable ? `card-usable cursor-pointer ${hotClass}` : 'card-disabled'
         } ${selected ? 'card-selected' : ''}`;
 
