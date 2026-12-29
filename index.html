@@ -1,0 +1,3360 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>OVERRIDE — 割り込み数値改変バトル</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tone.js (外部音源URL不要のシンセサイザー・効果音エンジン) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- PeerJS (サーバー不要のWebRTC P2Pオンライン対戦) -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800;900&family=Noto+Sans+JP:wght@500;700;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-base: #06070d;
+      --surface: #111525;
+      --surface-elev: #171c32;
+      --neon-rose: #ff2e5f;
+      --neon-gold: #ffb800;
+      --neon-cyan: #00e5ff;
+      --neon-purple: #a855f7;
+      --neon-emerald: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, textarea {
+      user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(ellipse at 50% -10%, rgba(124, 58, 237, 0.24), transparent 55%),
+        radial-gradient(circle at 12% 85%, rgba(0, 229, 255, 0.12), transparent 45%),
+        radial-gradient(circle at 88% 82%, rgba(255, 46, 95, 0.14), transparent 45%),
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 26px 26px, 26px 26px;
+      color: #f8fafc;
+      font-family: 'Noto Sans JP', 'Inter', sans-serif;
+      overflow-x: hidden;
+      overscroll-behavior: none;
+    }
+
+    .font-num {
+      font-family: 'Orbitron', 'Inter', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ガラス風パネル */
+    .glass-panel {
+      background: linear-gradient(180deg, rgba(21, 26, 46, 0.94) 0%, rgba(13, 16, 30, 0.96) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* 画面シェイク */
+    @keyframes shake-sm {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-4px, 3px); }
+      40% { transform: translate(4px, -3px); }
+      60% { transform: translate(-3px, -2px); }
+      80% { transform: translate(3px, 2px); }
+    }
+    @keyframes shake-lg {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      10% { transform: translate(-10px, -6px) rotate(-1deg); }
+      22% { transform: translate(11px, 7px) rotate(1.1deg); }
+      35% { transform: translate(-10px, 5px) rotate(-0.9deg); }
+      48% { transform: translate(9px, -7px) rotate(0.9deg); }
+      62% { transform: translate(-6px, 4px) rotate(-0.4deg); }
+      78% { transform: translate(5px, -3px) rotate(0.3deg); }
+    }
+    .animate-shake-sm { animation: shake-sm 0.28s ease-out; }
+    .animate-shake-lg { animation: shake-lg 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+
+    /* パチンコ級レインボー発光 */
+    @keyframes rainbow-flow {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    .rainbow-text {
+      background: linear-gradient(90deg, #ff2e5f, #ffb800, #10b981, #00e5ff, #a855f7, #ff2e5f);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: rainbow-flow 1.2s linear infinite;
+      filter: drop-shadow(0 0 14px rgba(255, 184, 0, 0.72));
+    }
+    .rainbow-border {
+      border: 2px solid transparent !important;
+      background-image: linear-gradient(180deg, rgba(16, 19, 36, 0.98), rgba(10, 12, 24, 0.98)), linear-gradient(90deg, #ff2e5f, #ffb800, #00e5ff, #a855f7, #ff2e5f) !important;
+      background-origin: border-box !important;
+      background-clip: padding-box, border-box !important;
+      background-size: 100% 100%, 200% 200% !important;
+      animation: rainbow-flow 1.5s linear infinite;
+      box-shadow: 0 0 32px rgba(255, 184, 0, 0.42), inset 0 0 24px rgba(168, 85, 247, 0.24) !important;
+    }
+
+    /* 割り込み受付中のアリーナ脈動 */
+    @keyframes override-glow {
+      0%, 100% {
+        border-color: rgba(255, 184, 0, 0.75);
+        box-shadow: 0 0 18px rgba(255, 184, 0, 0.24), inset 0 0 16px rgba(255, 46, 95, 0.14);
+      }
+      50% {
+        border-color: rgba(255, 46, 95, 0.92);
+        box-shadow: 0 0 34px rgba(255, 46, 95, 0.45), inset 0 0 24px rgba(255, 184, 0, 0.22);
+      }
+    }
+    .arena-override {
+      animation: override-glow 0.85s ease-in-out infinite;
+    }
+
+    /* ダメージ遅延ゴーストバー（格ゲー風HP減少演出） */
+    .hp-trail {
+      transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+    }
+    .hp-main {
+      transition: width 0.18s ease-out;
+    }
+
+    /* カードUI：5枚同時表示＆選択時リフトアップ */
+    .game-card {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, opacity 0.18s ease, filter 0.18s ease;
+    }
+    .game-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(140deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.03) 36%, transparent 60%);
+      pointer-events: none;
+    }
+    .game-card.card-usable {
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.22), 0 0 12px var(--glow, rgba(255, 255, 255, 0.18));
+    }
+    .game-card.card-usable:hover {
+      transform: translateY(-6px) scale(1.03);
+      z-index: 20;
+    }
+    .game-card.card-usable:active {
+      transform: translateY(-2px) scale(0.98);
+    }
+    .game-card.card-selected {
+      transform: translateY(-10px) scale(1.05) !important;
+      z-index: 30;
+      box-shadow: 0 12px 24px rgba(0, 229, 255, 0.45), 0 0 0 2.5px #ffffff !important;
+    }
+    .game-card.card-disabled {
+      opacity: 0.34;
+      filter: grayscale(0.7) brightness(0.8);
+      transform: translateY(3px) scale(0.97);
+      cursor: not-allowed;
+    }
+
+    /* 使用可能割り込み札の微妙な呼吸パルス */
+    @keyframes usable-pulse {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.16); }
+    }
+    .card-hot {
+      animation: usable-pulse 1.1s ease-in-out infinite;
+    }
+
+    /* 数値バウンス */
+    @keyframes pop-bump {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.42); }
+      70% { transform: scale(0.93); }
+      100% { transform: scale(1); }
+    }
+    .animate-pop { animation: pop-bump 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* カットイン帯 */
+    @keyframes cutin-slide {
+      0% { transform: translateX(-110%) skewX(-12deg); opacity: 0; }
+      14% { transform: translateX(0%) skewX(-12deg); opacity: 1; }
+      84% { transform: translateX(0%) skewX(-12deg); opacity: 1; }
+      100% { transform: translateX(110%) skewX(-12deg); opacity: 0; }
+    }
+    .cutin-active {
+      animation: cutin-slide 0.92s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* ターゲット選択中の相手カード強調 */
+    @keyframes target-ping {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(255, 184, 0, 0.8), 0 0 14px rgba(255, 184, 0, 0.35); }
+      50% { box-shadow: 0 0 0 3px rgba(255, 46, 95, 0.95), 0 0 24px rgba(255, 46, 95, 0.55); }
+    }
+    .pickable-rival {
+      animation: target-ping 0.8s ease-in-out infinite;
+      cursor: pointer;
+    }
+
+    /* 浮遊ダメージ＆スタンプログ */
+    @keyframes float-up-dmg {
+      0% { transform: translate(-50%, 6px) scale(0.45); opacity: 0; }
+      18% { transform: translate(-50%, -20px) scale(1.3); opacity: 1; }
+      72% { transform: translate(-50%, -44px) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -74px) scale(0.85); opacity: 0; }
+    }
+    .float-dmg {
+      animation: float-up-dmg 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes stamp-pop {
+      0% { transform: scale(0.4) translateY(8px); opacity: 0; }
+      18% { transform: scale(1.1) translateY(-2px); opacity: 1; }
+      82% { transform: scale(1) translateY(-4px); opacity: 1; }
+      100% { transform: scale(0.9) translateY(-16px); opacity: 0; }
+    }
+    .stamp-bubble {
+      animation: stamp-pop 2.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* 立体ボタン */
+    .btn-3d {
+      transition: transform 0.1s ease, filter 0.12s ease, box-shadow 0.1s ease;
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(2px);
+    }
+    .btn-3d:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* スクロールバー非表示 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* エフェクトCanvas & フラッシュ */
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+    #flashOverlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 55;
+      opacity: 0;
+      transition: opacity 0.12s ease-out;
+    }
+
+    /* 安全余白対応 */
+    .safe-pb {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-[100dvh]">
+
+  <!-- エフェクト用パーティクルCanvas & 閃光フラッシュ -->
+  <canvas id="fxCanvas"></canvas>
+  <div id="flashOverlay"></div>
+
+  <!-- 巨大カットインオーバーレイ -->
+  <div id="cutinLayer" class="fixed inset-0 pointer-events-none z-50 flex items-center justify-center overflow-hidden hidden">
+    <div id="cutinBar" class="w-[125%] py-3.5 px-6 flex flex-col items-center justify-center border-y-4 border-white/90 shadow-2xl">
+      <div id="cutinSub" class="text-[11px] sm:text-xs font-black tracking-[0.26em] uppercase text-white/90"></div>
+      <div id="cutinMain" class="text-2xl sm:text-5xl font-black tracking-tight text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)]"></div>
+    </div>
+  </div>
+
+  <!-- メインアプリコンテナ -->
+  <div id="appShell" class="w-full max-w-2xl flex flex-col min-h-[100dvh] px-2 sm:px-4 relative">
+
+    <!-- ==================== 1. タイトル＆ロビー画面 ==================== -->
+    <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-4 sm:py-6 gap-4">
+      <!-- タイトルロゴ -->
+      <div class="text-center space-y-1.5">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-[11px] font-bold tracking-wider">
+          <span>⚡ 2〜5人オンライン対応・割り込み頭脳バトル</span>
+        </div>
+        <h1 class="text-5xl sm:text-6xl font-black font-num tracking-tighter rainbow-text leading-none py-1">
+          OVERRIDE
+        </h1>
+        <p class="text-slate-300 text-xs sm:text-sm max-w-sm mx-auto font-medium leading-relaxed">
+          普通の「攻撃7」を割り込み連鎖で<span class="text-amber-300 font-bold">「威力56・盾破壊・対象1位」</span>へ魔改造。<br>
+          無音の0.48秒の果てに、誰かが吹っ飛ぶ。
+        </p>
+      </div>
+
+      <!-- ロビーカード -->
+      <div class="w-full max-w-md glass-panel rounded-3xl p-4 sm:p-5 space-y-4">
+
+        <!-- 自分のプロフィール（全モード共通） -->
+        <div class="flex items-center gap-2.5 bg-slate-950/60 border border-slate-700/60 rounded-2xl p-2.5">
+          <button id="myAvatarCycleBtn" onclick="cycleProfileAvatar()" class="btn-3d w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-500/30 to-indigo-600/40 border border-cyan-400/50 flex items-center justify-center text-2xl shrink-0" title="タップでアイコン変更">
+            😎
+          </button>
+          <div class="flex-1 min-w-0">
+            <label class="text-[10px] font-bold text-slate-400 block mb-0.5">あなたの表示名（タップで編集）</label>
+            <input id="profileNameInput" type="text" maxlength="10" placeholder="あなた"
+              class="w-full bg-transparent text-white font-black text-sm focus:outline-none placeholder:text-slate-500"
+              oninput="saveProfileName(this.value)">
+          </div>
+          <button onclick="cycleProfileAvatar()" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-300 border border-slate-700 shrink-0">
+            アイコン変更
+          </button>
+        </div>
+
+        <!-- モード切替タブ（3択） -->
+        <div class="grid grid-cols-3 gap-1.5 bg-slate-950/80 p-1 rounded-2xl border border-slate-800">
+          <button id="tabOnline" onclick="switchLobbyTab('online')" class="tab-btn py-2.5 rounded-xl text-xs font-black transition-all text-slate-400">
+            🌐 友達と通信
+          </button>
+          <button id="tabSolo" onclick="switchLobbyTab('solo')" class="tab-btn py-2.5 rounded-xl text-xs font-black transition-all bg-cyan-500/20 text-cyan-300 border border-cyan-400/50">
+            🤖 1人＋AI
+          </button>
+          <button id="tabLocal" onclick="switchLobbyTab('local')" class="tab-btn py-2.5 rounded-xl text-xs font-black transition-all text-slate-400">
+            📱 端末回し
+          </button>
+        </div>
+
+        <!-- タブA：1人＋AI戦 -->
+        <div id="panelSolo" class="space-y-3">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-bold text-slate-400">参加人数（自分＋AI）</span>
+              <span id="soloCountLabel" class="text-[11px] font-black text-amber-300">5人カオス乱闘</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button onclick="setSoloCount(2)" data-sc="2" class="sc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border border-slate-700 bg-slate-800/70 text-slate-300">2人</button>
+              <button onclick="setSoloCount(3)" data-sc="3" class="sc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border border-slate-700 bg-slate-800/70 text-slate-300">3人</button>
+              <button onclick="setSoloCount(4)" data-sc="4" class="sc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border border-slate-700 bg-slate-800/70 text-slate-300">4人</button>
+              <button onclick="setSoloCount(5)" data-sc="5" class="sc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border-2 border-amber-400 bg-amber-500/20 text-amber-300">5人</button>
+            </div>
+          </div>
+
+          <button onclick="startSoloMatch()" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 via-amber-500 to-purple-600 text-white font-black text-base tracking-wider shadow-[0_5px_0_#7f1d1d,0_10px_28px_rgba(255,46,95,0.4)] hover:brightness-110">
+            ⚡ 今すぐバトル開始
+          </button>
+        </div>
+
+        <!-- タブB：オンライン部屋対戦（PeerJS WebRTC） -->
+        <div id="panelOnline" class="hidden space-y-3">
+          <div id="onlineStatusNotice" class="hidden p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/50 text-[11px] text-amber-200 leading-snug">
+          </div>
+
+          <div class="space-y-2.5">
+            <!-- 部屋を作る -->
+            <button id="createRoomBtn" onclick="createOnlineRoom()" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-r from-violet-600 to-cyan-500 text-white font-black text-sm tracking-wider shadow-[0_4px_0_#312e81]">
+              🏠 新しい部屋を作って招待する
+            </button>
+
+            <div class="flex items-center gap-2 text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+              <div class="flex-1 h-px bg-slate-800"></div>
+              <span>または</span>
+              <div class="flex-1 h-px bg-slate-800"></div>
+            </div>
+
+            <!-- 部屋に入る -->
+            <div class="flex gap-2">
+              <input id="joinCodeInput" type="tel" maxlength="4" inputmode="numeric" placeholder="4桁コード"
+                class="flex-1 min-w-0 bg-slate-950/90 border-2 border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2.5 text-center font-num font-black text-lg tracking-[0.25em] text-cyan-300 focus:outline-none">
+              <button id="joinRoomBtn" onclick="joinOnlineRoom()" class="btn-3d px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shrink-0 shadow-[0_4px_0_#065f46]">
+                参加
+              </button>
+            </div>
+          </div>
+
+          <p class="text-[10px] text-slate-400 text-center leading-relaxed">
+            ※ 同じHTMLファイル／URLを開いた友達と2〜5人でP2P直接対戦できます。<br>
+            ホストが接続できない環境では「端末回し」をお使いください。
+          </p>
+        </div>
+
+        <!-- タブC：スマホ1台で端末回し -->
+        <div id="panelLocal" class="hidden space-y-3">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-bold text-slate-400">友達の人数（2〜5人）</span>
+              <span class="text-[10px] font-bold text-cyan-300">各手番で画面隠し付き</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button onclick="setLocalCount(2)" data-lc="2" class="lc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border border-slate-700 bg-slate-800/70 text-slate-300">2人</button>
+              <button onclick="setLocalCount(3)" data-lc="3" class="lc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border-2 border-amber-400 bg-amber-500/20 text-amber-300">3人</button>
+              <button onclick="setLocalCount(4)" data-lc="4" class="lc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border border-slate-700 bg-slate-800/70 text-slate-300">4人</button>
+              <button onclick="setLocalCount(5)" data-lc="5" class="lc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border border-slate-700 bg-slate-800/70 text-slate-300">5人</button>
+            </div>
+          </div>
+
+          <!-- ローカルプレイヤー名入力 -->
+          <div id="localNamesContainer" class="space-y-1.5 max-h-[140px] overflow-y-auto pr-1"></div>
+
+          <button onclick="startLocalMatch()" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-rose-600 text-white font-black text-base tracking-wider shadow-[0_5px_0_#7c2d12]">
+            📱 端末回しで開始
+          </button>
+        </div>
+
+        <!-- 戦績ミニバー & ルール -->
+        <div class="flex items-center justify-between pt-1 border-t border-slate-800/80 text-[11px]">
+          <div class="flex items-center gap-3">
+            <span class="text-slate-400">🔥 連勝 <b id="lobbyStreak" class="font-num text-amber-400">0</b></span>
+            <span class="text-slate-400">💥 最高 <b id="lobbyMaxDmg" class="font-num text-rose-400">0</b></span>
+          </div>
+          <button onclick="openRulesModal()" class="text-cyan-300 hover:text-cyan-200 font-bold underline underline-offset-2">
+            📖 ルール
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. オンライン待合ロビー画面 ==================== -->
+    <section id="roomLobbyScreen" class="hidden flex-1 flex flex-col items-center justify-center py-4 gap-4">
+      <div class="w-full max-w-md glass-panel rounded-3xl p-4 sm:p-5 space-y-4">
+        <!-- ヘッダー -->
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-[10px] font-black tracking-widest text-cyan-400 uppercase" id="roomRoleLabel">HOST LOBBY</div>
+            <h2 class="text-lg font-black text-white">オンライン待合室</h2>
+          </div>
+          <button onclick="leaveOnlineRoom()" class="px-3 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-700/60 text-rose-200 text-xs font-bold">
+            退室
+          </button>
+        </div>
+
+        <!-- 部屋コード＋コピーボタン -->
+        <div class="bg-slate-950/85 border-2 border-cyan-400/50 rounded-2xl p-3.5 text-center space-y-2">
+          <div class="text-[10px] font-bold text-slate-400 tracking-widest uppercase">ROOM CODE（友達に共有）</div>
+          <div id="displayRoomCode" class="font-num font-black text-4xl tracking-[0.28em] text-amber-300 drop-shadow-[0_0_12px_rgba(255,184,0,0.4)]">
+            ----
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="copyRoomCode()" class="btn-3d py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-600">
+              🔑 コードをコピー
+            </button>
+            <button onclick="copyInviteLink()" class="btn-3d py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 text-xs font-bold border border-cyan-400/50">
+              🔗 招待URLをコピー
+            </button>
+          </div>
+        </div>
+
+        <!-- 参加メンバー枠（最大5名） -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-400">
+            <span>参加プレイヤー</span>
+            <span id="roomCountBadge" class="font-num text-cyan-300">1 / 5</span>
+          </div>
+          <div id="roomMembersList" class="space-y-1.5"></div>
+        </div>
+
+        <!-- ホスト専用ルール設定 -->
+        <div id="hostSettingsBox" class="hidden bg-slate-950/60 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-slate-300">初期HP</span>
+            <div class="flex gap-1">
+              <button onclick="setRoomSetting('startHp', 40)" data-hp="40" class="hp-opt px-2.5 py-1 rounded-lg text-[11px] font-num font-bold bg-slate-800 text-slate-400">40</button>
+              <button onclick="setRoomSetting('startHp', 50)" data-hp="50" class="hp-opt px-2.5 py-1 rounded-lg text-[11px] font-num font-bold bg-amber-500/25 text-amber-300 border border-amber-400/60">50</button>
+              <button onclick="setRoomSetting('startHp', 60)" data-hp="60" class="hp-opt px-2.5 py-1 rounded-lg text-[11px] font-num font-bold bg-slate-800 text-slate-400">60</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-slate-300">割り込み秒数</span>
+            <div class="flex gap-1">
+              <button onclick="setRoomSetting('overrideSec', 5)" data-ov="5" class="ov-opt px-2.5 py-1 rounded-lg text-[11px] font-num font-bold bg-slate-800 text-slate-400">5秒</button>
+              <button onclick="setRoomSetting('overrideSec', 7)" data-ov="7" class="ov-opt px-2.5 py-1 rounded-lg text-[11px] font-num font-bold bg-cyan-500/25 text-cyan-300 border border-cyan-400/60">7秒</button>
+              <button onclick="setRoomSetting('overrideSec', 9)" data-ov="9" class="ov-opt px-2.5 py-1 rounded-lg text-[11px] font-num font-bold bg-slate-800 text-slate-400">9秒</button>
+            </div>
+          </div>
+          <label class="flex items-center justify-between text-xs cursor-pointer pt-0.5">
+            <span class="font-bold text-slate-300">空いた枠にAIを入れて盛り上げる</span>
+            <input id="fillAiToggle" type="checkbox" checked onchange="setRoomSetting('fillAi', this.checked)" class="w-4 h-4 accent-cyan-400">
+          </label>
+        </div>
+
+        <!-- 開始 / 待機アクション -->
+        <div id="hostStartArea" class="hidden">
+          <button id="hostStartGameBtn" onclick="hostStartOnlineMatch()" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 via-amber-500 to-purple-600 text-white font-black text-base tracking-wider shadow-[0_5px_0_#7f1d1d]">
+            ⚡ このメンバーでバトル開始！
+          </button>
+        </div>
+        <div id="guestWaitArea" class="hidden text-center py-3 rounded-2xl bg-slate-900/80 border border-slate-700/70 text-xs font-bold text-cyan-300 animate-pulse">
+          ホストがバトルを開始するのを待っています…
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. メインゲーム画面（スマホ100dvh完全収まり） ==================== -->
+    <section id="gameScreen" class="hidden h-[100dvh] max-h-[100dvh] flex flex-col gap-1.5 py-1.5 safe-pb overflow-hidden">
+
+      <!-- 上部ヘッダー -->
+      <header class="shrink-0 flex items-center justify-between bg-[#0f1324]/90 border border-slate-800 rounded-xl px-2.5 py-1">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="font-num font-black text-xs sm:text-sm tracking-tight rainbow-text">OVERRIDE</span>
+          <span id="turnCounterBadge" class="text-[10px] font-num font-black px-1.5 py-0.5 rounded bg-slate-800 text-slate-200">T1</span>
+          <span id="onlineRoomPill" class="hidden text-[10px] font-num font-black px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 truncate"></span>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button onclick="openLogDrawer()" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[10px] font-bold text-slate-200 border border-slate-700" title="履歴ログ">
+            📜
+          </button>
+          <button id="soundToggleBtn" onclick="toggleSound()" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[10px] font-bold text-cyan-300 border border-slate-700">
+            🔊
+          </button>
+          <button onclick="openRulesModal()" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[10px] font-bold text-slate-300 border border-slate-700">
+            ？
+          </button>
+          <button onclick="requestBackToLobby()" class="px-2 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-900 text-[10px] font-bold text-rose-300 border border-rose-800/60">
+            退出
+          </button>
+        </div>
+      </header>
+
+      <!-- ライバルエリア（均一高さ・遅延HPバー・ダイレクトタップ指定） -->
+      <div id="opponentsGrid" class="shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+        <!-- JS動的生成 -->
+      </div>
+
+      <!-- 中央：STACK ARENA（ゲームの主役・視覚的焦点） -->
+      <div id="arenaPanel" class="flex-1 min-h-[156px] relative glass-panel rounded-2xl border-2 border-slate-700/80 flex flex-col justify-between overflow-hidden transition-all duration-200">
+        <!-- 割り込みタイマーゲージ（アリーナ上辺に一体化） -->
+        <div id="timerTrack" class="w-full h-1.5 bg-slate-900/90 overflow-hidden hidden shrink-0">
+          <div id="timerBar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 w-full"></div>
+        </div>
+
+        <!-- アリーナ上段：フェーズピル -->
+        <div class="flex items-center justify-between gap-2 px-3 pt-2 z-10 shrink-0">
+          <div id="phaseBanner" class="text-[11px] sm:text-xs font-black tracking-wide text-cyan-300 truncate">
+            ▶ 準備中…
+          </div>
+          <div id="timerText" class="font-num font-black text-xs sm:text-sm text-amber-300 shrink-0 hidden">5.0s</div>
+        </div>
+
+        <!-- アリーナ中段：アイドル表示 or 攻撃スタック表示 -->
+        <div id="stackCenter" class="flex-1 flex flex-col items-center justify-center px-3 py-1 z-10 relative min-h-0">
+          <!-- アイドル -->
+          <div id="stackIdleView" class="text-center space-y-1">
+            <div id="idleMainMsg" class="text-base sm:text-xl font-black text-white">あなたのターン！</div>
+            <div id="idleSubMsg" class="text-[11px] sm:text-xs text-slate-400">手札の攻撃または補助カードをタップして発動</div>
+          </div>
+
+          <!-- アクティブスタック -->
+          <div id="stackActiveView" class="hidden w-full flex flex-col items-center justify-center gap-1">
+            <!-- 攻撃者 → カード → 対象 -->
+            <div class="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold bg-slate-950/85 px-2.5 py-0.5 rounded-full border border-slate-700/80 max-w-full">
+              <span id="stackAttacker" class="text-rose-400 font-black truncate max-w-[82px]">P1</span>
+              <span class="text-slate-500 text-[10px]">▶</span>
+              <span id="stackCardName" class="text-white font-black shrink-0">⚔️斬撃</span>
+              <span class="text-slate-500 text-[10px]">▶</span>
+              <span id="stackTarget" class="text-cyan-300 font-black truncate max-w-[82px]">P2</span>
+            </div>
+
+            <!-- 巨大インフレ数値＆バッジ群 -->
+            <div class="flex items-center justify-center gap-3 sm:gap-5">
+              <div class="text-center">
+                <div class="text-[9px] font-bold text-slate-400 tracking-[0.2em] uppercase leading-none">DAMAGE</div>
+                <div id="stackDamageNum" class="font-num font-black text-5xl sm:text-6xl leading-[1.02] text-white drop-shadow-[0_0_16px_rgba(255,46,95,0.65)]">
+                  10
+                </div>
+              </div>
+              <div class="flex flex-col gap-1 items-start">
+                <div id="stackAccBadge" class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-600 text-[11px] font-num font-black text-emerald-300">
+                  命中 100%
+                </div>
+                <div id="stackFlagsRow" class="flex flex-wrap gap-1"></div>
+              </div>
+            </div>
+
+            <!-- 割り込み履歴チップ -->
+            <div id="stackChainHistory" class="flex flex-wrap items-center justify-center gap-1 max-h-[38px] overflow-y-auto no-scrollbar max-w-full px-1"></div>
+
+            <!-- 防御カード表示 -->
+            <div id="stackDefenseBadge" class="hidden px-2.5 py-0.5 rounded-lg bg-cyan-500/20 border border-cyan-400/80 text-cyan-200 text-[10px] sm:text-[11px] font-black max-w-full truncate"></div>
+          </div>
+
+          <!-- 確率ルーレットオーバーレイ -->
+          <div id="rouletteBox" class="hidden absolute inset-1 bg-slate-950/94 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-2 z-30 border-2 border-amber-400/85">
+            <div id="rouletteLabel" class="text-[11px] font-black tracking-[0.18em] text-amber-300 uppercase">JUDGING...</div>
+            <div class="w-4/5 max-w-xs h-5 bg-slate-800 rounded-full overflow-hidden border border-slate-600 relative shadow-inner">
+              <div id="rouletteSuccessZone" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 opacity-85"></div>
+              <div id="rouletteNeedle" class="absolute top-0 bottom-0 w-1.5 bg-white shadow-[0_0_10px_#fff]"></div>
+            </div>
+            <div id="rouletteResultText" class="font-num font-black text-xl text-white">・・・</div>
+          </div>
+        </div>
+
+        <!-- アリーナ下段：1行ライブティッカー（タップでログ全体表示） -->
+        <button onclick="openLogDrawer()" class="shrink-0 w-full text-left flex items-center justify-between gap-2 text-[10px] sm:text-[11px] text-slate-300 bg-slate-950/80 px-2.5 py-1 border-t border-slate-800/80 hover:bg-slate-900/90 z-10">
+          <span id="battleLogTicker" class="truncate">⚡ OVERRIDE アリーナ起動完了。</span>
+          <span class="text-[9px] text-slate-500 font-bold shrink-0">履歴▸</span>
+        </button>
+      </div>
+
+      <!-- スタンプリアクションバー（友達との通話＆無言盛り上げ用） -->
+      <div id="emoteBar" class="shrink-0 flex items-center justify-between gap-1 overflow-x-auto no-scrollbar px-0.5">
+        <button onclick="sendEmote('🔥倍にしろ')" class="btn-3d flex-1 min-w-fit px-2 py-1 rounded-lg bg-slate-900/85 hover:bg-slate-800 border border-slate-700/80 text-[10px] font-bold text-amber-300 whitespace-nowrap">🔥倍にしろ</button>
+        <button onclick="sendEmote('🙏助けて')" class="btn-3d flex-1 min-w-fit px-2 py-1 rounded-lg bg-slate-900/85 hover:bg-slate-800 border border-slate-700/80 text-[10px] font-bold text-cyan-200 whitespace-nowrap">🙏助けて</button>
+        <button onclick="sendEmote('🤣草')" class="btn-3d flex-1 min-w-fit px-2 py-1 rounded-lg bg-slate-900/85 hover:bg-slate-800 border border-slate-700/80 text-[10px] font-bold text-emerald-300 whitespace-nowrap">🤣草</button>
+        <button onclick="sendEmote('🪞反射こわ')" class="btn-3d flex-1 min-w-fit px-2 py-1 rounded-lg bg-slate-900/85 hover:bg-slate-800 border border-slate-700/80 text-[10px] font-bold text-sky-300 whitespace-nowrap">🪞反射こわ</button>
+        <button onclick="sendEmote('😱やばい')" class="btn-3d flex-1 min-w-fit px-2 py-1 rounded-lg bg-slate-900/85 hover:bg-slate-800 border border-slate-700/80 text-[10px] font-bold text-rose-300 whitespace-nowrap">😱やばい</button>
+        <button onclick="sendEmote('👍神')" class="btn-3d flex-1 min-w-fit px-2 py-1 rounded-lg bg-slate-900/85 hover:bg-slate-800 border border-slate-700/80 text-[10px] font-bold text-purple-300 whitespace-nowrap">👍神</button>
+      </div>
+
+      <!-- 下部：自分ドック＆手札（5枚がスマホ縦画面で一望可能） -->
+      <div id="playerControlBox" class="shrink-0 glass-panel rounded-2xl p-2 sm:p-2.5 space-y-1.5 relative">
+        <!-- 自分のスタンプ吹き出し -->
+        <div id="selfEmoteAnchor" class="pointer-events-none absolute -top-7 left-3 z-40"></div>
+
+        <!-- ターゲット選択バー（展開時は手札上部にスリム表示） -->
+        <div id="targetPickerBar" class="hidden bg-slate-950/95 border border-amber-400/70 rounded-xl px-2 py-1.5 flex flex-wrap items-center justify-between gap-1.5 shadow-lg">
+          <span id="targetPickerPrompt" class="text-[11px] font-black text-amber-300">🎯 対象を選ぶ</span>
+          <div id="targetPickerButtons" class="flex flex-wrap gap-1"></div>
+        </div>
+
+        <!-- 自分ステータス ＋ コンテキストボタン -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-1 min-w-0">
+            <div id="selfAvatar" class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-700 flex items-center justify-center text-lg border border-white/25 shadow shrink-0">
+              😎
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-1 text-[11px] font-black">
+                <span id="selfName" class="text-white truncate">あなた</span>
+                <span id="selfHpText" class="font-num text-emerald-400 shrink-0">50/50</span>
+              </div>
+              <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden mt-0.5 border border-slate-700 relative">
+                <div id="selfHpTrail" class="hp-trail absolute inset-y-0 left-0 bg-amber-200/80" style="width:100%"></div>
+                <div id="selfHpBar" class="hp-main absolute inset-y-0 left-0 bg-gradient-to-r from-emerald-500 to-cyan-400" style="width:100%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="actionButtonsArea" class="flex items-center gap-1 shrink-0"></div>
+        </div>
+
+        <!-- 手札コンテナ（pt-3 pb-1で選択浮き上がりが絶対に切れない＆5枚一望） -->
+        <div id="handContainer" class="flex items-stretch justify-between gap-1.5 sm:gap-2 pt-3 pb-1 min-h-[112px] sm:min-h-[126px]">
+          <!-- JS生成 -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== 4. リザルト画面 ==================== -->
+    <section id="resultScreen" class="hidden flex-1 flex flex-col items-center justify-center py-4 gap-4">
+      <div class="w-full max-w-md glass-panel border-2 border-amber-400/55 rounded-3xl p-5 sm:p-6 text-center shadow-[0_0_50px_rgba(255,184,0,0.18)] space-y-4">
+        <div id="resultIcon" class="text-5xl">👑</div>
+        <div>
+          <div id="resultSub" class="text-[11px] font-black tracking-[0.25em] text-amber-400 uppercase">MATCH COMPLETE</div>
+          <h2 id="resultTitle" class="text-2xl sm:text-3xl font-black text-white mt-0.5">VICTORY!!</h2>
+          <p id="resultBadgeTitle" class="inline-block mt-2 px-3 py-1 rounded-full bg-purple-500/20 border border-purple-400/50 text-purple-200 text-[11px] font-bold">
+            称号：オーバーライドの覇者
+          </p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 bg-slate-950/80 p-3 rounded-2xl border border-slate-800">
+          <div>
+            <div class="text-[10px] text-slate-400 font-bold">最大単発ダメ</div>
+            <div id="resMaxDmg" class="font-num font-black text-xl text-rose-400">0</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-slate-400 font-bold">最大チェイン</div>
+            <div id="resMaxChain" class="font-num font-black text-xl text-amber-400">0</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-slate-400 font-bold">連勝記録</div>
+            <div id="resStreak" class="font-num font-black text-xl text-cyan-400">0</div>
+          </div>
+        </div>
+
+        <div id="resultRankingList" class="space-y-1.5 text-left text-xs"></div>
+
+        <div class="flex flex-col gap-2 pt-1">
+          <button id="rematchBtn" onclick="handleRematchClick()" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 via-amber-500 to-purple-600 text-white font-black text-sm sm:text-base tracking-wider shadow-[0_5px_0_#7f1d1d]">
+            🔥 もう1戦すぐやる！
+          </button>
+          <button onclick="exitFromResult()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs border border-slate-700">
+            ロビーへ戻る
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ==================== 端末回しプライバシー画面 ==================== -->
+  <div id="passDeviceModal" class="fixed inset-0 bg-slate-950/96 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+    <div class="w-full max-w-xs glass-panel border-2 border-cyan-400/75 rounded-3xl p-6 text-center space-y-4 shadow-2xl">
+      <div class="text-5xl" id="passAvatar">😎</div>
+      <div>
+        <div class="text-[11px] font-bold text-cyan-400 tracking-widest uppercase" id="passPhaseHint">手札を隠して端末を渡してください</div>
+        <h3 class="text-2xl font-black text-white mt-1" id="passPlayerName">プレイヤー1 の番</h3>
+        <p class="text-xs text-slate-400 mt-1" id="passDetailMsg">準備ができたらタップ</p>
+      </div>
+      <button id="passConfirmBtn" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-black text-base shadow-[0_4px_0_#1e3a8a]">
+        画面を開く
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== バトルログドロワー ==================== -->
+  <div id="logDrawer" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-2 sm:p-4" onclick="if(event.target===this) closeLogDrawer()">
+    <div class="w-full max-w-md glass-panel rounded-3xl p-4 max-h-[65dvh] flex flex-col gap-2">
+      <div class="flex items-center justify-between shrink-0">
+        <h3 class="text-sm font-black text-white">📜 バトル履歴</h3>
+        <button onclick="closeLogDrawer()" class="w-7 h-7 rounded-full bg-slate-800 text-slate-300 font-bold text-xs">✕</button>
+      </div>
+      <div id="logDrawerBody" class="overflow-y-auto space-y-1 text-xs text-slate-300 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- ==================== ルールモーダル ==================== -->
+  <div id="rulesModal" class="fixed inset-0 bg-slate-950/82 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="if(event.target===this) closeRulesModal()">
+    <div class="w-full max-w-md glass-panel rounded-3xl p-5 space-y-3.5 max-h-[85dvh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-white">⚡ 30秒でわかる OVERRIDE</h3>
+        <button onclick="closeRulesModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+      <div class="space-y-2.5 text-xs text-slate-300 leading-relaxed">
+        <div class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30">
+          <div class="font-black text-rose-400 mb-0.5">① 攻撃を宣言する（赤）</div>
+          手番に攻撃か補助（緑）を出します。最初は普通のダメージです。
+        </div>
+        <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30">
+          <div class="font-black text-amber-300 mb-0.5">② 割り込みタイム（黄・紫・緑青）</div>
+          攻撃直後、<b>無関係な他プレイヤーも含めた全員</b>が同時に割り込み可能！
+          <span class="text-white font-bold">×2増幅・×3暴走・博打×4(命中50%)・対象変更・盾破壊・÷2減衰</span>を重ねて戦況を破壊しよう！全員が「パス」で即解決へ。
+        </div>
+        <div class="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30">
+          <div class="font-black text-cyan-300 mb-0.5">③ 防御・反射（青）</div>
+          狙われた人は最後に1枚だけ防御可能。<span class="text-white font-bold">反射鏡(55%) / 神の反射(100%)</span>で大ダメージを跳ね返せば最高の大逆転！
+        </div>
+        <div class="p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/30">
+          <div class="font-black text-purple-300 mb-0.5">④ 脱落しても終わらない「👻 呪い介入」</div>
+          倒されても試合中1回だけ、他人の戦いに<b>「威力×2」か「ランダム転嫁」</b>を叩き込んで道連れにできます。
+        </div>
+      </div>
+      <button onclick="closeRulesModal()" class="btn-3d w-full py-2.5 rounded-xl bg-cyan-500 text-slate-950 font-black text-xs">
+        わかった！閉じる
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 退出確認カスタムモーダル ==================== -->
+  <div id="confirmModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="w-full max-w-xs glass-panel rounded-2xl p-5 text-center space-y-4">
+      <div class="text-sm font-black text-white" id="confirmModalText">対戦を終了してロビーに戻りますか？</div>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="closeConfirmModal()" class="py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">続ける</button>
+        <button onclick="confirmBackToLobby()" class="py-2.5 rounded-xl bg-rose-600 text-white font-black text-xs">戻る</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toastMsg" class="fixed top-14 left-1/2 -translate-x-1/2 z-[70] px-4 py-1.5 rounded-full bg-slate-950/95 border border-amber-400/75 text-amber-200 text-xs font-black shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 whitespace-nowrap">
+  </div>
+
+  <script>
+    /* =========================================================================
+       OVERRIDE v2.0 — オンライン部屋対応＆スマホUI最適化シングルファイル版
+       アーキテクチャ：
+       - Soloモード   : 1人 ＋ クセ強AI (ローカル実行)
+       - Localモード  : 2〜5人 端末回し (手番プライバシー幕付き)
+       - Onlineモード : PeerJS (WebRTC P2P) ホスト権威型同期 (2〜5人＋空枠AI可)
+         ・ホストがターン進行/乱数/タイマー/ダメージ演算を一元管理
+         ・各ゲストへは「他人の手札を隠した」サニタイズ済スナップショットを配信
+         ・途中切断時はAI引き継ぎで試合停止ゼロ
+    ========================================================================= */
+
+    // ---------- 0. 安全なストレージユーティリティ ----------
+    const SafeStore = {
+      get(key, fallback = '') {
+        try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; }
+      },
+      set(key, val) {
+        try { localStorage.setItem(key, String(val)); } catch {}
+      }
+    };
+
+    const AVATAR_POOL = ['😎', '😈', '🦊', '🦁', '👾', '🐸', '🐯', '👻', '🤖', '🐙', '🦄', '🐼'];
+    const AI_PROFILES = [
+      { name: 'AI 狂犬',   avatar: '🐺', trait: 'berserk',   tag: '倍率魔',  lines: ['もっと燃えろォ！', '倍率盛っちゃうよ？', '消し飛べ！！', 'うわやりすぎたw'] },
+      { name: 'AI 策士',   avatar: '🦊', trait: 'tactician', tag: '1位狙い', lines: ['1位を潰すのが定石', '悪いが押し付ける', '計算通りだ', '読み切った…！'] },
+      { name: 'AI 博打王', avatar: '🤡', trait: 'gambler',   tag: '50%狂',   lines: ['ヒャッハー50%！', '確率なんて関係ねぇ', '外れたら笑え！', '脳汁出るぅ！！'] },
+      { name: 'AI 鉄壁',   avatar: '🐢', trait: 'cautious',  tag: '慎重派',  lines: ['こっちに来るな…', '今は様子見だ', '反射してやる！', '危なかった…'] }
+    ];
+
+    // ---------- 1. サウンドエンジン（Tone.js / 外部URLなし） ----------
+    const SoundFX = {
+      enabled: true,
+      ready: false,
+      synth: null,
+      bass: null,
+      metal: null,
+      noise: null,
+
+      async init() {
+        if (this.ready || !this.enabled) return;
+        try {
+          if (typeof Tone === 'undefined') return;
+          await Tone.start();
+          this.synth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.008, decay: 0.13, sustain: 0.04, release: 0.22 }
+          }).toDestination();
+          this.synth.volume.value = -9;
+
+          this.bass = new Tone.MembraneSynth({
+            pitchDecay: 0.06, octaves: 6,
+            oscillator: { type: 'sine' },
+            envelope: { attack: 0.002, decay: 0.42, sustain: 0.01, release: 0.48 }
+          }).toDestination();
+          this.bass.volume.value = -2;
+
+          this.metal = new Tone.MetalSynth({
+            frequency: 260,
+            envelope: { attack: 0.001, decay: 0.2, release: 0.1 },
+            harmonicity: 5.1, modulationIndex: 28, resonance: 3500, octaves: 1.5
+          }).toDestination();
+          this.metal.volume.value = -17;
+
+          this.noise = new Tone.NoiseSynth({
+            noise: { type: 'white' },
+            envelope: { attack: 0.005, decay: 0.24, sustain: 0 }
+          }).toDestination();
+          this.noise.volume.value = -15;
+
+          this.ready = true;
+        } catch (e) {
+          console.warn('Audio init skipped:', e);
+        }
+      },
+
+      playClick() {
+        if (!this.enabled || !this.ready) return;
+        this.synth.triggerAttackRelease('C5', '32n');
+      },
+      playEmote() {
+        if (!this.enabled || !this.ready) return;
+        const now = Tone.now();
+        this.synth.triggerAttackRelease('G5', '32n', now);
+        this.synth.triggerAttackRelease('C6', '32n', now + 0.05);
+      },
+      playAttackDeclare() {
+        if (!this.enabled || !this.ready) return;
+        const now = Tone.now();
+        this.synth.triggerAttackRelease(['E4', 'B4'], '16n', now);
+        this.bass.triggerAttackRelease('G2', '8n', now);
+      },
+      playOverrideChain(chainCount) {
+        if (!this.enabled || !this.ready) return;
+        const scale = ['C4', 'D4', 'E4', 'G4', 'A4', 'C5', 'D5', 'E5', 'G5', 'A5'];
+        const idx = Math.min(Math.max(0, chainCount - 1), scale.length - 1);
+        const now = Tone.now();
+        this.synth.triggerAttackRelease(scale[idx], '16n', now);
+        this.synth.triggerAttackRelease(scale[Math.min(idx + 2, scale.length - 1)], '8n', now + 0.05);
+        this.metal.triggerAttackRelease('32n', now + 0.025);
+      },
+      playTick(urgent) {
+        if (!this.enabled || !this.ready) return;
+        this.synth.triggerAttackRelease(urgent ? 'A5' : 'E5', '64n');
+      },
+      playDefense() {
+        if (!this.enabled || !this.ready) return;
+        this.synth.triggerAttackRelease(['G4', 'C5', 'E5'], '16n');
+      },
+      playHitExplosion(dmg) {
+        if (!this.enabled || !this.ready) return;
+        const now = Tone.now();
+        if (dmg >= 28) {
+          this.bass.triggerAttackRelease('C1', '2n', now);
+          this.noise.triggerAttackRelease('4n', now);
+          this.metal.triggerAttackRelease('8n', now);
+          this.synth.triggerAttackRelease(['C4', 'E4', 'G4', 'C5'], '8n', now + 0.05);
+          this.synth.triggerAttackRelease(['D4', 'F#4', 'A4', 'D5'], '8n', now + 0.16);
+          this.synth.triggerAttackRelease(['E4', 'G#4', 'B4', 'E5'], '4n', now + 0.28);
+        } else if (dmg >= 14) {
+          this.bass.triggerAttackRelease('D1', '4n', now);
+          this.noise.triggerAttackRelease('8n', now);
+          this.synth.triggerAttackRelease(['C4', 'G4'], '8n', now);
+        } else {
+          this.bass.triggerAttackRelease('G1', '8n', now);
+          this.noise.triggerAttackRelease('16n', now);
+        }
+      },
+      playReflect() {
+        if (!this.enabled || !this.ready) return;
+        const now = Tone.now();
+        this.metal.triggerAttackRelease('16n', now);
+        this.synth.triggerAttackRelease('E5', '32n', now);
+        this.synth.triggerAttackRelease('B5', '16n', now + 0.07);
+        this.synth.triggerAttackRelease('E6', '8n', now + 0.14);
+      },
+      playMiss() {
+        if (!this.enabled || !this.ready) return;
+        const now = Tone.now();
+        this.synth.triggerAttackRelease('G4', '16n', now);
+        this.synth.triggerAttackRelease('D4', '8n', now + 0.08);
+      },
+      playHeal() {
+        if (!this.enabled || !this.ready) return;
+        const now = Tone.now();
+        ['C5', 'E5', 'G5', 'C6'].forEach((n, i) => this.synth.triggerAttackRelease(n, '16n', now + i * 0.055));
+      },
+      playVictory() {
+        if (!this.enabled || !this.ready) return;
+        const now = Tone.now();
+        ['C5', 'E5', 'G5', 'C6', 'G5', 'C6'].forEach((n, i) => this.synth.triggerAttackRelease(n, '8n', now + [0, 0.1, 0.2, 0.32, 0.48, 0.6][i]));
+      }
+    };
+
+    // ---------- 2. パーティクル演出エンジン ----------
+    const FX = {
+      canvas: null,
+      ctx: null,
+      particles: [],
+
+      init() {
+        this.canvas = document.getElementById('fxCanvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        this.loop();
+      },
+      resize() {
+        if (!this.canvas) return;
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+      },
+      burst(x, y, count = 32, palette = ['#ff2e5f', '#ffb800', '#ffffff']) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 2.5 + Math.random() * 10.5;
+          this.particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 2.2,
+            size: 2.5 + Math.random() * 5.5,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            alpha: 1,
+            decay: 0.018 + Math.random() * 0.022,
+            gravity: 0.24
+          });
+        }
+      },
+      rainbowExplosion() {
+        this.burst(window.innerWidth / 2, window.innerHeight * 0.4, 80, ['#ff2e5f', '#ffb800', '#10b981', '#00e5ff', '#a855f7', '#ffffff']);
+      },
+      loop() {
+        requestAnimationFrame(() => this.loop());
+        if (!this.ctx) return;
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += p.gravity;
+          p.alpha -= p.decay;
+          if (p.alpha <= 0) {
+            this.particles.splice(i, 1);
+            continue;
+          }
+          this.ctx.save();
+          this.ctx.globalAlpha = p.alpha;
+          this.ctx.fillStyle = p.color;
+          this.ctx.beginPath();
+          this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          this.ctx.fill();
+          this.ctx.restore();
+        }
+      }
+    };
+
+    // ---------- 3. カード定義（短縮ラベル＆フル説明） ----------
+    const CARD_DB = [
+      // 攻撃・補助
+      { id: 'atk_slash',   type: 'attack',   name: '斬撃',     icon: '⚔️', dmg: 7,  acc: 100, weight: 14, short: '必中ダメ',   desc: '確実な基本攻撃', color: 'from-rose-700 to-rose-950 border-rose-400/80', glow: 'rgba(255,46,95,0.35)' },
+      { id: 'atk_heavy',   type: 'attack',   name: '強打',     icon: '🔨', dmg: 11, acc: 90,  weight: 11, short: '命中90%',    desc: '命中90%の重撃',  color: 'from-red-700 to-rose-950 border-red-400/80', glow: 'rgba(239,68,68,0.35)' },
+      { id: 'atk_drain',   type: 'attack',   name: '吸血刃',   icon: '🩸', dmg: 8,  acc: 100, drain: true, weight: 8, short: '半額吸収', desc: '与ダメ半分回復', color: 'from-pink-700 to-rose-950 border-pink-400/80', glow: 'rgba(236,72,153,0.35)' },
+      { id: 'atk_thunder', type: 'attack',   name: '奇跡の雷', icon: '🌩️', dmg: 18, acc: 55,  weight: 7,  short: '55%大雷',    desc: '55%で特大18ダメ', color: 'from-orange-600 to-rose-950 border-amber-400/90', glow: 'rgba(251,146,60,0.4)' },
+      { id: 'atk_snipe',   type: 'attack',   name: '貫通槍',   icon: '🔱', dmg: 9,  acc: 95,  pierce: true, weight: 7, short: '盾を無視', desc: '盾軽減を無視！', color: 'from-rose-600 to-purple-950 border-fuchsia-400/85', glow: 'rgba(232,121,249,0.35)' },
+      { id: 'sup_heal',    type: 'support',  name: '秘薬',     icon: '🧪', heal: 12, weight: 9, short: 'HP+12', desc: 'HPを12回復', color: 'from-emerald-700 to-teal-950 border-emerald-400/80', glow: 'rgba(16,185,129,0.35)' },
+      { id: 'sup_greed',   type: 'support',  name: '強欲の壺', icon: '🏺', draw: 2, heal: 5, weight: 6, short: '+5＆引2', desc: 'HP+5＆2枚補充', color: 'from-teal-700 to-emerald-950 border-teal-300/80', glow: 'rgba(45,212,191,0.35)' },
+
+      // 割り込み (OVERRIDE)
+      { id: 'ovr_x2',      type: 'override', name: '×2増幅',   icon: '⚡', op: 'mul2',    weight: 12, short: '威力2倍',   desc: '現在ダメを2倍！', color: 'from-amber-600 to-orange-950 border-amber-300', glow: 'rgba(255,184,0,0.45)' },
+      { id: 'ovr_x3',      type: 'override', name: '×3暴走',   icon: '🔥', op: 'mul3',    weight: 7,  short: '3倍/反動3', desc: 'ダメ3倍(反動3)',  color: 'from-orange-600 to-red-950 border-amber-400', glow: 'rgba(249,115,22,0.45)' },
+      { id: 'ovr_gamble',  type: 'override', name: '博打×4',   icon: '🎲', op: 'gamble4', weight: 8,  short: '50%で4倍',  desc: '4倍！命中50%化',  color: 'from-purple-600 to-fuchsia-950 border-fuchsia-300', glow: 'rgba(192,132,252,0.45)' },
+      { id: 'ovr_redirect',type: 'override', name: '対象変更', icon: '👉', op: 'redirect',weight: 12, short: '転嫁する',  desc: '別プレイヤーへ',  color: 'from-violet-600 to-indigo-950 border-violet-300', glow: 'rgba(139,92,246,0.45)' },
+      { id: 'ovr_plus8',   type: 'override', name: '+8追撃',   icon: '💢', op: 'plus8',   weight: 9,  short: '威力+8',    desc: '現在ダメに+8',    color: 'from-amber-700 to-yellow-950 border-yellow-300', glow: 'rgba(250,204,21,0.4)' },
+      { id: 'ovr_pierce',  type: 'override', name: '盾破壊',   icon: '💀', op: 'pierce',  weight: 7,  short: '軽減無効',  desc: '防御軽減を無効',  color: 'from-fuchsia-700 to-purple-950 border-pink-400', glow: 'rgba(244,114,182,0.4)' },
+      { id: 'ovr_half',    type: 'override', name: '÷2減衰',   icon: '❄️', op: 'halfDmg', weight: 6,  short: '威力半減',  desc: '攻撃を半分に阻害', color: 'from-teal-700 to-slate-900 border-cyan-300', glow: 'rgba(34,211,238,0.38)' },
+
+      // 防御・カウンター
+      { id: 'def_shield',  type: 'defense',  name: '鉄壁の盾', icon: '🛡️', block: 10, weight: 12, short: '-10軽減', desc: 'ダメージを10軽減', color: 'from-sky-700 to-blue-950 border-sky-400', glow: 'rgba(56,189,248,0.38)' },
+      { id: 'def_half',    type: 'defense',  name: '絶対障壁', icon: '💠', half: true, weight: 8,  short: 'ダメ半減', desc: 'ダメージを半減',   color: 'from-blue-600 to-indigo-950 border-cyan-300', glow: 'rgba(96,165,250,0.4)' },
+      { id: 'def_mirror',  type: 'defense',  name: '反射鏡',   icon: '🪞', reflect: 55, weight: 11, short: '55%反射', desc: '55%で全反射！',    color: 'from-cyan-600 to-teal-950 border-cyan-300', glow: 'rgba(0,229,255,0.45)' },
+      { id: 'def_dodge',   type: 'defense',  name: '見切り',   icon: '💨', dodge: 65,   weight: 9,  short: '65%回避', desc: '65%で完全回避',    color: 'from-teal-600 to-cyan-950 border-emerald-300', glow: 'rgba(52,211,153,0.4)' },
+      { id: 'def_godmir',  type: 'defense',  name: '神の反射', icon: '💎', reflect: 100,weight: 3,  short: '100%反射', desc: '100%全反射!!',    color: 'from-indigo-500 via-cyan-500 to-purple-600 border-white', glow: 'rgba(255,255,255,0.55)' }
+    ];
+
+    // ---------- 4. グローバル状態管理 ----------
+    const Profile = {
+      name: SafeStore.get('ovr_name', ''),
+      avatar: SafeStore.get('ovr_avatar', '😎')
+    };
+
+    const LobbyCfg = {
+      tab: 'solo',         // 'solo' | 'online' | 'local'
+      soloCount: 5,
+      localCount: 3,
+      localNames: ['プレイヤー1', 'プレイヤー2', 'プレイヤー3', 'プレイヤー4', 'プレイヤー5']
+    };
+
+    const Net = {
+      active: false,       // オンライン部屋参加中か
+      isHost: false,
+      roomCode: '',
+      peer: null,
+      myPeerId: '',
+      myPlayerId: -1,
+      conns: new Map(),    // host用: peerId -> { conn, playerId, name, avatar }
+      hostConn: null,      // guest用: DataConnection
+      members: [],         // 待合室メンバー一覧 [{ peerId, name, avatar, isHost }]
+      settings: { startHp: 50, overrideSec: 7, fillAi: true },
+      clockOffset: 0,      // guest用: serverNow - Date.now()
+      lastEmoteAt: 0,
+      connectingTimer: null
+    };
+
+    const State = {
+      mode: 'solo',        // 'solo' | 'local' | 'online'
+      isAuthoritative: true, // solo / local / online-host なら true、guest は false
+      sessionId: 0,
+      turnNumber: 1,
+      activeTurnIdx: 0,
+      viewingPlayerIdx: 0,
+      phase: 'lobby',      // 'lobby' | 'room' | 'main' | 'override' | 'defense' | 'resolving' | 'gameover'
+      players: [],
+      stack: null,
+      selectedCardUid: null,
+      pendingActionLock: false,
+      overrideEndsAt: 0,
+      overrideMaxMs: 5000,
+      overrideRafId: null,
+      overrideInterval: null,
+      overrideResolveFn: null,
+      defenseResolveFn: null,
+      humanMainResolve: null,
+      passedOverrideIds: new Set(),
+      latestLog: '⚡ OVERRIDE アリーナ起動完了。',
+      logHistory: [],
+      stats: { maxDmg: 0, maxChain: 0 },
+      record: {
+        streak: parseInt(SafeStore.get('ovr_streak', '0'), 10) || 0,
+        bestDmg: parseInt(SafeStore.get('ovr_bestDmg', '0'), 10) || 0
+      },
+      // ローカルUI演出用
+      hpTrails: {},        // playerId -> percent
+      lastResult: null,
+      phaseBannerText: '',
+      phaseBannerClass: 'text-cyan-300',
+      idleMain: '',
+      idleSub: '',
+      rouletteActive: false
+    };
+
+    let cardUidSeq = 1;
+
+    // ---------- 5. ユーティリティ ----------
+    function sleep(ms, sid) {
+      return new Promise((resolve, reject) => {
+        setTimeout(() => {
+          if (sid !== undefined && sid !== State.sessionId) reject(new Error('SESSION_ABORTED'));
+          else resolve();
+        }, ms);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    function weightedPickCard(filterType = null) {
+      const pool = filterType ? CARD_DB.filter(c => c.type === filterType) : CARD_DB;
+      const total = pool.reduce((s, c) => s + c.weight, 0);
+      let r = Math.random() * total;
+      for (const c of pool) {
+        r -= c.weight;
+        if (r <= 0) return { ...c, uid: cardUidSeq++ };
+      }
+      return { ...pool[0], uid: cardUidSeq++ };
+    }
+
+    function refillHand(player, count = null) {
+      const targetSize = count ? Math.min(6, player.hand.length + count) : 5;
+      while (player.hand.length < targetSize) {
+        const hasAtk = player.hand.some(c => c.type === 'attack');
+        const hasOvr = player.hand.some(c => c.type === 'override');
+        if (!hasAtk && player.hand.length === targetSize - 1) {
+          player.hand.push(weightedPickCard('attack'));
+        } else if (!hasOvr && player.hand.length === targetSize - 2 && Math.random() < 0.72) {
+          player.hand.push(weightedPickCard('override'));
+        } else {
+          player.hand.push(weightedPickCard());
+        }
+      }
+    }
+
+    function getAlivePlayers() {
+      return State.players.filter(p => p.alive);
+    }
+
+    function getLeaderId() {
+      const alive = getAlivePlayers();
+      if (!alive.length) return -1;
+      const maxHp = Math.max(...alive.map(p => p.hp));
+      const leaders = alive.filter(p => p.hp === maxHp);
+      return leaders.length === 1 ? leaders[0].id : -1;
+    }
+
+    function copyTextSafe(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch {}
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastMsg');
+      el.textContent = msg;
+      el.style.opacity = '1';
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.opacity = '0'; }, 2100);
+    }
+
+    // ---------- 6. プロフィール＆ロビーUI ----------
+    function initProfileUI() {
+      const input = document.getElementById('profileNameInput');
+      input.value = Profile.name || '';
+      document.getElementById('myAvatarCycleBtn').textContent = Profile.avatar;
+      document.getElementById('lobbyStreak').textContent = State.record.streak;
+      document.getElementById('lobbyMaxDmg').textContent = State.record.bestDmg;
+      renderLocalNameInputs();
+    }
+
+    function getMyDisplayName() {
+      const raw = (Profile.name || '').trim();
+      return raw ? raw.slice(0, 10) : 'あなた';
+    }
+
+    function saveProfileName(val) {
+      Profile.name = val.slice(0, 10);
+      SafeStore.set('ovr_name', Profile.name);
+      if (LobbyCfg.localNames[0] === 'プレイヤー1' && Profile.name.trim()) {
+        LobbyCfg.localNames[0] = Profile.name.trim();
+        renderLocalNameInputs();
+      }
+    }
+
+    function cycleProfileAvatar() {
+      SoundFX.init();
+      SoundFX.playClick();
+      const idx = AVATAR_POOL.indexOf(Profile.avatar);
+      Profile.avatar = AVATAR_POOL[(idx + 1) % AVATAR_POOL.length];
+      SafeStore.set('ovr_avatar', Profile.avatar);
+      document.getElementById('myAvatarCycleBtn').textContent = Profile.avatar;
+    }
+
+    function switchLobbyTab(tab) {
+      SoundFX.init();
+      SoundFX.playClick();
+      LobbyCfg.tab = tab;
+
+      const tabs = {
+        online: { btn: 'tabOnline', panel: 'panelOnline', active: 'bg-violet-500/25 text-violet-200 border border-violet-400/60' },
+        solo:   { btn: 'tabSolo',   panel: 'panelSolo',   active: 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/50' },
+        local:  { btn: 'tabLocal',  panel: 'panelLocal',  active: 'bg-amber-500/20 text-amber-300 border border-amber-400/50' }
+      };
+      Object.entries(tabs).forEach(([k, info]) => {
+        document.getElementById(info.panel).classList.toggle('hidden', k !== tab);
+        document.getElementById(info.btn).className = k === tab
+          ? `tab-btn py-2.5 rounded-xl text-xs font-black transition-all ${info.active}`
+          : 'tab-btn py-2.5 rounded-xl text-xs font-black transition-all text-slate-400 hover:text-slate-200';
+      });
+    }
+
+    function setSoloCount(n) {
+      SoundFX.init();
+      SoundFX.playClick();
+      LobbyCfg.soloCount = n;
+      document.querySelectorAll('.sc-btn').forEach(b => {
+        const c = parseInt(b.dataset.sc, 10);
+        b.className = c === n
+          ? 'sc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border-2 border-amber-400 bg-amber-500/20 text-amber-300'
+          : 'sc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border border-slate-700 bg-slate-800/70 text-slate-300';
+      });
+      document.getElementById('soloCountLabel').textContent = n === 5 ? '5人カオス乱闘' : n === 2 ? 'ガチ心理1on1' : `${n}人バトル`;
+    }
+
+    function setLocalCount(n) {
+      SoundFX.init();
+      SoundFX.playClick();
+      LobbyCfg.localCount = n;
+      document.querySelectorAll('.lc-btn').forEach(b => {
+        const c = parseInt(b.dataset.lc, 10);
+        b.className = c === n
+          ? 'lc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border-2 border-amber-400 bg-amber-500/20 text-amber-300'
+          : 'lc-btn btn-3d py-2 rounded-xl font-num font-black text-xs border border-slate-700 bg-slate-800/70 text-slate-300';
+      });
+      renderLocalNameInputs();
+    }
+
+    function renderLocalNameInputs() {
+      const box = document.getElementById('localNamesContainer');
+      box.innerHTML = '';
+      for (let i = 0; i < LobbyCfg.localCount; i++) {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2 bg-slate-950/70 border border-slate-800 rounded-xl px-2.5 py-1.5';
+        row.innerHTML = `
+          <span class="text-base">${AVATAR_POOL[i % AVATAR_POOL.length]}</span>
+          <input type="text" maxlength="10" value="${escapeHtml(LobbyCfg.localNames[i])}"
+            class="flex-1 bg-transparent text-xs font-bold text-white focus:outline-none"
+            oninput="LobbyCfg.localNames[${i}] = this.value || 'プレイヤー${i + 1}'">
+        `;
+        box.appendChild(row);
+      }
+    }
+
+    function toggleSound() {
+      SoundFX.enabled = !SoundFX.enabled;
+      const btn = document.getElementById('soundToggleBtn');
+      btn.textContent = SoundFX.enabled ? '🔊' : '🔇';
+      btn.className = SoundFX.enabled
+        ? 'px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[10px] font-bold text-cyan-300 border border-slate-700'
+        : 'px-2 py-1 rounded-lg bg-slate-900 text-[10px] font-bold text-slate-500 border border-slate-800';
+      if (SoundFX.enabled) SoundFX.init();
+    }
+
+    function showScreen(name) {
+      document.getElementById('titleScreen').classList.toggle('hidden', name !== 'title');
+      document.getElementById('roomLobbyScreen').classList.toggle('hidden', name !== 'room');
+      document.getElementById('gameScreen').classList.toggle('hidden', name !== 'game');
+      document.getElementById('resultScreen').classList.toggle('hidden', name !== 'result');
+      if (name !== 'game') document.getElementById('passDeviceModal').classList.add('hidden');
+      if (name === 'title') {
+        document.getElementById('lobbyStreak').textContent = State.record.streak;
+        document.getElementById('lobbyMaxDmg').textContent = State.record.bestDmg;
+      }
+    }
+
+    function openRulesModal() { document.getElementById('rulesModal').classList.remove('hidden'); }
+    function closeRulesModal() { document.getElementById('rulesModal').classList.add('hidden'); }
+    function openLogDrawer() {
+      const body = document.getElementById('logDrawerBody');
+      body.innerHTML = State.logHistory.length
+        ? [...State.logHistory].reverse().map(line => `<div class="px-2.5 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800">${escapeHtml(line)}</div>`).join('')
+        : '<div class="text-slate-500 text-center py-4">まだ履歴がありません</div>';
+      document.getElementById('logDrawer').classList.remove('hidden');
+    }
+    function closeLogDrawer() { document.getElementById('logDrawer').classList.add('hidden'); }
+    function requestBackToLobby() {
+      document.getElementById('confirmModalText').textContent = Net.active
+        ? 'オンライン対戦から退出しますか？'
+        : '対戦を終了してロビーに戻りますか？';
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+    function closeConfirmModal() { document.getElementById('confirmModal').classList.add('hidden'); }
+    function confirmBackToLobby() {
+      closeConfirmModal();
+      if (Net.active) {
+        leaveOnlineRoom();
+      } else {
+        abortMatchToTitle();
+      }
+    }
+
+    function abortMatchToTitle() {
+      State.sessionId++;
+      clearOverrideTimer();
+      State.phase = 'lobby';
+      State.stack = null;
+      showScreen('title');
+    }
+
+    // ---------- 7. オンライン部屋機能（PeerJS WebRTC P2P） ----------
+    function showOnlineNotice(msg) {
+      const el = document.getElementById('onlineStatusNotice');
+      if (!msg) {
+        el.classList.add('hidden');
+      } else {
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+    }
+
+    function genRoomCode() {
+      return String(Math.floor(1000 + Math.random() * 9000));
+    }
+
+    function peerIdFromCode(code) {
+      return `override-card-game-2026-room-${code}`;
+    }
+
+    function cleanupPeer() {
+      clearTimeout(Net.connectingTimer);
+      try {
+        if (Net.hostConn) Net.hostConn.close();
+      } catch {}
+      Net.conns.forEach(entry => {
+        try { entry.conn.close(); } catch {}
+      });
+      Net.conns.clear();
+      try {
+        if (Net.peer) Net.peer.destroy();
+      } catch {}
+      Net.peer = null;
+      Net.hostConn = null;
+      Net.active = false;
+      Net.isHost = false;
+      Net.members = [];
+      Net.myPlayerId = -1;
+      Net.roomCode = '';
+    }
+
+    function leaveOnlineRoom() {
+      cleanupPeer();
+      abortMatchToTitle();
+      showToast('部屋から退室しました');
+    }
+
+    async function createOnlineRoom(retryCount = 0) {
+      await SoundFX.init();
+      SoundFX.playClick();
+      if (typeof Peer === 'undefined') {
+        showOnlineNotice('PeerJSの読み込みに失敗しました。通信環境または別ブラウザで開いてみてください（端末回し・AI戦はそのまま遊べます）。');
+        return;
+      }
+
+      cleanupPeer();
+      showOnlineNotice('部屋を作成しています…');
+      document.getElementById('createRoomBtn').disabled = true;
+
+      const code = genRoomCode();
+      const pid = peerIdFromCode(code);
+
+      try {
+        const peer = new Peer(pid, { debug: 0 });
+        Net.peer = peer;
+
+        Net.connectingTimer = setTimeout(() => {
+          if (!Net.active) {
+            document.getElementById('createRoomBtn').disabled = false;
+            cleanupPeer();
+            showOnlineNotice('P2Pサーバーへの接続がタイムアウトしました。別タブで開くか、「端末回し」モードをご利用ください。');
+          }
+        }, 10000);
+
+        peer.on('open', (id) => {
+          clearTimeout(Net.connectingTimer);
+          document.getElementById('createRoomBtn').disabled = false;
+          showOnlineNotice('');
+
+          Net.active = true;
+          Net.isHost = true;
+          Net.roomCode = code;
+          Net.myPeerId = id;
+          Net.members = [{
+            peerId: id,
+            name: getMyDisplayName(),
+            avatar: Profile.avatar,
+            isHost: true
+          }];
+          Net.settings = { startHp: 50, overrideSec: 7, fillAi: true };
+          State.phase = 'room';
+          showScreen('room');
+          renderRoomLobby();
+          showToast(`部屋コード ${code} を作成しました！`);
+        });
+
+        peer.on('connection', (conn) => {
+          handleHostIncomingConnection(conn);
+        });
+
+        peer.on('error', (err) => {
+          clearTimeout(Net.connectingTimer);
+          document.getElementById('createRoomBtn').disabled = false;
+          if (err && err.type === 'unavailable-id' && retryCount < 4) {
+            cleanupPeer();
+            createOnlineRoom(retryCount + 1);
+            return;
+          }
+          cleanupPeer();
+          showOnlineNotice(`接続エラーが発生しました (${err.type || 'unknown'})。別ブラウザで開くか「端末回し」をお試しください。`);
+        });
+      } catch (e) {
+        clearTimeout(Net.connectingTimer);
+        document.getElementById('createRoomBtn').disabled = false;
+        showOnlineNotice('WebRTC通信がこの環境ではブロックされている可能性があります。「端末回し」モードでお楽しみください。');
+      }
+    }
+
+    function handleHostIncomingConnection(conn) {
+      conn.on('open', () => {
+        // 満員または試合中チェック
+        if (State.phase !== 'room') {
+          conn.send({ type: 'ERR', msg: 'すでにバトルが始まっています。終了後に参加してください。' });
+          setTimeout(() => conn.close(), 300);
+          return;
+        }
+        if (Net.members.length >= 5) {
+          conn.send({ type: 'ERR', msg: '部屋が満員です（最大5人）' });
+          setTimeout(() => conn.close(), 300);
+          return;
+        }
+      });
+
+      conn.on('data', (msg) => {
+        if (!msg || typeof msg !== 'object') return;
+
+        if (msg.type === 'JOIN') {
+          if (Net.members.some(m => m.peerId === conn.peer)) return;
+          const cleanName = String(msg.name || 'ゲスト').trim().slice(0, 10) || 'ゲスト';
+          const cleanAvatar = AVATAR_POOL.includes(msg.avatar) ? msg.avatar : '👾';
+          const member = { peerId: conn.peer, name: cleanName, avatar: cleanAvatar, isHost: false };
+          Net.members.push(member);
+          Net.conns.set(conn.peer, { conn, playerId: -1, name: cleanName, avatar: cleanAvatar });
+          SoundFX.playClick();
+          showToast(`${cleanAvatar} ${cleanName} が参加しました！`);
+          broadcastLobby();
+          renderRoomLobby();
+          return;
+        }
+
+        // 試合中のクライアント入力処理
+        const entry = Net.conns.get(conn.peer);
+        if (!entry || entry.playerId < 0) return;
+        const player = State.players[entry.playerId];
+        if (!player) return;
+
+        if (msg.type === 'EMOTE') {
+          const text = String(msg.text || '').slice(0, 10);
+          if (text) triggerEmoteEvent(player.id, text);
+          return;
+        }
+
+        if (State.mode !== 'online') return;
+
+        if (msg.type === 'MAIN_ACTION') {
+          if (State.phase !== 'main' || State.activeTurnIdx !== player.id) return;
+          const card = player.hand.find(c => c.uid === msg.cardUid);
+          if (!card || (card.type !== 'attack' && card.type !== 'support')) return;
+          if (State.humanMainResolve) {
+            const fn = State.humanMainResolve;
+            State.humanMainResolve = null;
+            fn({ card, targetId: msg.targetId });
+          }
+        } else if (msg.type === 'OVERRIDE_ACTION') {
+          if (State.phase !== 'override' || !player.alive) return;
+          const card = player.hand.find(c => c.uid === msg.cardUid);
+          if (!card || card.type !== 'override') return;
+          applyOverrideCard(player, card, msg.newTargetId ?? null);
+        } else if (msg.type === 'OVERRIDE_PASS') {
+          if (State.phase !== 'override') return;
+          registerOverridePass(player.id);
+        } else if (msg.type === 'CURSE_ACTION') {
+          if (State.phase !== 'override' || player.alive || player.curseUsed) return;
+          applyCurseOverride(player, msg.curseType === 'mul2' ? 'mul2' : 'randomTarget');
+        } else if (msg.type === 'DEFENSE_ACTION') {
+          if (State.phase !== 'defense' || !State.stack || State.stack.targetId !== player.id) return;
+          const card = msg.cardUid ? player.hand.find(c => c.uid === msg.cardUid && c.type === 'defense') : null;
+          if (card && State.stack.pierce && (card.block || card.half)) return;
+          if (State.defenseResolveFn) {
+            const fn = State.defenseResolveFn;
+            State.defenseResolveFn = null;
+            fn(card || null);
+          }
+        }
+      });
+
+      conn.on('close', () => {
+        const entry = Net.conns.get(conn.peer);
+        Net.conns.delete(conn.peer);
+        Net.members = Net.members.filter(m => m.peerId !== conn.peer);
+
+        if (State.phase === 'room') {
+          broadcastLobby();
+          renderRoomLobby();
+          if (entry) showToast(`${entry.name} が退室しました`);
+        } else if (entry && entry.playerId >= 0 && State.players[entry.playerId]) {
+          // ★ 途中切断時はAI引き継ぎで絶対に試合をフリーズさせない！
+          const p = State.players[entry.playerId];
+          p.isAI = true;
+          p.trait = 'tactician';
+          p.name = `${p.name}(AI)`;
+          pushLog(`⚠️ ${p.name} が切断されたためAIが引き継ぎました！`);
+          broadcastSync();
+          // もし切断者のターン待ち/防御待ちなら即AIで進める
+          if (State.phase === 'main' && State.activeTurnIdx === p.id && State.humanMainResolve) {
+            const fn = State.humanMainResolve;
+            State.humanMainResolve = null;
+            fn(chooseAIMainAction(p));
+          } else if (State.phase === 'defense' && State.stack && State.stack.targetId === p.id && State.defenseResolveFn) {
+            const fn = State.defenseResolveFn;
+            State.defenseResolveFn = null;
+            fn(chooseAIDefense(p, State.stack));
+          }
+        }
+      });
+    }
+
+    async function joinOnlineRoom() {
+      await SoundFX.init();
+      SoundFX.playClick();
+      if (typeof Peer === 'undefined') {
+        showOnlineNotice('PeerJSの読み込みに失敗しました。通信環境をご確認ください。');
+        return;
+      }
+
+      const code = document.getElementById('joinCodeInput').value.replace(/\D/g, '').slice(0, 4);
+      if (code.length !== 4) {
+        showToast('4桁の部屋コードを入力してください');
+        return;
+      }
+
+      cleanupPeer();
+      showOnlineNotice(`部屋 ${code} へ接続中…`);
+      document.getElementById('joinRoomBtn').disabled = true;
+
+      try {
+        const peer = new Peer({ debug: 0 });
+        Net.peer = peer;
+
+        Net.connectingTimer = setTimeout(() => {
+          if (!Net.active) {
+            document.getElementById('joinRoomBtn').disabled = false;
+            cleanupPeer();
+            showOnlineNotice('部屋が見つからないか接続できませんでした。ホストが待機中か確認してください。');
+          }
+        }, 10000);
+
+        peer.on('open', (id) => {
+          Net.myPeerId = id;
+          const conn = peer.connect(peerIdFromCode(code), { reliable: true });
+          Net.hostConn = conn;
+
+          conn.on('open', () => {
+            clearTimeout(Net.connectingTimer);
+            document.getElementById('joinRoomBtn').disabled = false;
+            showOnlineNotice('');
+            Net.active = true;
+            Net.isHost = false;
+            Net.roomCode = code;
+            conn.send({ type: 'JOIN', name: getMyDisplayName(), avatar: Profile.avatar });
+            State.phase = 'room';
+            showScreen('room');
+            renderRoomLobby();
+            showToast(`部屋 ${code} に接続しました！`);
+          });
+
+          conn.on('data', (msg) => handleGuestMessage(msg));
+
+          conn.on('close', () => {
+            if (Net.active) {
+              cleanupPeer();
+              abortMatchToTitle();
+              showToast('ホストとの接続が切れました');
+            }
+          });
+
+          conn.on('error', () => {
+            clearTimeout(Net.connectingTimer);
+            document.getElementById('joinRoomBtn').disabled = false;
+            cleanupPeer();
+            showOnlineNotice('接続に失敗しました。部屋コードを確認してください。');
+          });
+        });
+
+        peer.on('error', (err) => {
+          clearTimeout(Net.connectingTimer);
+          document.getElementById('joinRoomBtn').disabled = false;
+          cleanupPeer();
+          showOnlineNotice(`接続エラー (${err.type || 'peer-unavailable'})。部屋コードをご確認ください。`);
+        });
+      } catch {
+        clearTimeout(Net.connectingTimer);
+        document.getElementById('joinRoomBtn').disabled = false;
+        showOnlineNotice('WebRTC通信が制限されています。「端末回し」をお使いください。');
+      }
+    }
+
+    function handleGuestMessage(msg) {
+      if (!msg || typeof msg !== 'object') return;
+
+      if (msg.type === 'ERR') {
+        cleanupPeer();
+        abortMatchToTitle();
+        showToast(msg.msg || '参加できませんでした');
+        return;
+      }
+
+      if (msg.type === 'LOBBY') {
+        Net.members = msg.members || [];
+        Net.settings = msg.settings || Net.settings;
+        State.phase = 'room';
+        showScreen('room');
+        renderRoomLobby();
+        return;
+      }
+
+      if (msg.type === 'SYNC') {
+        Net.clockOffset = (msg.serverNow || Date.now()) - Date.now();
+        State.mode = 'online';
+        State.isAuthoritative = false;
+        Net.myPlayerId = msg.yourPlayerId;
+        State.viewingPlayerIdx = msg.yourPlayerId;
+        State.turnNumber = msg.turnNumber;
+        State.activeTurnIdx = msg.activeTurnIdx;
+        State.phase = msg.phase;
+        State.players = msg.players;
+        State.stack = msg.stack;
+        State.passedOverrideIds = new Set(msg.passedIds || []);
+        State.latestLog = msg.latestLog || '';
+        State.logHistory = msg.logHistory || [];
+        State.phaseBannerText = msg.phaseBannerText || '';
+        State.phaseBannerClass = msg.phaseBannerClass || 'text-cyan-300';
+        State.idleMain = msg.idleMain || '';
+        State.idleSub = msg.idleSub || '';
+        State.overrideEndsAt = msg.overrideEndsAt || 0;
+        State.overrideMaxMs = msg.overrideMaxMs || 5000;
+        State.stats = msg.stats || State.stats;
+        State.pendingActionLock = false;
+
+        // ターゲット選択の安全性クリア
+        if (State.phase !== 'main' && State.phase !== 'override') {
+          State.selectedCardUid = null;
+          hideTargetPicker();
+        }
+
+        if (State.phase === 'gameover' && msg.result) {
+          showGameResultScreen(msg.result);
+        } else {
+          if (document.getElementById('gameScreen').classList.contains('hidden')) {
+            showScreen('game');
+          }
+          renderAll();
+          syncGuestOverrideTimerLoop();
+        }
+        return;
+      }
+
+      if (msg.type === 'EVT') {
+        playClientVisualEvent(msg);
+      }
+    }
+
+    function broadcastLobby() {
+      if (!Net.isHost) return;
+      const payload = { type: 'LOBBY', members: Net.members, settings: Net.settings };
+      Net.conns.forEach(entry => {
+        try { entry.conn.send(payload); } catch {}
+      });
+    }
+
+    function broadcastEvent(evt) {
+      playClientVisualEvent(evt);
+      if (State.mode === 'online' && Net.isHost) {
+        Net.conns.forEach(entry => {
+          try { entry.conn.send({ type: 'EVT', ...evt }); } catch {}
+        });
+      }
+    }
+
+    // ホストから全ゲストへ、手札秘匿済みのSYNCを送る
+    function broadcastSync(resultObj = null) {
+      if (State.mode !== 'online' || !Net.isHost) return;
+      const base = {
+        type: 'SYNC',
+        serverNow: Date.now(),
+        turnNumber: State.turnNumber,
+        activeTurnIdx: State.activeTurnIdx,
+        phase: State.phase,
+        stack: State.stack,
+        passedIds: Array.from(State.passedOverrideIds),
+        latestLog: State.latestLog,
+        logHistory: State.logHistory.slice(-25),
+        phaseBannerText: State.phaseBannerText,
+        phaseBannerClass: State.phaseBannerClass,
+        idleMain: State.idleMain,
+        idleSub: State.idleSub,
+        overrideEndsAt: State.overrideEndsAt,
+        overrideMaxMs: State.overrideMaxMs,
+        stats: State.stats,
+        result: resultObj
+      };
+
+      Net.conns.forEach(entry => {
+        const sanitizedPlayers = State.players.map(p => ({
+          id: p.id,
+          name: p.name,
+          avatar: p.avatar,
+          isAI: p.isAI,
+          tag: p.tag,
+          hp: p.hp,
+          maxHp: p.maxHp,
+          alive: p.alive,
+          curseUsed: p.curseUsed,
+          elimOrder: p.elimOrder,
+          handCount: p.hand.length,
+          hand: p.id === entry.playerId ? p.hand : [] // ★ 他人の手札は絶対送らない！
+        }));
+        try {
+          entry.conn.send({ ...base, yourPlayerId: entry.playerId, players: sanitizedPlayers });
+        } catch {}
+      });
+    }
+
+    function setRoomSetting(key, value) {
+      if (!Net.isHost) return;
+      SoundFX.playClick();
+      Net.settings[key] = value;
+      broadcastLobby();
+      renderRoomLobby();
+    }
+
+    function renderRoomLobby() {
+      document.getElementById('displayRoomCode').textContent = Net.roomCode || '----';
+      document.getElementById('roomRoleLabel').textContent = Net.isHost ? 'HOST LOBBY' : 'GUEST LOBBY';
+      document.getElementById('roomCountBadge').textContent = `${Net.members.length} / 5`;
+
+      const list = document.getElementById('roomMembersList');
+      list.innerHTML = '';
+      for (let i = 0; i < 5; i++) {
+        const m = Net.members[i];
+        const slot = document.createElement('div');
+        if (m) {
+          slot.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/90 border border-cyan-500/35';
+          slot.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-xl">${m.avatar}</span>
+              <span class="text-xs font-black text-white truncate">${escapeHtml(m.name)}</span>
+            </div>
+            <span class="text-[10px] font-black px-2 py-0.5 rounded ${m.isHost ? 'bg-amber-500/20 text-amber-300' : 'bg-cyan-500/20 text-cyan-300'}">${m.isHost ? '👑 HOST' : 'READY'}</span>
+          `;
+        } else {
+          slot.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950/50 border border-dashed border-slate-800';
+          slot.innerHTML = `
+            <span class="text-xs font-bold text-slate-600">${Net.settings.fillAi ? '🤖 AI補充予定枠' : '待機中…'}</span>
+            <span class="text-[10px] text-slate-700 font-num">SLOT ${i + 1}</span>
+          `;
+        }
+        list.appendChild(slot);
+      }
+
+      document.getElementById('hostSettingsBox').classList.toggle('hidden', !Net.isHost);
+      document.getElementById('hostStartArea').classList.toggle('hidden', !Net.isHost);
+      document.getElementById('guestWaitArea').classList.toggle('hidden', Net.isHost);
+
+      if (Net.isHost) {
+        document.querySelectorAll('.hp-opt').forEach(b => {
+          const v = parseInt(b.dataset.hp, 10);
+          b.className = v === Net.settings.startHp
+            ? 'hp-opt px-2.5 py-1 rounded-lg text-[11px] font-num font-bold bg-amber-500/25 text-amber-300 border border-amber-400/60'
+            : 'hp-opt px-2.5 py-1 rounded-lg text-[11px] font-num font-bold bg-slate-800 text-slate-400';
+        });
+        document.querySelectorAll('.ov-opt').forEach(b => {
+          const v = parseInt(b.dataset.ov, 10);
+          b.className = v === Net.settings.overrideSec
+            ? 'ov-opt px-2.5 py-1 rounded-lg text-[11px] font-num font-bold bg-cyan-500/25 text-cyan-300 border border-cyan-400/60'
+            : 'ov-opt px-2.5 py-1 rounded-lg text-[11px] font-num font-bold bg-slate-800 text-slate-400';
+        });
+        document.getElementById('fillAiToggle').checked = Net.settings.fillAi;
+
+        const canStart = Net.members.length >= 2 || Net.settings.fillAi;
+        document.getElementById('hostStartGameBtn').disabled = !canStart;
+      }
+    }
+
+    function copyRoomCode() {
+      SoundFX.playClick();
+      const ok = copyTextSafe(Net.roomCode);
+      showToast(ok ? `部屋コード「${Net.roomCode}」をコピー！` : `コード：${Net.roomCode}`);
+    }
+
+    function copyInviteLink() {
+      SoundFX.playClick();
+      let shareText = Net.roomCode;
+      if (window.location.protocol.startsWith('http')) {
+        const u = new URL(window.location.href);
+        u.searchParams.set('room', Net.roomCode);
+        shareText = u.toString();
+      } else {
+        shareText = `OVERRIDE 部屋コード: ${Net.roomCode}`;
+      }
+      const ok = copyTextSafe(shareText);
+      showToast(ok ? '招待リンク（コード）をコピーしました！' : `部屋コード：${Net.roomCode}`);
+    }
+
+    // ---------- 8. クライアント共通エフェクト＆スタンプ ----------
+    function playClientVisualEvent(evt) {
+      switch (evt.kind) {
+        case 'SFX':
+          if (evt.sound === 'attack') SoundFX.playAttackDeclare();
+          else if (evt.sound === 'chain') SoundFX.playOverrideChain(evt.val || 1);
+          else if (evt.sound === 'def') SoundFX.playDefense();
+          else if (evt.sound === 'hit') SoundFX.playHitExplosion(evt.val || 10);
+          else if (evt.sound === 'reflect') SoundFX.playReflect();
+          else if (evt.sound === 'miss') SoundFX.playMiss();
+          else if (evt.sound === 'heal') SoundFX.playHeal();
+          else if (evt.sound === 'victory') SoundFX.playVictory();
+          break;
+        case 'CUTIN':
+          triggerCutin(evt.sub, evt.main, evt.grad);
+          break;
+        case 'FLASH':
+          triggerFlash(evt.color);
+          break;
+        case 'SHAKE':
+          triggerShake(evt.level);
+          break;
+        case 'BURST':
+          if (evt.rainbow) FX.rainbowExplosion();
+          else FX.burst(window.innerWidth / 2, window.innerHeight * 0.36, 26, ['#ff2e5f', '#ffb800', '#ffffff']);
+          break;
+        case 'FLOAT':
+          spawnFloatingText(evt.text, evt.extraClass);
+          break;
+        case 'POP_DMG': {
+          const el = document.getElementById('stackDamageNum');
+          if (el) {
+            el.classList.remove('animate-pop');
+            void el.offsetWidth;
+            el.classList.add('animate-pop');
+          }
+          break;
+        }
+        case 'EMOTE':
+          SoundFX.playEmote();
+          showEmoteBubble(evt.playerId, evt.text);
+          break;
+        case 'ROULETTE':
+          animateRouletteUI(evt.label, evt.chance, evt.roll, evt.success, evt.spinMs);
+          break;
+      }
+    }
+
+    function sendEmote(text) {
+      SoundFX.init();
+      const now = Date.now();
+      if (now - Net.lastEmoteAt < 800) return;
+      Net.lastEmoteAt = now;
+
+      if (State.mode === 'online' && !Net.isHost && Net.hostConn) {
+        Net.hostConn.send({ type: 'EMOTE', text });
+      } else {
+        const pid = State.viewingPlayerIdx;
+        triggerEmoteEvent(pid, text);
+      }
+    }
+
+    function triggerEmoteEvent(playerId, text) {
+      broadcastEvent({ kind: 'EMOTE', playerId, text });
+    }
+
+    function showEmoteBubble(playerId, text) {
+      const target = document.getElementById(`emoteAnchor-${playerId}`) || (playerId === State.viewingPlayerIdx ? document.getElementById('selfEmoteAnchor') : null);
+      if (!target) return;
+      target.innerHTML = `<div class="stamp-bubble px-2.5 py-1 rounded-xl bg-white text-slate-950 text-[11px] font-black shadow-xl border-2 border-amber-400 whitespace-nowrap">${escapeHtml(text)}</div>`;
+      clearTimeout(target._t);
+      target._t = setTimeout(() => { target.innerHTML = ''; }, 2150);
+    }
+
+    // ---------- 9. 試合開始＆プレイヤー構築 ----------
+    async function startSoloMatch() {
+      await SoundFX.init();
+      SoundFX.playAttackDeclare();
+
+      State.mode = 'solo';
+      State.isAuthoritative = true;
+      State.players = [];
+      State.hpTrails = {};
+      const hp = 50;
+
+      State.players.push({
+        id: 0, name: getMyDisplayName(), avatar: Profile.avatar, isAI: false, trait: 'human', tag: 'YOU',
+        hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
+      });
+      for (let i = 1; i < LobbyCfg.soloCount; i++) {
+        const prof = AI_PROFILES[(i - 1) % AI_PROFILES.length];
+        State.players.push({
+          id: i, name: prof.name, avatar: prof.avatar, isAI: true, trait: prof.trait, tag: prof.tag,
+          hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
+        });
+      }
+      beginAuthoritativeMatch(5);
+    }
+
+    async function startLocalMatch() {
+      await SoundFX.init();
+      SoundFX.playAttackDeclare();
+
+      State.mode = 'local';
+      State.isAuthoritative = true;
+      State.players = [];
+      State.hpTrails = {};
+      const hp = 50;
+
+      for (let i = 0; i < LobbyCfg.localCount; i++) {
+        State.players.push({
+          id: i,
+          name: (LobbyCfg.localNames[i] || `プレイヤー${i + 1}`).trim().slice(0, 10),
+          avatar: AVATAR_POOL[i % AVATAR_POOL.length],
+          isAI: false, trait: 'human', tag: `P${i + 1}`,
+          hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
+        });
+      }
+      beginAuthoritativeMatch(5);
+    }
+
+    async function hostStartOnlineMatch() {
+      if (!Net.isHost) return;
+      await SoundFX.init();
+      SoundFX.playAttackDeclare();
+
+      State.mode = 'online';
+      State.isAuthoritative = true;
+      State.players = [];
+      State.hpTrails = {};
+      Net.myPlayerId = 0;
+      const hp = Net.settings.startHp || 50;
+
+      // 人間メンバー配置
+      Net.members.forEach((m, idx) => {
+        State.players.push({
+          id: idx, name: m.name, avatar: m.avatar, isAI: false, trait: 'human',
+          tag: m.isHost ? 'HOST' : `P${idx + 1}`,
+          hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
+        });
+        if (!m.isHost && Net.conns.has(m.peerId)) {
+          Net.conns.get(m.peerId).playerId = idx;
+        }
+      });
+
+      // 空枠AI補充
+      if (Net.settings.fillAi) {
+        let aiIdx = 0;
+        while (State.players.length < 5) {
+          const prof = AI_PROFILES[aiIdx % AI_PROFILES.length];
+          State.players.push({
+            id: State.players.length, name: prof.name, avatar: prof.avatar, isAI: true, trait: prof.trait, tag: prof.tag,
+            hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
+          });
+          aiIdx++;
+        }
+      }
+
+      if (State.players.length < 2) {
+        showToast('最低2人必要です（AI補充をONにしてください）');
+        return;
+      }
+
+      beginAuthoritativeMatch(Net.settings.overrideSec || 7);
+    }
+
+    async function beginAuthoritativeMatch(overrideSec) {
+      State.sessionId++;
+      const sid = State.sessionId;
+      clearOverrideTimer();
+
+      State.turnNumber = 1;
+      State.activeTurnIdx = Math.floor(Math.random() * State.players.length);
+      State.viewingPlayerIdx = 0;
+      State.stack = null;
+      State.selectedCardUid = null;
+      State.passedOverrideIds = new Set();
+      State.logHistory = [];
+      State.stats = { maxDmg: 0, maxChain: 0 };
+      State.overrideMaxMs = overrideSec * 1000;
+
+      State.players.forEach(p => {
+        refillHand(p);
+        State.hpTrails[p.id] = 100;
+      });
+
+      pushLog('⚡ バトル開始！誰かの攻撃に割り込んで数値をぶち上げろ！');
+      showScreen('game');
+      renderAll();
+      broadcastSync();
+
+      try {
+        await runTurnLoop(sid, overrideSec);
+      } catch (e) {
+        if (e.message !== 'SESSION_ABORTED') console.error(e);
+      }
+    }
+
+    function pushLog(text) {
+      State.latestLog = text;
+      State.logHistory.push(text);
+      if (State.logHistory.length > 40) State.logHistory.shift();
+      const ticker = document.getElementById('battleLogTicker');
+      if (ticker) ticker.textContent = text;
+    }
+
+    function updateBanner(text, colorClass) {
+      State.phaseBannerText = text;
+      State.phaseBannerClass = colorClass;
+      const el = document.getElementById('phaseBanner');
+      if (el) {
+        el.textContent = text;
+        el.className = `text-[11px] sm:text-xs font-black tracking-wide truncate ${colorClass}`;
+      }
+    }
+
+    function updateIdle(main, sub) {
+      State.idleMain = main;
+      State.idleSub = sub;
+    }
+
+    // ---------- 10. ホスト権威ゲームループ ----------
+    async function runTurnLoop(sid, overrideSec) {
+      while (sid === State.sessionId) {
+        const alive = getAlivePlayers();
+        if (alive.length <= 1) {
+          finishMatch(alive[0] || State.players[0]);
+          return;
+        }
+
+        while (!State.players[State.activeTurnIdx].alive) {
+          State.activeTurnIdx = (State.activeTurnIdx + 1) % State.players.length;
+        }
+
+        const current = State.players[State.activeTurnIdx];
+        refillHand(current);
+        State.selectedCardUid = null;
+        State.stack = null;
+        State.passedOverrideIds = new Set();
+        State.phase = 'main';
+
+        if (State.mode === 'local') {
+          State.viewingPlayerIdx = current.id;
+          await promptPassDevice(current, 'メインターン', '攻撃または補助カードを選択します', sid);
+        } else {
+          State.viewingPlayerIdx = 0;
+        }
+
+        if (current.isAI) {
+          updateBanner(`🤖 ${current.name} が思考中…`, 'text-slate-300');
+          updateIdle(`${current.name} のターン`, 'どのカードで仕掛けてくるか…');
+          renderAll();
+          broadcastSync();
+          await sleep(750, sid);
+          const aiAct = chooseAIMainAction(current);
+          await executeMainAction(current, aiAct.card, aiAct.targetId, overrideSec, sid);
+        } else {
+          updateBanner(`⚔️ ${current.name} のターン — カードを選ぼう`, 'text-cyan-300');
+          updateIdle(`${current.name} のターン！`, '手札の攻撃(赤) or 補助(緑)をタップ');
+          renderAll();
+          broadcastSync();
+          const act = await new Promise((resolve, reject) => {
+            State.humanMainResolve = (payload) => {
+              if (sid !== State.sessionId) reject(new Error('SESSION_ABORTED'));
+              else resolve(payload);
+            };
+          });
+          await executeMainAction(current, act.card, act.targetId, overrideSec, sid);
+        }
+
+        const aliveAfter = getAlivePlayers();
+        if (aliveAfter.length <= 1) {
+          await sleep(520, sid);
+          finishMatch(aliveAfter[0] || current);
+          return;
+        }
+
+        State.activeTurnIdx = (State.activeTurnIdx + 1) % State.players.length;
+        State.turnNumber++;
+        await sleep(320, sid);
+      }
+    }
+
+    async function executeMainAction(actor, card, targetId, overrideSec, sid) {
+      actor.hand = actor.hand.filter(c => c.uid !== card.uid);
+      State.selectedCardUid = null;
+      hideTargetPicker();
+
+      if (card.type === 'support') {
+        if (card.heal) actor.hp = Math.min(actor.maxHp, actor.hp + card.heal);
+        if (card.draw) refillHand(actor, card.draw);
+        pushLog(`🧪 ${actor.name} が【${card.name}】を使用！(HP:${actor.hp})`);
+        broadcastEvent({ kind: 'SFX', sound: 'heal' });
+        broadcastEvent({ kind: 'CUTIN', sub: 'SUPPORT', main: `${card.icon} ${card.name}!!`, grad: 'from-emerald-600 to-teal-700' });
+        renderAll();
+        broadcastSync();
+        await sleep(850, sid);
+        return;
+      }
+
+      // 無効ターゲット保護
+      let target = State.players[targetId];
+      if (!target || !target.alive || target.id === actor.id) {
+        target = getAlivePlayers().find(p => p.id !== actor.id) || actor;
+      }
+
+      State.stack = {
+        attackerId: actor.id,
+        targetId: target.id,
+        cardName: card.name,
+        cardIcon: card.icon,
+        dmg: card.dmg,
+        acc: card.acc,
+        pierce: !!card.pierce,
+        drain: !!card.drain,
+        chainCount: 0,
+        history: [],
+        defenseCard: null
+      };
+
+      pushLog(`⚔️ ${actor.name} ▶ ${target.name} に【${card.name}(${card.dmg})】！`);
+      broadcastEvent({ kind: 'SFX', sound: 'attack' });
+      renderAll();
+      broadcastSync();
+
+      await runOverridePhase(overrideSec, sid);
+      await runDefensePhase(sid);
+      await runResolvePhase(sid);
+    }
+
+    // ---------- 11. ⚡ 割り込みフェーズ（Solo & Online同時対応！） ----------
+    function getEligibleOverrideHumanIds() {
+      return State.players
+        .filter(p => !p.isAI && ((p.alive && p.hand.some(c => c.type === 'override')) || (!p.alive && !p.curseUsed)))
+        .map(p => p.id);
+    }
+
+    function registerOverridePass(playerId) {
+      State.passedOverrideIds.add(playerId);
+      const eligibles = getEligibleOverrideHumanIds();
+      const allPassed = eligibles.every(id => State.passedOverrideIds.has(id));
+      broadcastSync();
+      renderAll();
+      if (allPassed && State.overrideResolveFn) {
+        State.overrideEndsAt = Math.min(State.overrideEndsAt, Date.now() + 200);
+        State.overrideResolveFn();
+      }
+    }
+
+    async function runOverridePhase(overrideSec, sid) {
+      State.phase = 'override';
+      State.passedOverrideIds = new Set();
+
+      // 端末回しモードは割り込み可能な人だけ順番に確認
+      if (State.mode === 'local') {
+        await runLocalOverrideLoop(sid);
+        return;
+      }
+
+      const eligibles = getEligibleOverrideHumanIds();
+      const durationMs = eligibles.length > 0 ? overrideSec * 1000 : 1500;
+      State.overrideMaxMs = durationMs;
+      State.overrideEndsAt = Date.now() + durationMs;
+
+      updateBanner('⚡ 割り込み受付中！数値を書き換えろ！', 'text-amber-300');
+      renderAll();
+      broadcastSync();
+
+      scheduleAIOverrides(sid);
+
+      await new Promise((resolve, reject) => {
+        State.overrideResolveFn = () => {
+          clearOverrideTimer();
+          if (sid !== State.sessionId) reject(new Error('SESSION_ABORTED'));
+          else resolve();
+        };
+
+        let lastWholeSec = Math.ceil(durationMs / 1000);
+        State.overrideInterval = setInterval(() => {
+          if (sid !== State.sessionId) {
+            clearOverrideTimer();
+            reject(new Error('SESSION_ABORTED'));
+            return;
+          }
+          const remain = State.overrideEndsAt - Date.now();
+          updateTimerBarDOM(remain, State.overrideMaxMs);
+
+          const curSec = Math.ceil(remain / 1000);
+          if (curSec < lastWholeSec && curSec > 0 && curSec <= 3) {
+            SoundFX.playTick(curSec === 1);
+            lastWholeSec = curSec;
+          }
+          if (remain <= 0) {
+            State.overrideResolveFn();
+          }
+        }, 50);
+      });
+    }
+
+    async function runLocalOverrideLoop(sid) {
+      let rounds = 0;
+      while (rounds < 5 && State.stack.chainCount < 8) {
+        let anyoneActed = false;
+        const order = [];
+        for (let offset = 1; offset <= State.players.length; offset++) {
+          order.push(State.players[(State.stack.attackerId + offset) % State.players.length]);
+        }
+        for (const p of order) {
+          const canOvr = p.alive && p.hand.some(c => c.type === 'override');
+          const canCurse = !p.alive && !p.curseUsed;
+          if (!canOvr && !canCurse) continue;
+
+          State.viewingPlayerIdx = p.id;
+          await promptPassDevice(
+            p,
+            '⚡ 割り込みチャンス！',
+            `${State.players[State.stack.attackerId].name}→${State.players[State.stack.targetId].name} (${State.stack.dmg}ダメ)`,
+            sid
+          );
+          updateBanner(`⚡ ${p.name} の割り込み判断`, 'text-amber-300');
+          renderAll();
+
+          const acted = await new Promise((resolve, reject) => {
+            State.overrideResolveFn = (didAct) => {
+              if (sid !== State.sessionId) reject(new Error('SESSION_ABORTED'));
+              else resolve(!!didAct);
+            };
+          });
+          if (acted) anyoneActed = true;
+          if (State.stack.chainCount >= 8) break;
+        }
+        if (!anyoneActed) break;
+        rounds++;
+      }
+    }
+
+    function clearOverrideTimer() {
+      if (State.overrideInterval) {
+        clearInterval(State.overrideInterval);
+        State.overrideInterval = null;
+      }
+      if (State.overrideRafId) {
+        cancelAnimationFrame(State.overrideRafId);
+        State.overrideRafId = null;
+      }
+    }
+
+    function updateTimerBarDOM(remainMs, maxMs) {
+      const pct = Math.max(0, Math.min(100, (remainMs / Math.max(1, maxMs)) * 100));
+      const bar = document.getElementById('timerBar');
+      const txt = document.getElementById('timerText');
+      if (bar) bar.style.width = `${pct}%`;
+      if (txt) txt.textContent = `${Math.max(0, remainMs / 1000).toFixed(1)}s`;
+    }
+
+    function syncGuestOverrideTimerLoop() {
+      if (State.overrideRafId) cancelAnimationFrame(State.overrideRafId);
+      if (State.phase !== 'override') return;
+
+      const tick = () => {
+        if (State.phase !== 'override') return;
+        const estServerNow = Date.now() + Net.clockOffset;
+        const remain = State.overrideEndsAt - estServerNow;
+        updateTimerBarDOM(remain, State.overrideMaxMs);
+        if (remain > 0) {
+          State.overrideRafId = requestAnimationFrame(tick);
+        }
+      };
+      State.overrideRafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleAIOverrides(sid) {
+      const aiPlayers = State.players.filter(p => p.isAI && (p.alive || !p.curseUsed));
+      const shuffled = [...aiPlayers].sort(() => Math.random() - 0.5);
+
+      shuffled.forEach((ai, idx) => {
+        const delay = 650 + idx * 720 + Math.random() * 480;
+        setTimeout(() => {
+          if (sid !== State.sessionId || State.phase !== 'override' || !State.stack) return;
+          if (State.stack.chainCount >= 8) return;
+
+          if (!ai.alive && !ai.curseUsed) {
+            if (State.stack.dmg >= 8 && Math.random() < 0.45) {
+              applyCurseOverride(ai, Math.random() < 0.6 ? 'mul2' : 'randomTarget');
+            }
+            return;
+          }
+
+          const decision = decideAIOverride(ai);
+          if (decision) applyOverrideCard(ai, decision.card, decision.newTargetId);
+        }, delay);
+      });
+    }
+
+    function applyOverrideCard(actor, card, newTargetId = null) {
+      if (!State.stack || State.phase !== 'override') return;
+      actor.hand = actor.hand.filter(c => c.uid !== card.uid);
+      State.selectedCardUid = null;
+      State.passedOverrideIds.delete(actor.id);
+      // 割り込みが入ったら他全員に再反応チャンスを与える（パスリセット）
+      if (State.mode === 'online') State.passedOverrideIds.clear();
+      hideTargetPicker();
+
+      State.stack.chainCount++;
+      if (State.stack.chainCount > State.stats.maxChain) State.stats.maxChain = State.stack.chainCount;
+
+      let label = card.name;
+      switch (card.op) {
+        case 'mul2':
+          State.stack.dmg = Math.min(999, State.stack.dmg * 2);
+          break;
+        case 'mul3':
+          State.stack.dmg = Math.min(999, State.stack.dmg * 3);
+          actor.hp = Math.max(1, actor.hp - 3);
+          break;
+        case 'gamble4':
+          State.stack.dmg = Math.min(999, State.stack.dmg * 4);
+          State.stack.acc = Math.min(State.stack.acc, 50);
+          break;
+        case 'plus8':
+          State.stack.dmg = Math.min(999, State.stack.dmg + 8);
+          break;
+        case 'halfDmg':
+          State.stack.dmg = Math.max(1, Math.ceil(State.stack.dmg / 2));
+          break;
+        case 'pierce':
+          State.stack.pierce = true;
+          break;
+        case 'redirect':
+          if (newTargetId !== null && State.players[newTargetId]?.alive && newTargetId !== State.stack.targetId) {
+            State.stack.targetId = newTargetId;
+            label = `👉${State.players[newTargetId].name}`;
+          }
+          break;
+      }
+
+      State.stack.history.push({ actorName: actor.name, icon: card.icon, label });
+      pushLog(`⚡ CHAIN${State.stack.chainCount}：${actor.name}【${label}】→ ${State.stack.dmg}ダメ`);
+
+      if (actor.isAI) {
+        const line = AI_PROFILES.find(p => p.name === actor.name)?.lines;
+        if (line) triggerEmoteEvent(actor.id, line[Math.floor(Math.random() * line.length)]);
+      }
+
+      broadcastEvent({ kind: 'SFX', sound: 'chain', val: State.stack.chainCount });
+      broadcastEvent({ kind: 'POP_DMG' });
+
+      if (State.mode !== 'local') {
+        const extend = Math.max(2600, (State.overrideEndsAt - Date.now()) + 1800);
+        const cap = State.mode === 'online' ? 6500 : 4200;
+        State.overrideEndsAt = Date.now() + Math.min(cap, extend);
+        State.overrideMaxMs = Math.max(State.overrideMaxMs, Math.min(cap, extend));
+      }
+
+      if (State.stack.dmg >= 30 && card.op !== 'halfDmg') {
+        broadcastEvent({ kind: 'CUTIN', sub: `CHAIN ×${State.stack.chainCount} OVERDRIVE!!`, main: `⚡ 威力 ${State.stack.dmg} 突破!!`, grad: 'from-amber-500 via-rose-600 to-purple-700' });
+      }
+
+      renderAll();
+      broadcastSync();
+
+      if (State.mode === 'local' && State.overrideResolveFn) {
+        State.overrideResolveFn(true);
+      }
+    }
+
+    function applyCurseOverride(actor, curseType) {
+      if (!State.stack || State.phase !== 'override' || actor.curseUsed) return;
+      actor.curseUsed = true;
+      State.stack.chainCount++;
+      let label = '';
+      if (curseType === 'mul2') {
+        State.stack.dmg = Math.min(999, State.stack.dmg * 2);
+        label = '呪い×2';
+      } else {
+        const alive = getAlivePlayers().filter(p => p.id !== State.stack.targetId);
+        if (alive.length > 0) {
+          const picked = alive[Math.floor(Math.random() * alive.length)];
+          State.stack.targetId = picked.id;
+          label = `呪い転嫁→${picked.name}`;
+        } else {
+          State.stack.dmg += 10;
+          label = '呪い+10';
+        }
+      }
+      State.stack.history.push({ actorName: actor.name, icon: '👻', label });
+      pushLog(`👻 ${actor.name} の墓場介入【${label}】！`);
+      broadcastEvent({ kind: 'SFX', sound: 'chain', val: State.stack.chainCount + 2 });
+      broadcastEvent({ kind: 'CUTIN', sub: 'DEAD MAN CURSE!!', main: `${actor.name} の執念：${label}`, grad: 'from-purple-800 via-fuchsia-700 to-rose-800' });
+
+      if (State.mode !== 'local') {
+        State.overrideEndsAt = Date.now() + 2400;
+        State.overrideMaxMs = Math.max(State.overrideMaxMs, 2400);
+      }
+
+      renderAll();
+      broadcastSync();
+
+      if (State.mode === 'local' && State.overrideResolveFn) {
+        State.overrideResolveFn(true);
+      }
+    }
+
+    // ---------- 12. 防御フェーズ ----------
+    async function runDefensePhase(sid) {
+      State.phase = 'defense';
+      const target = State.players[State.stack.targetId];
+      const defCards = target.hand.filter(c => c.type === 'defense');
+
+      if (defCards.length === 0) {
+        updateBanner(`🛡️ ${target.name} は防御札なし！直撃の危機！`, 'text-rose-400');
+        renderAll();
+        broadcastSync();
+        await sleep(550, sid);
+        return;
+      }
+
+      if (target.isAI) {
+        updateBanner(`🛡️ ${target.name} が防御を選択中…`, 'text-cyan-300');
+        renderAll();
+        broadcastSync();
+        await sleep(580, sid);
+        const picked = chooseAIDefense(target, State.stack);
+        if (picked) {
+          target.hand = target.hand.filter(c => c.uid !== picked.uid);
+          State.stack.defenseCard = picked;
+          pushLog(`🛡️ ${target.name} は【${picked.name}】を構えた！`);
+          broadcastEvent({ kind: 'SFX', sound: 'def' });
+          renderAll();
+          broadcastSync();
+          await sleep(450, sid);
+        }
+      } else {
+        if (State.mode === 'local') {
+          State.viewingPlayerIdx = target.id;
+          await promptPassDevice(target, '🛡️ 防御フェーズ！', `威力【${State.stack.dmg} / 命中${State.stack.acc}%】が飛来！`, sid);
+        }
+        updateBanner(`🛡️ ${target.name} に ${State.stack.dmg} ダメージ飛来！`, 'text-cyan-300');
+        renderAll();
+        broadcastSync();
+
+        const chosen = await new Promise((resolve, reject) => {
+          State.defenseResolveFn = (card) => {
+            if (sid !== State.sessionId) reject(new Error('SESSION_ABORTED'));
+            else resolve(card);
+          };
+        });
+
+        if (chosen) {
+          target.hand = target.hand.filter(c => c.uid !== chosen.uid);
+          State.stack.defenseCard = chosen;
+          pushLog(`🛡️ ${target.name} は【${chosen.name}】を構えた！`);
+          broadcastEvent({ kind: 'SFX', sound: 'def' });
+          renderAll();
+          broadcastSync();
+          await sleep(340, sid);
+        }
+      }
+    }
+
+    // ---------- 13. 0.48秒の無音タメ → 解決爆発フェーズ ----------
+    async function runResolvePhase(sid) {
+      State.phase = 'resolving';
+      const st = State.stack;
+      const attacker = State.players[st.attackerId];
+      const target = State.players[st.targetId];
+      const def = st.defenseCard;
+
+      updateBanner('💥 解決演算中…', 'text-white');
+      renderAll();
+      broadcastSync();
+
+      const hasProb = (st.acc < 100) || (def && ((def.reflect && def.reflect < 100) || def.dodge));
+      const isBig = st.dmg >= 16 || st.chainCount >= 2;
+      await sleep((isBig || hasProb) ? 480 : 220, sid);
+
+      // 1) 命中判定
+      if (st.acc < 100) {
+        const hitOk = await runAuthoritativeRoulette(`命中判定 (${st.acc}%)`, st.acc, sid);
+        if (!hitOk) {
+          pushLog(`💨 奇跡の回避！威力 ${st.dmg} は空を切った！`);
+          broadcastEvent({ kind: 'SFX', sound: 'miss' });
+          broadcastEvent({ kind: 'CUTIN', sub: 'MISS!!', main: '💨 攻撃は外れた！！', grad: 'from-slate-700 to-slate-900' });
+          broadcastEvent({ kind: 'FLOAT', text: 'MISS!!', extraClass: 'text-slate-200 text-3xl' });
+          broadcastSync();
+          await sleep(920, sid);
+          return;
+        }
+      }
+
+      // 2) 反射判定
+      if (def && def.reflect) {
+        const refOk = def.reflect >= 100 ? true : await runAuthoritativeRoulette(`🪞 反射判定 (${def.reflect}%)`, def.reflect, sid);
+        if (refOk) {
+          let victim = attacker.alive ? attacker : target;
+          let cutinMsg = `🪞 ${st.dmg} ダメージを全反射！！`;
+          if (attacker.id === target.id) {
+            const others = getAlivePlayers().filter(p => p.id !== target.id);
+            if (others.length > 0) {
+              victim = others[Math.floor(Math.random() * others.length)];
+              cutinMsg = `🪞 乱反射▶ ${victim.name} へ${st.dmg}ダメ！`;
+            } else {
+              pushLog(`🪞 セルフ反射で攻撃が霧散した！`);
+              broadcastEvent({ kind: 'SFX', sound: 'reflect' });
+              await sleep(600, sid);
+              return;
+            }
+          }
+          broadcastEvent({ kind: 'SFX', sound: 'reflect' });
+          broadcastEvent({ kind: 'FLASH', color: 'rgba(0, 229, 255, 0.45)' });
+          broadcastEvent({ kind: 'CUTIN', sub: 'MIRROR REFLECT!!', main: cutinMsg, grad: 'from-cyan-500 via-blue-600 to-indigo-700' });
+          await sleep(520, sid);
+          await applyDamageWithExplosion(victim, target, st.dmg, false, sid);
+          return;
+        }
+        pushLog(`💔 ${target.name} の反射鏡が砕けた！直撃する！`);
+        broadcastEvent({ kind: 'SFX', sound: 'miss' });
+        broadcastSync();
+        await sleep(320, sid);
+      }
+
+      // 3) 回避判定
+      if (def && def.dodge) {
+        const dodgeOk = await runAuthoritativeRoulette(`💨 見切り回避 (${def.dodge}%)`, def.dodge, sid);
+        if (dodgeOk) {
+          pushLog(`💨 ${target.name} が【見切り】で完全回避！`);
+          broadcastEvent({ kind: 'SFX', sound: 'reflect' });
+          broadcastEvent({ kind: 'CUTIN', sub: 'PERFECT DODGE!!', main: '💨 華麗に見切った！！', grad: 'from-emerald-500 to-cyan-700' });
+          broadcastEvent({ kind: 'FLOAT', text: 'DODGE!', extraClass: 'text-emerald-300 text-3xl' });
+          broadcastSync();
+          await sleep(880, sid);
+          return;
+        }
+      }
+
+      // 4) 最終ダメージ計算
+      let finalDmg = st.dmg;
+      if (def && (def.block || def.half)) {
+        if (st.pierce) {
+          pushLog(`💀 盾破壊！${target.name} の【${def.name}】を粉砕！`);
+        } else if (def.half) {
+          finalDmg = Math.ceil(finalDmg / 2);
+        } else if (def.block) {
+          finalDmg = Math.max(0, finalDmg - def.block);
+        }
+      }
+
+      await applyDamageWithExplosion(target, attacker, finalDmg, st.drain, sid);
+    }
+
+    async function runAuthoritativeRoulette(label, chance, sid) {
+      const roll = Math.random() * 100;
+      const success = roll < chance;
+      const spinMs = 740;
+      broadcastEvent({ kind: 'ROULETTE', label, chance, roll, success, spinMs });
+      await sleep(spinMs + 480, sid);
+      return success;
+    }
+
+    async function animateRouletteUI(label, chance, roll, success, spinMs) {
+      const box = document.getElementById('rouletteBox');
+      const zone = document.getElementById('rouletteSuccessZone');
+      const needle = document.getElementById('rouletteNeedle');
+      const lbl = document.getElementById('rouletteLabel');
+      const resTxt = document.getElementById('rouletteResultText');
+
+      lbl.textContent = label;
+      zone.style.width = `${chance}%`;
+      resTxt.textContent = '・・・';
+      resTxt.className = 'font-num font-black text-xl text-amber-300';
+      box.classList.remove('hidden');
+
+      const steps = 12;
+      const stepDelay = Math.max(28, Math.floor(spinMs / steps));
+      for (let i = 0; i < steps; i++) {
+        const pos = i === steps - 1 ? roll : Math.random() * 98;
+        needle.style.left = `calc(${pos}% - 3px)`;
+        if (i % 3 === 0) SoundFX.playTick(i > 8);
+        await new Promise(r => setTimeout(r, stepDelay));
+      }
+
+      resTxt.textContent = success ? 'SUCCESS!!' : 'FAILED...';
+      resTxt.className = success
+        ? 'font-num font-black text-2xl text-emerald-400 animate-pop'
+        : 'font-num font-black text-2xl text-rose-500 animate-pop';
+
+      clearTimeout(box._t);
+      box._t = setTimeout(() => box.classList.add('hidden'), 460);
+    }
+
+    async function applyDamageWithExplosion(victim, dealer, dmg, drain, sid) {
+      if (dmg > State.stats.maxDmg) {
+        State.stats.maxDmg = dmg;
+        if (dmg > State.record.bestDmg) {
+          State.record.bestDmg = dmg;
+          SafeStore.set('ovr_bestDmg', dmg);
+        }
+      }
+
+      victim.hp = Math.max(0, victim.hp - dmg);
+      broadcastEvent({ kind: 'SFX', sound: 'hit', val: dmg });
+
+      if (dmg >= 20) {
+        broadcastEvent({ kind: 'SHAKE', level: 'lg' });
+        broadcastEvent({ kind: 'FLASH', color: dmg >= 30 ? 'rgba(255, 184, 0, 0.5)' : 'rgba(255, 46, 95, 0.42)' });
+        broadcastEvent({ kind: 'BURST', rainbow: true });
+      } else if (dmg > 0) {
+        broadcastEvent({ kind: 'SHAKE', level: 'sm' });
+        broadcastEvent({ kind: 'BURST', rainbow: false });
+      }
+
+      broadcastEvent({ kind: 'FLOAT', text: `-${dmg}`, extraClass: dmg >= 25 ? 'rainbow-text text-5xl' : 'text-rose-400 text-3xl' });
+
+      if (drain && dmg > 0 && dealer.alive) {
+        const healAmt = Math.ceil(dmg / 2);
+        dealer.hp = Math.min(dealer.maxHp, dealer.hp + healAmt);
+        pushLog(`💥 ${victim.name} に ${dmg} ダメ！${dealer.name} が ${healAmt} 吸収！`);
+      } else {
+        pushLog(`💥 ${victim.name} に【${dmg} ダメージ】直撃！(残HP:${victim.hp})`);
+      }
+
+      if (victim.hp <= 0 && victim.alive) {
+        victim.alive = false;
+        victim.elimOrder = State.players.filter(p => !p.alive).length;
+        await sleep(280, sid);
+        broadcastEvent({ kind: 'CUTIN', sub: 'KNOCK OUT!!', main: `💀 ${victim.name} 撃破！！`, grad: 'from-rose-700 via-red-600 to-black' });
+        pushLog(`💀 ${victim.name} が脱落！（1回だけ「👻呪い介入」可能）`);
+      }
+
+      renderAll();
+      broadcastSync();
+      await sleep(dmg >= 25 ? 1050 : 720, sid);
+    }
+
+    // ---------- 14. クセ強AI思考ロジック ----------
+    function chooseAIMainAction(ai) {
+      const aliveEnemies = getAlivePlayers().filter(p => p.id !== ai.id);
+      const leaderId = getLeaderId();
+
+      const healCard = ai.hand.find(c => c.type === 'support');
+      if (healCard && ai.hp <= Math.floor(ai.maxHp * 0.45) && Math.random() < 0.78) {
+        return { card: healCard, targetId: ai.id };
+      }
+
+      const atkCards = ai.hand.filter(c => c.type === 'attack');
+      let chosen = atkCards[0] || ai.hand[0];
+      if (atkCards.length > 0) {
+        if (ai.trait === 'gambler') {
+          chosen = atkCards.find(c => c.id === 'atk_thunder') || atkCards[Math.floor(Math.random() * atkCards.length)];
+        } else if (ai.trait === 'berserk') {
+          chosen = [...atkCards].sort((a, b) => b.dmg - a.dmg)[0];
+        } else {
+          chosen = atkCards[Math.floor(Math.random() * atkCards.length)];
+        }
+      }
+
+      let target = aliveEnemies[Math.floor(Math.random() * aliveEnemies.length)];
+      const killable = aliveEnemies.find(p => p.hp <= (chosen.dmg || 8));
+      if (killable && Math.random() < 0.75) target = killable;
+      else if (leaderId !== -1 && leaderId !== ai.id && (ai.trait === 'tactician' || Math.random() < 0.55)) {
+        target = State.players[leaderId];
+      }
+      return { card: chosen, targetId: target.id };
+    }
+
+    function decideAIOverride(ai) {
+      const ovrCards = ai.hand.filter(c => c.type === 'override');
+      if (!ovrCards.length || !State.stack) return null;
+      const st = State.stack;
+      const leaderId = getLeaderId();
+      const others = getAlivePlayers().filter(p => p.id !== ai.id && p.id !== st.targetId);
+
+      // 自分が狙われている時は「対象変更」か「÷2減衰」を最優先！
+      if (st.targetId === ai.id) {
+        const redir = ovrCards.find(c => c.op === 'redirect');
+        if (redir && others.length > 0) {
+          const dest = (leaderId !== -1 && leaderId !== ai.id && leaderId !== st.targetId)
+            ? State.players[leaderId]
+            : others[Math.floor(Math.random() * others.length)];
+          return { card: redir, newTargetId: dest.id };
+        }
+        const half = ovrCards.find(c => c.op === 'halfDmg');
+        if (half && st.dmg >= 12) return { card: half, newTargetId: null };
+        return null;
+      }
+
+      // 他人の大ダメージを面白半分に妨害することも
+      if (st.dmg >= 28 && ai.trait === 'cautious') {
+        const half = ovrCards.find(c => c.op === 'halfDmg');
+        if (half && Math.random() < 0.55) return { card: half, newTargetId: null };
+      }
+
+      let urge = 0.28;
+      if (st.targetId === leaderId) urge += 0.34;
+      if (ai.trait === 'berserk') urge += 0.28;
+      if (ai.trait === 'gambler') urge += 0.24;
+      if (st.dmg >= 24) urge += 0.14;
+      if (Math.random() > urge) return null;
+
+      const boosts = ovrCards.filter(c => c.op !== 'redirect' && c.op !== 'halfDmg');
+      if (boosts.length > 0) {
+        if (ai.trait === 'gambler') {
+          const g = boosts.find(c => c.op === 'gamble4');
+          if (g) return { card: g, newTargetId: null };
+        }
+        const pick = boosts[Math.floor(Math.random() * boosts.length)];
+        if (pick.op === 'mul3' && ai.hp <= 6) return null;
+        return { card: pick, newTargetId: null };
+      }
+
+      const redir = ovrCards.find(c => c.op === 'redirect');
+      if (redir && leaderId !== -1 && leaderId !== ai.id && leaderId !== st.targetId && st.dmg >= 12) {
+        return { card: redir, newTargetId: leaderId };
+      }
+      return null;
+    }
+
+    function chooseAIDefense(ai, st) {
+      const defs = ai.hand.filter(c => c.type === 'defense');
+      if (!defs.length) return null;
+      const usable = st.pierce ? defs.filter(c => c.reflect || c.dodge) : defs;
+      if (!usable.length) return null;
+
+      if (st.dmg >= 16) {
+        return usable.find(c => c.id === 'def_godmir')
+          || usable.find(c => c.reflect)
+          || usable.find(c => c.half)
+          || usable.find(c => c.dodge)
+          || usable[0];
+      }
+      if (st.dmg <= 7 && ai.hp > 25 && Math.random() < 0.4) return null;
+      return usable.find(c => c.block) || usable[0];
+    }
+
+    // ---------- 15. ユーザー入力（Host / Local / Guest 統合） ----------
+    function onCardClick(uid) {
+      SoundFX.init();
+      if (State.pendingActionLock) return;
+
+      const player = State.players[State.viewingPlayerIdx];
+      if (!player || player.isAI) return;
+      const card = player.hand.find(c => c.uid === uid);
+      if (!card) return;
+
+      if (State.phase === 'main') {
+        if (State.activeTurnIdx !== player.id) return;
+        if (card.type !== 'attack' && card.type !== 'support') {
+          showToast('自分の手番は「赤(攻撃)」か「緑(補助)」！');
+          return;
+        }
+        SoundFX.playClick();
+        if (card.type === 'support') {
+          dispatchMainAction(card, player.id);
+          return;
+        }
+        const enemies = getAlivePlayers().filter(p => p.id !== player.id);
+        if (enemies.length === 1) {
+          dispatchMainAction(card, enemies[0].id);
+        } else {
+          State.selectedCardUid = (State.selectedCardUid === uid) ? null : uid;
+          renderAll();
+          if (State.selectedCardUid) {
+            openTargetPicker(`🎯【${card.icon}${card.name}】を誰に撃つ？`, enemies, tid => dispatchMainAction(card, tid));
+          } else {
+            hideTargetPicker();
+          }
+        }
+      } else if (State.phase === 'override') {
+        if (!player.alive) return;
+        if (card.type !== 'override') {
+          showToast('今は⚡割り込みカードだけ使える！');
+          return;
+        }
+        SoundFX.playClick();
+        if (card.op === 'redirect') {
+          const candidates = getAlivePlayers().filter(p => p.id !== State.stack.targetId);
+          if (!candidates.length) return;
+          if (candidates.length === 1) {
+            dispatchOverrideAction(card, candidates[0].id);
+          } else {
+            State.selectedCardUid = (State.selectedCardUid === uid) ? null : uid;
+            renderAll();
+            if (State.selectedCardUid) {
+              openTargetPicker('👉 誰に攻撃を押し付ける？', candidates, tid => dispatchOverrideAction(card, tid));
+            } else {
+              hideTargetPicker();
+            }
+          }
+        } else {
+          dispatchOverrideAction(card, null);
+        }
+      } else if (State.phase === 'defense') {
+        if (!State.stack || State.stack.targetId !== player.id) return;
+        if (card.type !== 'defense') {
+          showToast('今は🛡️防御・反射(青)を選ぼう！');
+          return;
+        }
+        if (State.stack.pierce && (card.block || card.half)) {
+          showToast('💀 盾破壊中！反射か見切りしか効かない！');
+          return;
+        }
+        SoundFX.playClick();
+        dispatchDefenseAction(card);
+      }
+    }
+
+    function dispatchMainAction(card, targetId) {
+      State.selectedCardUid = null;
+      hideTargetPicker();
+      if (State.mode === 'online' && !Net.isHost && Net.hostConn) {
+        State.pendingActionLock = true;
+        Net.hostConn.send({ type: 'MAIN_ACTION', cardUid: card.uid, targetId });
+        setTimeout(() => { State.pendingActionLock = false; }, 350);
+      } else if (State.humanMainResolve) {
+        const fn = State.humanMainResolve;
+        State.humanMainResolve = null;
+        fn({ card, targetId });
+      }
+    }
+
+    function dispatchOverrideAction(card, newTargetId) {
+      State.selectedCardUid = null;
+      hideTargetPicker();
+      if (State.mode === 'online' && !Net.isHost && Net.hostConn) {
+        State.pendingActionLock = true;
+        Net.hostConn.send({ type: 'OVERRIDE_ACTION', cardUid: card.uid, newTargetId });
+        setTimeout(() => { State.pendingActionLock = false; }, 350);
+      } else {
+        applyOverrideCard(State.players[State.viewingPlayerIdx], card, newTargetId);
+      }
+    }
+
+    function dispatchCurse(curseType) {
+      SoundFX.init();
+      SoundFX.playClick();
+      if (State.mode === 'online' && !Net.isHost && Net.hostConn) {
+        Net.hostConn.send({ type: 'CURSE_ACTION', curseType });
+      } else {
+        applyCurseOverride(State.players[State.viewingPlayerIdx], curseType);
+      }
+    }
+
+    function passOverride() {
+      SoundFX.init();
+      SoundFX.playClick();
+      if (State.phase !== 'override') return;
+      State.selectedCardUid = null;
+      hideTargetPicker();
+
+      if (State.mode === 'local') {
+        if (State.overrideResolveFn) State.overrideResolveFn(false);
+        return;
+      }
+      if (State.mode === 'online' && !Net.isHost && Net.hostConn) {
+        Net.hostConn.send({ type: 'OVERRIDE_PASS' });
+        showToast('パスしました — 解決待ち');
+        return;
+      }
+      registerOverridePass(State.viewingPlayerIdx);
+      showToast('パスしました');
+    }
+
+    function dispatchDefenseAction(card) {
+      if (State.mode === 'online' && !Net.isHost && Net.hostConn) {
+        State.pendingActionLock = true;
+        Net.hostConn.send({ type: 'DEFENSE_ACTION', cardUid: card ? card.uid : null });
+        setTimeout(() => { State.pendingActionLock = false; }, 350);
+      } else if (State.defenseResolveFn) {
+        const fn = State.defenseResolveFn;
+        State.defenseResolveFn = null;
+        fn(card);
+      }
+    }
+
+    function onOpponentCardTap(oppId) {
+      if (!State.selectedCardUid) return;
+      const btn = document.querySelector(`#targetPickerButtons button[data-tid="${oppId}"]`);
+      if (btn) btn.click();
+    }
+
+    function openTargetPicker(promptText, candidates, onPick) {
+      const bar = document.getElementById('targetPickerBar');
+      const prompt = document.getElementById('targetPickerPrompt');
+      const btns = document.getElementById('targetPickerButtons');
+      prompt.textContent = promptText;
+      btns.innerHTML = '';
+      candidates.forEach(c => {
+        const b = document.createElement('button');
+        b.dataset.tid = c.id;
+        b.className = 'btn-3d px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] shadow';
+        b.textContent = `${c.avatar} ${c.name} (${c.hp})`;
+        b.onclick = () => onPick(c.id);
+        btns.appendChild(b);
+      });
+      bar.classList.remove('hidden');
+      renderOpponents();
+    }
+
+    function hideTargetPicker() {
+      document.getElementById('targetPickerBar').classList.add('hidden');
+    }
+
+    function promptPassDevice(player, hint, detail, sid) {
+      return new Promise((resolve, reject) => {
+        const modal = document.getElementById('passDeviceModal');
+        document.getElementById('passAvatar').textContent = player.avatar;
+        document.getElementById('passPhaseHint').textContent = hint;
+        document.getElementById('passPlayerName').textContent = `${player.name} の画面`;
+        document.getElementById('passDetailMsg').textContent = detail;
+        modal.classList.remove('hidden');
+        document.getElementById('passConfirmBtn').onclick = () => {
+          SoundFX.init();
+          SoundFX.playClick();
+          modal.classList.add('hidden');
+          if (sid !== State.sessionId) reject(new Error('SESSION_ABORTED'));
+          else resolve();
+        };
+      });
+    }
+
+    // ---------- 16. 演出ヘルパー ----------
+    function triggerCutin(sub, main, gradientCls) {
+      const layer = document.getElementById('cutinLayer');
+      const bar = document.getElementById('cutinBar');
+      document.getElementById('cutinSub').textContent = sub;
+      document.getElementById('cutinMain').textContent = main;
+      bar.className = `w-[125%] py-3.5 px-6 flex flex-col items-center justify-center border-y-4 border-white/90 shadow-2xl bg-gradient-to-r ${gradientCls}`;
+      layer.classList.remove('hidden');
+      bar.classList.remove('cutin-active');
+      void bar.offsetWidth;
+      bar.classList.add('cutin-active');
+      clearTimeout(layer._t);
+      layer._t = setTimeout(() => layer.classList.add('hidden'), 940);
+    }
+
+    function triggerFlash(color) {
+      const fl = document.getElementById('flashOverlay');
+      fl.style.backgroundColor = color;
+      fl.style.opacity = '1';
+      setTimeout(() => { fl.style.opacity = '0'; }, 110);
+    }
+
+    function triggerShake(level) {
+      const shell = document.getElementById('appShell');
+      shell.classList.remove('animate-shake-sm', 'animate-shake-lg');
+      void shell.offsetWidth;
+      shell.classList.add(level === 'lg' ? 'animate-shake-lg' : 'animate-shake-sm');
+    }
+
+    function spawnFloatingText(text, extraClass) {
+      const el = document.createElement('div');
+      el.className = `fixed left-1/2 top-[38%] z-50 font-num font-black pointer-events-none float-dmg drop-shadow-[0_4px_14px_rgba(0,0,0,0.92)] ${extraClass}`;
+      el.textContent = text;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1200);
+    }
+
+    // ---------- 17. 全体レンダリング ----------
+    function renderAll() {
+      document.getElementById('turnCounterBadge').textContent = `T${State.turnNumber}`;
+      const roomPill = document.getElementById('onlineRoomPill');
+      if (State.mode === 'online' && Net.roomCode) {
+        roomPill.textContent = `ROOM ${Net.roomCode}`;
+        roomPill.classList.remove('hidden');
+      } else {
+        roomPill.classList.add('hidden');
+      }
+      document.getElementById('battleLogTicker').textContent = State.latestLog;
+      const pb = document.getElementById('phaseBanner');
+      pb.textContent = State.phaseBannerText || '▶ 進行中';
+      pb.className = `text-[11px] sm:text-xs font-black tracking-wide truncate ${State.phaseBannerClass}`;
+
+      renderOpponents();
+      renderStackArena();
+      renderSelfPanel();
+    }
+
+    function renderOpponents() {
+      const grid = document.getElementById('opponentsGrid');
+      const viewing = State.players[State.viewingPlayerIdx];
+      if (!viewing) return;
+      const others = State.players.filter(p => p.id !== viewing.id);
+      const leaderId = getLeaderId();
+
+      // ターゲット選択中の候補IDを把握
+      const pickerVisible = !document.getElementById('targetPickerBar').classList.contains('hidden');
+      const pickableIds = pickerVisible
+        ? Array.from(document.querySelectorAll('#targetPickerButtons button')).map(b => parseInt(b.dataset.tid, 10))
+        : [];
+
+      grid.className = others.length <= 2
+        ? 'shrink-0 grid grid-cols-2 gap-1.5'
+        : others.length === 3
+          ? 'shrink-0 grid grid-cols-3 gap-1.5'
+          : 'shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-1.5';
+
+      grid.innerHTML = '';
+      others.forEach(p => {
+        const isTurn = State.activeTurnIdx === p.id && State.phase === 'main';
+        const isTarget = State.stack && State.stack.targetId === p.id;
+        const isLeader = p.id === leaderId && p.alive;
+        const isPassed = State.phase === 'override' && State.passedOverrideIds.has(p.id);
+        const isPickable = pickableIds.includes(p.id);
+
+        const hpPct = Math.max(0, (p.hp / p.maxHp) * 100);
+        const prevTrail = State.hpTrails[p.id] ?? hpPct;
+        const hpColor = hpPct > 50 ? 'from-emerald-500 to-teal-400' : hpPct > 25 ? 'from-amber-500 to-yellow-400' : 'from-rose-600 to-red-400';
+        const cardCount = p.handCount !== undefined ? p.handCount : (p.hand ? p.hand.length : 0);
+
+        const el = document.createElement('div');
+        el.onclick = () => onOpponentCardTap(p.id);
+        el.className = `relative rounded-xl px-2 py-1.5 border transition-all ${
+          !p.alive
+            ? 'bg-slate-950/60 border-slate-800/70 opacity-45 grayscale'
+            : isPickable
+              ? 'bg-amber-950/40 border-amber-400 pickable-rival'
+              : isTarget
+                ? 'bg-rose-950/55 border-2 border-rose-500 shadow-[0_0_16px_rgba(255,46,95,0.45)]'
+                : isTurn
+                  ? 'bg-slate-900 border-2 border-cyan-400 shadow-[0_0_12px_rgba(0,229,255,0.28)]'
+                  : 'bg-[#121629]/92 border-slate-700/75'
+        }`;
+
+        el.innerHTML = `
+          <div id="emoteAnchor-${p.id}" class="pointer-events-none absolute -bottom-2 right-1 z-30"></div>
+          ${isTarget ? '<div class="absolute -top-1.5 right-1.5 px-1.5 py-0.2 rounded bg-rose-600 text-[8px] font-black text-white shadow">🎯</div>' : ''}
+          ${isLeader ? '<div class="absolute -top-1.5 left-1.5 px-1 rounded bg-amber-400 text-[8px] font-black text-slate-950 shadow">👑</div>' : ''}
+          ${isPassed && p.alive ? '<div class="absolute top-0.5 right-1 text-[8px] font-black text-slate-400">PASS</div>' : ''}
+          <div class="flex items-center gap-1.5">
+            <div class="text-xl leading-none shrink-0">${p.alive ? p.avatar : '💀'}</div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[11px] font-black text-white truncate">${escapeHtml(p.name)}</span>
+                <span class="text-[9px] font-bold text-slate-400 shrink-0">${p.alive ? `🃏${cardCount}` : 'KO'}</span>
+              </div>
+              <div class="flex items-center justify-between text-[9px] font-num font-bold leading-tight mt-0.5">
+                <span class="text-slate-400 truncate">${escapeHtml(p.tag)}</span>
+                <span class="${hpPct <= 25 ? 'text-rose-400' : 'text-emerald-300'}">${p.hp}/${p.maxHp}</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden mt-0.5 relative">
+                <div class="hp-trail absolute inset-y-0 left-0 bg-amber-200/80" data-trail-id="${p.id}" style="width:${prevTrail}%"></div>
+                <div class="hp-main absolute inset-y-0 left-0 bg-gradient-to-r ${hpColor}" style="width:${hpPct}%"></div>
+              </div>
+            </div>
+          </div>
+        `;
+        grid.appendChild(el);
+
+        // 遅延ゴーストHPアニメーション適用
+        if (prevTrail !== hpPct) {
+          requestAnimationFrame(() => {
+            const tr = el.querySelector(`[data-trail-id="${p.id}"]`);
+            if (tr) tr.style.width = `${hpPct}%`;
+          });
+          State.hpTrails[p.id] = hpPct;
+        }
+      });
+    }
+
+    function renderStackArena() {
+      const panel = document.getElementById('arenaPanel');
+      const timerTrack = document.getElementById('timerTrack');
+      const timerText = document.getElementById('timerText');
+      const showTimer = State.phase === 'override' && State.mode !== 'local';
+      timerTrack.classList.toggle('hidden', !showTimer);
+      timerText.classList.toggle('hidden', !showTimer);
+      panel.classList.toggle('arena-override', State.phase === 'override');
+
+      if (!State.stack) {
+        panel.classList.remove('rainbow-border');
+        document.getElementById('stackIdleView').classList.remove('hidden');
+        document.getElementById('stackActiveView').classList.add('hidden');
+        document.getElementById('idleMainMsg').textContent = State.idleMain || 'ターン進行中…';
+        document.getElementById('idleSubMsg').textContent = State.idleSub || '';
+        return;
+      }
+
+      document.getElementById('stackIdleView').classList.add('hidden');
+      document.getElementById('stackActiveView').classList.remove('hidden');
+
+      const st = State.stack;
+      document.getElementById('stackAttacker').textContent = State.players[st.attackerId]?.name || '?';
+      document.getElementById('stackCardName').textContent = `${st.cardIcon}${st.cardName}`;
+      document.getElementById('stackTarget').textContent = State.players[st.targetId]?.name || '?';
+
+      const dmgEl = document.getElementById('stackDamageNum');
+      dmgEl.textContent = st.dmg;
+
+      if (st.dmg >= 30) {
+        dmgEl.className = 'font-num font-black text-5xl sm:text-6xl leading-[1.02] rainbow-text';
+        panel.classList.add('rainbow-border');
+      } else if (st.dmg >= 18) {
+        dmgEl.className = 'font-num font-black text-5xl sm:text-6xl leading-[1.02] text-amber-300 drop-shadow-[0_0_20px_rgba(255,184,0,0.75)]';
+        panel.classList.remove('rainbow-border');
+      } else {
+        dmgEl.className = 'font-num font-black text-5xl sm:text-6xl leading-[1.02] text-rose-400 drop-shadow-[0_0_16px_rgba(255,46,95,0.65)]';
+        panel.classList.remove('rainbow-border');
+      }
+
+      const accEl = document.getElementById('stackAccBadge');
+      accEl.textContent = `命中 ${st.acc}%`;
+      accEl.className = st.acc <= 55
+        ? 'px-2 py-0.5 rounded-md bg-purple-600/35 border border-fuchsia-400 text-[11px] font-num font-black text-fuchsia-200 animate-pulse'
+        : 'px-2 py-0.5 rounded-md bg-slate-900 border border-slate-600 text-[11px] font-num font-black text-emerald-300';
+
+      const flags = document.getElementById('stackFlagsRow');
+      const flagHtml = [];
+      if (st.chainCount > 0) flagHtml.push(`<span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400 text-[9px] font-black text-amber-300">⚡${st.chainCount}連</span>`);
+      if (st.pierce) flagHtml.push(`<span class="px-1.5 py-0.5 rounded bg-rose-600/30 border border-rose-400 text-[9px] font-black text-rose-200">💀盾破壊</span>`);
+      if (st.drain) flagHtml.push(`<span class="px-1.5 py-0.5 rounded bg-pink-600/30 border border-pink-400 text-[9px] font-black text-pink-200">🩸吸収</span>`);
+      flags.innerHTML = flagHtml.join('');
+
+      document.getElementById('stackChainHistory').innerHTML = st.history.map(h =>
+        `<span class="px-1.5 py-0.5 rounded-full bg-slate-950/90 border border-amber-400/45 text-[9px] font-bold text-amber-200 whitespace-nowrap">${h.icon}${escapeHtml(h.actorName)}:${escapeHtml(h.label)}</span>`
+      ).join('');
+
+      const defEl = document.getElementById('stackDefenseBadge');
+      if (st.defenseCard) {
+        defEl.classList.remove('hidden');
+        defEl.textContent = `🛡️ ${State.players[st.targetId]?.name}：${st.defenseCard.icon}${st.defenseCard.name} (${st.defenseCard.short})`;
+      } else {
+        defEl.classList.add('hidden');
+      }
+    }
+
+    function renderSelfPanel() {
+      const p = State.players[State.viewingPlayerIdx];
+      if (!p) return;
+
+      document.getElementById('selfAvatar').textContent = p.alive ? p.avatar : '💀';
+      const isLeader = getLeaderId() === p.id && p.alive;
+      document.getElementById('selfName').textContent = `${p.name}${isLeader ? ' 👑' : ''}${!p.alive ? ' (脱落)' : ''}`;
+      document.getElementById('selfHpText').textContent = `${p.hp}/${p.maxHp}`;
+
+      const pct = Math.max(0, (p.hp / p.maxHp) * 100);
+      const prevTrail = State.hpTrails[p.id] ?? pct;
+      const trail = document.getElementById('selfHpTrail');
+      const bar = document.getElementById('selfHpBar');
+      trail.style.width = `${prevTrail}%`;
+      bar.style.width = `${pct}%`;
+      bar.className = `hp-main absolute inset-y-0 left-0 bg-gradient-to-r ${
+        pct > 50 ? 'from-emerald-500 to-cyan-400' : pct > 25 ? 'from-amber-500 to-yellow-400' : 'from-rose-600 to-red-400'
+      }`;
+      if (prevTrail !== pct) {
+        requestAnimationFrame(() => { trail.style.width = `${pct}%`; });
+        State.hpTrails[p.id] = pct;
+      }
+
+      // コンテキストアクションボタン
+      const actArea = document.getElementById('actionButtonsArea');
+      actArea.innerHTML = '';
+
+      if (State.phase === 'override') {
+        const iPassed = State.passedOverrideIds.has(p.id);
+        if (!p.alive && !p.curseUsed) {
+          actArea.innerHTML += `
+            <button onclick="dispatchCurse('mul2')" class="btn-3d px-2.5 py-1.5 rounded-xl bg-purple-600 text-white font-black text-[11px] shadow-[0_3px_0_#4c1d95]">👻×2</button>
+            <button onclick="dispatchCurse('randomTarget')" class="btn-3d px-2.5 py-1.5 rounded-xl bg-fuchsia-600 text-white font-black text-[11px] shadow-[0_3px_0_#701a75]">👻転嫁</button>
+          `;
+        }
+        actArea.innerHTML += `
+          <button onclick="passOverride()" ${iPassed && State.mode === 'online' ? 'disabled' : ''} class="btn-3d px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-black text-[11px] border border-slate-500">
+            ${iPassed && State.mode === 'online' ? '待機中…' : 'パス ⏭'}
+          </button>
+        `;
+      } else if (State.phase === 'defense' && State.stack && State.stack.targetId === p.id) {
+        actArea.innerHTML = `
+          <button onclick="dispatchDefenseAction(null)" class="btn-3d px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-black text-[11px] shadow-[0_3px_0_#4c0519]">
+            受ける
+          </button>
+        `;
+      }
+
+      // 手札（5枚すべてスマホ縦画面幅に収まるコンパクト最適レイアウト！）
+      const container = document.getElementById('handContainer');
+      container.innerHTML = '';
+
+      if (!p.alive) {
+        container.innerHTML = `
+          <div class="w-full flex items-center justify-center text-center text-xs text-purple-200 font-bold bg-purple-950/35 rounded-xl border border-purple-700/45 p-3">
+            ${p.curseUsed ? '💀 呪いは使用済み。決着を見届けよう！' : '👻 脱落中！攻撃の割り込み中に上の「呪いボタン」で1回だけ乱入できるぞ！'}
+          </div>
+        `;
+        return;
+      }
+
+      p.hand.forEach(c => {
+        const usable = isCardUsableNow(p, c);
+        const selected = State.selectedCardUid === c.uid;
+        const typeShort = c.type === 'attack' ? '攻' : c.type === 'support' ? '補' : c.type === 'override' ? '割' : '防';
+        const statText = c.dmg ? `${c.dmg}` : c.heal ? `+${c.heal}` : c.op === 'mul2' ? '×2' : c.op === 'mul3' ? '×3' : c.op === 'gamble4' ? '×4' : c.op === 'plus8' ? '+8' : c.op === 'halfDmg' ? '÷2' : c.reflect ? `${c.reflect}%` : c.dodge ? `${c.dodge}%` : c.block ? `-${c.block}` : c.half ? '½' : '★';
+        const hotClass = usable && (State.phase === 'override' || State.phase === 'defense') ? 'card-hot' : '';
+
+        const el = document.createElement('button');
+        el.onclick = () => onCardClick(c.uid);
+        el.style.setProperty('--glow', c.glow || 'rgba(255,255,255,0.2)');
+        el.className = `game-card flex-1 basis-0 min-w-0 rounded-xl p-1.5 sm:p-2 flex flex-col justify-between text-center border-2 bg-gradient-to-b ${c.color} ${
+          usable ? `card-usable cursor-pointer ${hotClass}` : 'card-disabled'
+        } ${selected ? 'card-selected' : ''}`;
+
+        el.innerHTML = `
+          <div class="flex items-center justify-between w-full gap-0.5 leading-none">
+            <span class="text-[8px] sm:text-[9px] font-black px-1 py-0.5 rounded bg-black/45 text-white/95">${typeShort}</span>
+            <span class="font-num font-black text-[10px] sm:text-xs text-white drop-shadow">${statText}</span>
+          </div>
+          <div class="my-1 sm:my-1.5 flex flex-col items-center">
+            <div class="text-[22px] sm:text-3xl leading-none drop-shadow">${c.icon}</div>
+            <div class="text-[9.5px] sm:text-xs font-black text-white mt-1 leading-tight tracking-tight w-full truncate">${c.name}</div>
+          </div>
+          <div class="text-[8px] sm:text-[10px] leading-tight text-white/90 font-bold bg-black/35 rounded-md py-0.5 px-0.5 truncate">
+            <span class="sm:hidden">${c.short}</span>
+            <span class="hidden sm:inline">${c.desc}</span>
+          </div>
+        `;
+        container.appendChild(el);
+      });
+    }
+
+    function isCardUsableNow(player, card) {
+      if (!player.alive || player.isAI) return false;
+      if (State.phase === 'main') {
+        return State.activeTurnIdx === player.id && (card.type === 'attack' || card.type === 'support');
+      }
+      if (State.phase === 'override') {
+        return card.type === 'override';
+      }
+      if (State.phase === 'defense') {
+        if (!State.stack || State.stack.targetId !== player.id) return false;
+        if (card.type !== 'defense') return false;
+        if (State.stack.pierce && (card.block || card.half)) return false;
+        return true;
+      }
+      return false;
+    }
+
+    // ---------- 18. 決着＆リザルト画面 ----------
+    function finishMatch(winner) {
+      State.phase = 'gameover';
+      clearOverrideTimer();
+
+      const ranked = [...State.players].sort((a, b) => {
+        if (a.alive && !b.alive) return -1;
+        if (!a.alive && b.alive) return 1;
+        return b.elimOrder - a.elimOrder;
+      });
+
+      const resultObj = {
+        winnerId: winner.id,
+        winnerName: winner.name,
+        winnerAvatar: winner.avatar,
+        maxDmg: State.stats.maxDmg,
+        maxChain: State.stats.maxChain,
+        ranked: ranked.map(p => ({ id: p.id, name: p.name, avatar: p.avatar, alive: p.alive, hp: p.hp }))
+      };
+
+      broadcastEvent({ kind: 'SFX', sound: 'victory' });
+      broadcastEvent({ kind: 'BURST', rainbow: true });
+      broadcastSync(resultObj);
+      showGameResultScreen(resultObj);
+    }
+
+    function showGameResultScreen(res) {
+      State.lastResult = res;
+      const myId = State.mode === 'online' ? Net.myPlayerId : 0;
+      const isMyWin = State.mode === 'local' ? true : (res.winnerId === myId);
+
+      if (State.mode !== 'local') {
+        if (isMyWin) State.record.streak++;
+        else State.record.streak = 0;
+        SafeStore.set('ovr_streak', State.record.streak);
+      }
+
+      document.getElementById('resultIcon').textContent = isMyWin ? '👑' : '💀';
+      document.getElementById('resultTitle').textContent = State.mode === 'local'
+        ? `${res.winnerAvatar} ${res.winnerName} 優勝!`
+        : (isMyWin ? 'VICTORY!!' : `${res.winnerName} の勝利`);
+
+      let badge = 'オーバーライドの挑戦者';
+      if (res.maxDmg >= 48) badge = '💥 数値破壊の魔王（48ダメ超え）';
+      else if (res.maxChain >= 4) badge = '⚡ 割り込み連鎖マスター';
+      else if (isMyWin) badge = '👑 最後の生存者';
+      document.getElementById('resultBadgeTitle').textContent = `称号：${badge}`;
+
+      document.getElementById('resMaxDmg').textContent = res.maxDmg;
+      document.getElementById('resMaxChain').textContent = `${res.maxChain}連`;
+      document.getElementById('resStreak').textContent = State.record.streak;
+
+      document.getElementById('resultRankingList').innerHTML = res.ranked.map((p, i) => `
+        <div class="flex items-center justify-between px-3 py-2 rounded-xl ${i === 0 ? 'bg-amber-500/20 border border-amber-400/60' : 'bg-slate-900/85 border border-slate-800'}">
+          <div class="flex items-center gap-2 font-black text-white min-w-0">
+            <span class="font-num text-amber-400 w-5 shrink-0">#${i + 1}</span>
+            <span class="truncate">${p.avatar} ${escapeHtml(p.name)}</span>
+          </div>
+          <span class="font-num font-bold shrink-0 ${p.alive ? 'text-emerald-400' : 'text-slate-500'}">${p.alive ? `HP ${p.hp}` : 'KO'}</span>
+        </div>
+      `).join('');
+
+      const rematchBtn = document.getElementById('rematchBtn');
+      if (State.mode === 'online' && !Net.isHost) {
+        rematchBtn.textContent = '⏳ ホストの次戦開始待ち…';
+        rematchBtn.disabled = true;
+      } else if (State.mode === 'online' && Net.isHost) {
+        rematchBtn.textContent = '🔥 全員でもう1戦！';
+        rematchBtn.disabled = false;
+      } else {
+        rematchBtn.textContent = '🔥 もう1戦すぐやる！';
+        rematchBtn.disabled = false;
+      }
+
+      showScreen('result');
+    }
+
+    function handleRematchClick() {
+      SoundFX.init();
+      if (State.mode === 'solo') startSoloMatch();
+      else if (State.mode === 'local') startLocalMatch();
+      else if (State.mode === 'online' && Net.isHost) hostStartOnlineMatch();
+    }
+
+    function exitFromResult() {
+      SoundFX.playClick();
+      if (Net.active) leaveOnlineRoom();
+      else showScreen('title');
+    }
+
+    // ---------- 19. 初期化＆招待URL自動検知 ----------
+    window.onload = function () {
+      FX.init();
+      initProfileUI();
+
+      // ?room=XXXX がURLにあれば自動でオンラインタブへ切替＆入力
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const room = (params.get('room') || '').replace(/\D/g, '').slice(0, 4);
+        if (room.length === 4) {
+          switchLobbyTab('online');
+          document.getElementById('joinCodeInput').value = room;
+          showToast(`招待コード ${room} を入力済み！「参加」を押してください`);
+        }
+      } catch {}
+    };
+  </script>
+</body>
+</html>
