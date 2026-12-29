@@ -576,12 +576,12 @@
         </div>
       </header>
 
-      <!-- 4ステップ進行インジケーター（今どのフェーズか一目で把握） -->
+      <!-- 4ステップ進行インジケーター（1語でスッキリ表示） -->
       <div id="phaseLampBar" class="shrink-0 grid grid-cols-4 gap-1 px-0.5">
-        <div id="lampMain" class="phase-step text-center py-0.5 rounded-lg text-[9.5px] sm:text-[10px] font-bold border border-slate-800 bg-slate-950/70 text-slate-500 truncate">① 攻撃宣言</div>
-        <div id="lampOverride" class="phase-step text-center py-0.5 rounded-lg text-[9.5px] sm:text-[10px] font-bold border border-slate-800 bg-slate-950/70 text-slate-500 truncate">② 割り込み</div>
-        <div id="lampDefense" class="phase-step text-center py-0.5 rounded-lg text-[9.5px] sm:text-[10px] font-bold border border-slate-800 bg-slate-950/70 text-slate-500 truncate">③ 防御・反射</div>
-        <div id="lampResolve" class="phase-step text-center py-0.5 rounded-lg text-[9.5px] sm:text-[10px] font-bold border border-slate-800 bg-slate-950/70 text-slate-500 truncate">④ 解決</div>
+        <div id="lampMain" class="phase-step text-center py-0.5 rounded-md text-[10px] font-bold border border-slate-800/90 bg-slate-950/60 text-slate-500">攻撃</div>
+        <div id="lampOverride" class="phase-step text-center py-0.5 rounded-md text-[10px] font-bold border border-slate-800/90 bg-slate-950/60 text-slate-500">割込</div>
+        <div id="lampDefense" class="phase-step text-center py-0.5 rounded-md text-[10px] font-bold border border-slate-800/90 bg-slate-950/60 text-slate-500">防御</div>
+        <div id="lampResolve" class="phase-step text-center py-0.5 rounded-md text-[10px] font-bold border border-slate-800/90 bg-slate-950/60 text-slate-500">解決</div>
       </div>
 
       <!-- ライバルエリア（均一高さ・遅延HPバー・ダイレクトタップ指定） -->
@@ -590,7 +590,7 @@
       </div>
 
       <!-- 中央：STACK ARENA（ゲームの主役・視覚的焦点） -->
-      <div id="arenaPanel" class="flex-1 min-h-[156px] relative glass-panel rounded-2xl border-2 border-slate-700/80 flex flex-col justify-between overflow-hidden transition-all duration-200">
+      <div id="arenaPanel" class="flex-1 min-h-[164px] relative glass-panel rounded-2xl border-2 border-slate-700/80 flex flex-col justify-between overflow-hidden transition-all duration-200">
         <!-- 割り込みタイマーゲージ（アリーナ上辺に一体化） -->
         <div id="timerTrack" class="w-full h-1.5 bg-slate-900/90 overflow-hidden hidden shrink-0">
           <div id="timerBar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 w-full"></div>
@@ -599,7 +599,7 @@
         <!-- アリーナ上段：フェーズピル -->
         <div class="flex items-center justify-between gap-2 px-3 pt-2 z-10 shrink-0">
           <div id="phaseBanner" class="text-[11px] sm:text-xs font-black tracking-wide text-cyan-300 truncate">
-            ▶ 準備中…
+            準備中…
           </div>
           <div id="timerText" class="font-num font-black text-xs sm:text-sm text-amber-300 shrink-0 hidden">5.0s</div>
         </div>
@@ -607,27 +607,27 @@
         <!-- アリーナ中段：アイドル表示 or 攻撃スタック表示 -->
         <div id="stackCenter" class="flex-1 flex flex-col items-center justify-center px-3 py-1 z-10 relative min-h-0">
           <!-- アイドル -->
-          <div id="stackIdleView" class="text-center space-y-1">
-            <div id="idleMainMsg" class="text-base sm:text-xl font-black text-white">あなたのターン！</div>
-            <div id="idleSubMsg" class="text-[11px] sm:text-xs text-slate-400">手札の攻撃または補助カードをタップして発動</div>
+          <div id="stackIdleView" class="text-center space-y-0.5">
+            <div id="idleMainMsg" class="text-base sm:text-xl font-black text-white">あなたのターン</div>
+            <div id="idleSubMsg" class="text-[11px] text-slate-400"></div>
           </div>
 
           <!-- アクティブスタック -->
-          <div id="stackActiveView" class="hidden w-full flex flex-col items-center justify-center gap-1">
+          <div id="stackActiveView" class="hidden w-full flex flex-col items-center justify-center gap-1.5">
             <!-- 攻撃者 → カード → 対象 -->
             <div class="flex items-center flex-wrap justify-center gap-1.5 text-[11px] sm:text-xs font-bold bg-slate-950/85 px-2.5 py-0.5 rounded-full border border-slate-700/80 max-w-full">
-              <span id="stackAttacker" class="text-rose-400 font-black truncate max-w-[82px]">P1</span>
+              <span id="stackAttacker" class="text-rose-400 font-black truncate max-w-[88px]">P1</span>
               <span class="text-slate-500 text-[10px]">▶</span>
               <span id="stackCardName" class="text-white font-black shrink-0">⚔️斬撃</span>
               <span class="text-slate-500 text-[10px]">▶</span>
-              <span id="stackTarget" class="text-cyan-300 font-black truncate max-w-[82px]">P2</span>
-              <span id="koReachBadge" class="hidden px-1.5 py-0.2 rounded bg-rose-600/90 text-white text-[9px] font-black">K.O.圏内</span>
+              <span id="stackTarget" class="text-cyan-300 font-black truncate max-w-[88px]">P2</span>
+              <span id="koReachBadge" class="hidden px-1.5 py-0.2 rounded bg-rose-600/90 text-white text-[9px] font-black">K.O.</span>
             </div>
 
             <!-- 巨大インフレ数値＆バッジ群 -->
             <div class="flex items-center justify-center gap-3 sm:gap-5">
               <div class="text-center">
-                <div class="text-[9px] font-bold text-slate-400 tracking-[0.2em] uppercase leading-none">DAMAGE</div>
+                <div class="text-[9px] font-bold text-slate-400 tracking-[0.2em] uppercase leading-none">DMG</div>
                 <div id="stackDamageNum" class="font-num font-black text-5xl sm:text-6xl leading-[1.02] text-white drop-shadow-[0_0_16px_rgba(255,46,95,0.65)]">
                   10
                 </div>
@@ -641,38 +641,38 @@
             </div>
 
             <!-- 割り込み履歴チップ -->
-            <div id="stackChainHistory" class="flex flex-wrap items-center justify-center gap-1 max-h-[38px] overflow-y-auto no-scrollbar max-w-full px-1"></div>
+            <div id="stackChainHistory" class="flex flex-wrap items-center justify-center gap-1 max-h-[34px] overflow-y-auto no-scrollbar max-w-full px-1"></div>
 
             <!-- 防御カード表示 -->
             <div id="stackDefenseBadge" class="hidden px-2.5 py-0.5 rounded-lg bg-cyan-500/20 border border-cyan-400/80 text-cyan-200 text-[10px] sm:text-[11px] font-black max-w-full truncate"></div>
           </div>
+        </div>
 
-          <!-- 確率ルーレットオーバーレイ -->
-          <div id="rouletteBox" class="hidden absolute inset-1 bg-slate-950/94 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-2 z-30 border-2 border-amber-400/85">
-            <div id="rouletteLabel" class="text-[11px] font-black tracking-[0.18em] text-amber-300 uppercase">JUDGING...</div>
-            <div class="w-4/5 max-w-xs h-5 bg-slate-800 rounded-full overflow-hidden border border-slate-600 relative shadow-inner">
-              <div id="rouletteSuccessZone" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 opacity-85"></div>
-              <div id="rouletteNeedle" class="absolute top-0 bottom-0 w-1.5 bg-white shadow-[0_0_10px_#fff]"></div>
-            </div>
-            <div id="rouletteResultText" class="font-num font-black text-xl text-white">・・・</div>
+        <!-- 確率ルーレットオーバーレイ（arenaPanel直下・最前面で見切れ防止） -->
+        <div id="rouletteBox" class="hidden absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-2 z-40 border-2 border-amber-400/85 shadow-2xl px-3">
+          <div id="rouletteLabel" class="text-xs font-black tracking-[0.14em] text-amber-300 uppercase text-center">JUDGING...</div>
+          <div class="w-4/5 max-w-xs h-5 bg-slate-800 rounded-full overflow-hidden border border-slate-600 relative shadow-inner">
+            <div id="rouletteSuccessZone" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 opacity-85"></div>
+            <div id="rouletteNeedle" class="absolute top-0 bottom-0 w-1.5 bg-white shadow-[0_0_10px_#fff]"></div>
           </div>
+          <div id="rouletteResultText" class="font-num font-black text-xl text-white">・・・</div>
         </div>
 
         <!-- アリーナ下段：1行ライブティッカー（タップでログ全体表示） -->
-        <button onclick="openLogDrawer()" class="shrink-0 w-full text-left flex items-center justify-between gap-2 text-[10px] sm:text-[11px] text-slate-300 bg-slate-950/80 px-2.5 py-1 border-t border-slate-800/80 hover:bg-slate-900/90 z-10">
-          <span id="battleLogTicker" class="truncate">⚡ OVERRIDE アリーナ起動完了。</span>
+        <button onclick="openLogDrawer()" class="shrink-0 w-full text-left flex items-center justify-between gap-2 text-[10px] text-slate-400 bg-slate-950/80 px-2.5 py-1 border-t border-slate-800/80 hover:bg-slate-900/90 z-10">
+          <span id="battleLogTicker" class="truncate">⚡ OVERRIDE 起動完了</span>
           <span class="text-[9px] text-slate-500 font-bold shrink-0">履歴▸</span>
         </button>
       </div>
 
-      <!-- スタンプリアクションバー（友達との通話＆無言盛り上げ用） -->
-      <div id="emoteBar" class="shrink-0 flex items-center justify-between gap-1 overflow-x-auto no-scrollbar px-0.5">
-        <button onclick="sendEmote('🔥倍にしろ')" class="btn-3d flex-1 min-w-fit px-2 py-1 rounded-lg bg-slate-900/85 hover:bg-slate-800 border border-slate-700/80 text-[10px] font-bold text-amber-300 whitespace-nowrap">🔥倍にしろ</button>
-        <button onclick="sendEmote('🙏助けて')" class="btn-3d flex-1 min-w-fit px-2 py-1 rounded-lg bg-slate-900/85 hover:bg-slate-800 border border-slate-700/80 text-[10px] font-bold text-cyan-200 whitespace-nowrap">🙏助けて</button>
-        <button onclick="sendEmote('🤣草')" class="btn-3d flex-1 min-w-fit px-2 py-1 rounded-lg bg-slate-900/85 hover:bg-slate-800 border border-slate-700/80 text-[10px] font-bold text-emerald-300 whitespace-nowrap">🤣草</button>
-        <button onclick="sendEmote('🪞反射こわ')" class="btn-3d flex-1 min-w-fit px-2 py-1 rounded-lg bg-slate-900/85 hover:bg-slate-800 border border-slate-700/80 text-[10px] font-bold text-sky-300 whitespace-nowrap">🪞反射こわ</button>
-        <button onclick="sendEmote('😱やばい')" class="btn-3d flex-1 min-w-fit px-2 py-1 rounded-lg bg-slate-900/85 hover:bg-slate-800 border border-slate-700/80 text-[10px] font-bold text-rose-300 whitespace-nowrap">😱やばい</button>
-        <button onclick="sendEmote('👍神')" class="btn-3d flex-1 min-w-fit px-2 py-1 rounded-lg bg-slate-900/85 hover:bg-slate-800 border border-slate-700/80 text-[10px] font-bold text-purple-300 whitespace-nowrap">👍神</button>
+      <!-- スタンプリアクションバー（控えめ表示） -->
+      <div id="emoteBar" class="shrink-0 flex items-center justify-between gap-1 overflow-x-auto no-scrollbar px-0.5 opacity-90">
+        <button onclick="sendEmote('🔥倍にしろ')" class="btn-3d flex-1 min-w-fit px-2 py-0.5 rounded-lg bg-slate-900/75 hover:bg-slate-800 border border-slate-800 text-[10px] font-bold text-amber-300/90 whitespace-nowrap">🔥倍</button>
+        <button onclick="sendEmote('🙏助けて')" class="btn-3d flex-1 min-w-fit px-2 py-0.5 rounded-lg bg-slate-900/75 hover:bg-slate-800 border border-slate-800 text-[10px] font-bold text-cyan-200/90 whitespace-nowrap">🙏助けて</button>
+        <button onclick="sendEmote('🤣草')" class="btn-3d flex-1 min-w-fit px-2 py-0.5 rounded-lg bg-slate-900/75 hover:bg-slate-800 border border-slate-800 text-[10px] font-bold text-emerald-300/90 whitespace-nowrap">🤣草</button>
+        <button onclick="sendEmote('🪞反射こわ')" class="btn-3d flex-1 min-w-fit px-2 py-0.5 rounded-lg bg-slate-900/75 hover:bg-slate-800 border border-slate-800 text-[10px] font-bold text-sky-300/90 whitespace-nowrap">🪞反射こわ</button>
+        <button onclick="sendEmote('😱やばい')" class="btn-3d flex-1 min-w-fit px-2 py-0.5 rounded-lg bg-slate-900/75 hover:bg-slate-800 border border-slate-800 text-[10px] font-bold text-rose-300/90 whitespace-nowrap">😱やばい</button>
+        <button onclick="sendEmote('👍神')" class="btn-3d flex-1 min-w-fit px-2 py-0.5 rounded-lg bg-slate-900/75 hover:bg-slate-800 border border-slate-800 text-[10px] font-bold text-purple-300/90 whitespace-nowrap">👍神</button>
       </div>
 
       <!-- 下部：自分ドック＆手札（5枚がスマホ縦画面で一望可能） -->
@@ -692,7 +692,7 @@
         <!-- 自分ステータス ＋ コンテキストボタン -->
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 flex-1 min-w-0">
-            <div id="selfAvatar" class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-700 flex items-center justify-center text-lg border border-white/25 shadow shrink-0">
+            <div id="selfAvatar" class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-700 flex items-center justify-center text-base border border-white/25 shadow shrink-0">
               😎
             </div>
             <div class="flex-1 min-w-0">
@@ -710,13 +710,16 @@
           <div id="actionButtonsArea" class="flex items-center gap-1 shrink-0"></div>
         </div>
 
-        <!-- 1行アクションガイド（今何をすべきか迷わず把握） -->
-        <div id="actionGuideBar" class="px-2 py-0.5 rounded-lg bg-slate-950/75 border border-slate-800 text-[10px] sm:text-[11px] font-bold text-slate-300 text-center truncate">
-          あなたのターン！ 攻撃または補助カードをタップ
+        <!-- 1行アクションガイド（自分が次に押す操作だけ簡潔表示） -->
+        <div id="actionGuideBar" class="px-2 py-0.5 rounded-lg bg-slate-950/70 border border-slate-800 text-[10px] sm:text-[11px] font-bold text-slate-300 text-center truncate">
+          カードを選択
         </div>
 
-        <!-- 手札コンテナ（pt-3 pb-1で選択浮き上がりが絶対に切れない＆5枚一望） -->
-        <div id="handContainer" class="flex items-stretch justify-between gap-1.5 sm:gap-2 pt-3 pb-1 min-h-[112px] sm:min-h-[126px]">
+        <!-- 脱落時・観戦対象切替バー -->
+        <div id="spectateBar" class="hidden flex items-center gap-1 overflow-x-auto no-scrollbar pt-0.5"></div>
+
+        <!-- 手札コンテナ（pt-2.5 pb-0.5で選択浮き上がりが切れない＆5枚一望） -->
+        <div id="handContainer" class="flex items-stretch justify-between gap-1.5 sm:gap-2 pt-2.5 pb-0.5 min-h-[108px] sm:min-h-[124px]">
           <!-- JS生成 -->
         </div>
       </div>
@@ -1084,6 +1087,7 @@
       { id: 'atk_drain',   type: 'attack',   name: '吸血刃',   icon: '🩸', dmg: 8,  acc: 100, drain: true, weight: 8, short: '半額吸収', desc: '与ダメ半分回復', color: 'from-pink-700 to-rose-950 border-pink-400/80', glow: 'rgba(236,72,153,0.35)' },
       { id: 'atk_thunder', type: 'attack',   name: '奇跡の雷', icon: '🌩️', dmg: 18, acc: 55,  weight: 7,  short: '55%大雷',    desc: '55%で特大18ダメ', color: 'from-orange-600 to-rose-950 border-amber-400/90', glow: 'rgba(251,146,60,0.4)' },
       { id: 'atk_snipe',   type: 'attack',   name: '貫通槍',   icon: '🔱', dmg: 9,  acc: 95,  pierce: true, weight: 7, short: '盾を無視', desc: '盾軽減を無視！', color: 'from-rose-600 to-purple-950 border-fuchsia-400/85', glow: 'rgba(232,121,249,0.35)' },
+      { id: 'atk_aoe',     type: 'attack',   name: '大地震',   icon: '🌋', dmg: 6,  acc: 90,  aoe: true,    weight: 8, short: '全体攻撃', desc: '自分以外全員に6ダメ', color: 'from-orange-700 to-red-950 border-amber-400/90', glow: 'rgba(249,115,22,0.42)' },
       { id: 'sup_heal',    type: 'support',  name: '秘薬',     icon: '🧪', heal: 12, weight: 9, short: 'HP+12', desc: 'HPを12回復', color: 'from-emerald-700 to-teal-950 border-emerald-400/80', glow: 'rgba(16,185,129,0.35)' },
       { id: 'sup_greed',   type: 'support',  name: '強欲の壺', icon: '🏺', draw: 2, heal: 5, weight: 6, short: '+5＆引2', desc: 'HP+5＆2枚補充', color: 'from-teal-700 to-emerald-950 border-teal-300/80', glow: 'rgba(45,212,191,0.35)' },
 
@@ -1185,7 +1189,8 @@
       phaseBannerClass: 'text-cyan-300',
       idleMain: '',
       idleSub: '',
-      rouletteActive: false
+      rouletteActive: false,
+      spectatePlayerId: null
     };
 
     let cardUidSeq = 1;
@@ -2770,6 +2775,8 @@
       };
 
       Net.conns.forEach(entry => {
+        const viewer = State.players[entry.playerId];
+        const canSpectate = !!(viewer && !viewer.alive);
         const sanitizedPlayers = State.players.map(p => ({
           id: p.id,
           name: p.name,
@@ -2782,7 +2789,7 @@
           curseUsed: p.curseUsed,
           elimOrder: p.elimOrder,
           handCount: p.hand.length,
-          hand: p.id === entry.playerId ? p.hand : [] // ★ 他人の手札は絶対送らない！
+          hand: (p.id === entry.playerId || canSpectate) ? p.hand : [] // 生存中は絶対秘匿。脱落後の観戦者のみ閲覧可
         }));
         try {
           entry.conn.send({ ...base, yourPlayerId: entry.playerId, players: sanitizedPlayers });
@@ -3096,6 +3103,7 @@
       State.viewingPlayerIdx = 0;
       State.stack = null;
       State.selectedCardUid = null;
+      State.spectatePlayerId = null;
       State.passedOverrideIds = new Set();
       State.logHistory = [];
       State.stats = { maxDmg: 0, maxChain: 0 };
@@ -3106,12 +3114,21 @@
         State.hpTrails[p.id] = 100;
       });
 
-      pushLog('⚡ バトル開始！誰かの攻撃に割り込んで数値をぶち上げろ！');
+      const firstPlayer = State.players[State.activeTurnIdx];
+      pushLog(`⚡ バトル開始！先手：${firstPlayer.name}`);
+      updateBanner('試合開始！', 'text-cyan-300');
+      updateIdle('BATTLE START!!', `先手：${firstPlayer.name}`);
       showScreen('game');
       renderAll();
       broadcastSync();
 
+      // 全員同期の試合開始合図（カットイン＋効果音）
+      broadcastEvent({ kind: 'SFX', sound: 'chain', val: 1 });
+      broadcastEvent({ kind: 'FLASH', color: 'rgba(0, 229, 255, 0.28)' });
+      broadcastEvent({ kind: 'CUTIN', sub: `先手：${firstPlayer.name}`, main: '⚔️ BATTLE START!!', grad: 'from-cyan-500 via-blue-600 to-indigo-700' });
+
       try {
+        await sleep(1050, sid);
         await runTurnLoop(sid, overrideSec);
       } catch (e) {
         if (e.message !== 'SESSION_ABORTED') console.error(e);
@@ -3169,16 +3186,16 @@
         }
 
         if (current.isAI) {
-          updateBanner(`🤖 ${current.name} が思考中…`, 'text-slate-300');
-          updateIdle(`${current.name} のターン`, 'どのカードで仕掛けてくるか…');
+          updateBanner(`${current.name} のターン`, 'text-slate-300');
+          updateIdle(`${current.name} 思考中…`, '');
           renderAll();
           broadcastSync();
-          await sleep(750, sid);
+          await sleep(720, sid);
           const aiAct = chooseAIMainAction(current);
           await executeMainAction(current, aiAct.card, aiAct.targetId, overrideSec, sid);
         } else {
-          updateBanner(`⚔️ ${current.name} のターン — カードを選ぼう`, 'text-cyan-300');
-          updateIdle(`${current.name} のターン！`, '手札の攻撃(赤) or 補助(緑)をタップ');
+          updateBanner(`${current.name} のターン`, 'text-cyan-300');
+          updateIdle(`${current.name} のターン`, '');
           renderAll();
           broadcastSync();
           const act = await new Promise((resolve, reject) => {
@@ -3220,15 +3237,20 @@
         return;
       }
 
-      // 無効ターゲット保護
+      // 全体攻撃対応
+      const isAoe = !!card.aoe;
       let target = State.players[targetId];
-      if (!target || !target.alive || target.id === actor.id) {
+      if (!isAoe && (!target || !target.alive || target.id === actor.id)) {
         target = getAlivePlayers().find(p => p.id !== actor.id) || actor;
       }
+      const aoeTargetIds = isAoe ? getAlivePlayers().filter(p => p.id !== actor.id).map(p => p.id) : [];
 
       State.stack = {
         attackerId: actor.id,
-        targetId: target.id,
+        targetId: isAoe ? (aoeTargetIds[0] ?? actor.id) : target.id,
+        aoe: isAoe,
+        aoeTargetIds,
+        aoeDefenses: {},
         cardName: card.name,
         cardIcon: card.icon,
         dmg: card.dmg,
@@ -3240,7 +3262,9 @@
         defenseCard: null
       };
 
-      pushLog(`⚔️ ${actor.name} ▶ ${target.name} に【${card.name}(${card.dmg})】！`);
+      pushLog(isAoe
+        ? `🌋 ${actor.name} ▶ 全員に【${card.name}(${card.dmg})】！`
+        : `⚔️ ${actor.name} ▶ ${target.name} に【${card.name}(${card.dmg})】！`);
       broadcastEvent({ kind: 'SFX', sound: 'attack' });
       renderAll();
       broadcastSync();
@@ -3449,7 +3473,9 @@
           State.stack.pierce = true;
           break;
         case 'redirect':
-          if (newTargetId !== null && State.players[newTargetId]?.alive && newTargetId !== State.stack.targetId) {
+          if (State.stack.aoe) {
+            label = '全体は変更不可';
+          } else if (newTargetId !== null && State.players[newTargetId]?.alive && newTargetId !== State.stack.targetId) {
             State.stack.targetId = newTargetId;
             label = `👉${State.players[newTargetId].name}`;
           }
@@ -3496,7 +3522,7 @@
         label = '呪い×2';
       } else {
         const alive = getAlivePlayers().filter(p => p.id !== State.stack.targetId);
-        if (alive.length > 0) {
+        if (!State.stack.aoe && alive.length > 0) {
           const picked = alive[Math.floor(Math.random() * alive.length)];
           State.stack.targetId = picked.id;
           label = `呪い転嫁→${picked.name}`;
@@ -3523,96 +3549,88 @@
       }
     }
 
-    // ---------- 12. 防御フェーズ ----------
+    // ---------- 12. 防御フェーズ（単体 & 全体攻撃対応） ----------
     async function runDefensePhase(sid) {
       State.phase = 'defense';
-      const target = State.players[State.stack.targetId];
-      const defCards = target.hand.filter(c => c.type === 'defense');
+      const st = State.stack;
+      const targetIds = st.aoe
+        ? (st.aoeTargetIds || []).filter(id => State.players[id]?.alive)
+        : [st.targetId];
 
-      if (defCards.length === 0) {
-        updateBanner(`🛡️ ${target.name} は防御札なし！直撃の危機！`, 'text-rose-400');
-        renderAll();
-        broadcastSync();
-        await sleep(550, sid);
-        return;
-      }
+      for (const tid of targetIds) {
+        const target = State.players[tid];
+        if (!target || !target.alive) continue;
+        st.targetId = tid;
+        st.defenseCard = null;
+        const defCards = target.hand.filter(c => c.type === 'defense');
 
-      if (target.isAI) {
-        updateBanner(`🛡️ ${target.name} が防御を選択中…`, 'text-cyan-300');
-        renderAll();
-        broadcastSync();
-        await sleep(580, sid);
-        const picked = chooseAIDefense(target, State.stack);
-        if (picked) {
-          target.hand = target.hand.filter(c => c.uid !== picked.uid);
-          State.stack.defenseCard = picked;
-          pushLog(`🛡️ ${target.name} は【${picked.name}】を構えた！`);
-          broadcastEvent({ kind: 'SFX', sound: 'def' });
+        if (defCards.length === 0) {
+          if (!st.aoe) {
+            updateBanner(`${target.name} 防御札なし`, 'text-rose-400');
+            renderAll();
+            broadcastSync();
+            await sleep(480, sid);
+          }
+          continue;
+        }
+
+        if (target.isAI) {
+          updateBanner(`${target.name} 防御選択中…`, 'text-cyan-300');
           renderAll();
           broadcastSync();
-          await sleep(450, sid);
-        }
-      } else {
-        if (State.mode === 'local') {
-          State.viewingPlayerIdx = target.id;
-          await promptPassDevice(target, '🛡️ 防御フェーズ！', `威力【${State.stack.dmg} / 命中${State.stack.acc}%】が飛来！`, sid);
-        }
-        updateBanner(`🛡️ ${target.name} に ${State.stack.dmg} ダメージ飛来！`, 'text-cyan-300');
-        renderAll();
-        broadcastSync();
-
-        const chosen = await new Promise((resolve, reject) => {
-          State.defenseResolveFn = (card) => {
-            if (sid !== State.sessionId) reject(new Error('SESSION_ABORTED'));
-            else resolve(card);
-          };
-        });
-
-        if (chosen) {
-          target.hand = target.hand.filter(c => c.uid !== chosen.uid);
-          State.stack.defenseCard = chosen;
-          pushLog(`🛡️ ${target.name} は【${chosen.name}】を構えた！`);
-          broadcastEvent({ kind: 'SFX', sound: 'def' });
+          await sleep(st.aoe ? 420 : 560, sid);
+          const picked = chooseAIDefense(target, st);
+          if (picked) {
+            target.hand = target.hand.filter(c => c.uid !== picked.uid);
+            if (st.aoe) st.aoeDefenses[tid] = picked;
+            st.defenseCard = picked;
+            pushLog(`🛡️ ${target.name} は【${picked.name}】を構えた！`);
+            broadcastEvent({ kind: 'SFX', sound: 'def' });
+            renderAll();
+            broadcastSync();
+            await sleep(st.aoe ? 320 : 420, sid);
+          }
+        } else {
+          if (State.mode === 'local') {
+            State.viewingPlayerIdx = target.id;
+            await promptPassDevice(target, '🛡️ 防御フェーズ', `${st.dmg} ダメージ飛来（命中${st.acc}%）`, sid);
+          }
+          updateBanner(`${target.name} 防御選択中`, 'text-cyan-300');
           renderAll();
           broadcastSync();
-          await sleep(340, sid);
+
+          const chosen = await new Promise((resolve, reject) => {
+            State.defenseResolveFn = (card) => {
+              if (sid !== State.sessionId) reject(new Error('SESSION_ABORTED'));
+              else resolve(card);
+            };
+          });
+
+          if (chosen) {
+            target.hand = target.hand.filter(c => c.uid !== chosen.uid);
+            if (st.aoe) st.aoeDefenses[tid] = chosen;
+            st.defenseCard = chosen;
+            pushLog(`🛡️ ${target.name} は【${chosen.name}】を構えた！`);
+            broadcastEvent({ kind: 'SFX', sound: 'def' });
+            renderAll();
+            broadcastSync();
+            await sleep(300, sid);
+          }
         }
       }
+      st.defenseCard = st.aoe ? null : st.defenseCard;
     }
 
     // ---------- 13. 0.48秒の無音タメ → 解決爆発フェーズ ----------
-    async function runResolvePhase(sid) {
-      State.phase = 'resolving';
-      const st = State.stack;
-      const attacker = State.players[st.attackerId];
-      const target = State.players[st.targetId];
-      const def = st.defenseCard;
-
-      updateBanner('💥 解決演算中…', 'text-white');
+    async function resolveSingleTarget(attacker, target, def, st, sid) {
+      st.targetId = target.id;
+      st.defenseCard = def || null;
       renderAll();
       broadcastSync();
 
-      const hasProb = (st.acc < 100) || (def && ((def.reflect && def.reflect < 100) || def.dodge));
-      const isBig = st.dmg >= 16 || st.chainCount >= 2;
-      await sleep((isBig || hasProb) ? 480 : 220, sid);
-
-      // 1) 命中判定
-      if (st.acc < 100) {
-        const hitOk = await runAuthoritativeRoulette(`命中判定 (${st.acc}%)`, st.acc, sid);
-        if (!hitOk) {
-          pushLog(`💨 奇跡の回避！威力 ${st.dmg} は空を切った！`);
-          broadcastEvent({ kind: 'SFX', sound: 'miss' });
-          broadcastEvent({ kind: 'CUTIN', sub: 'MISS!!', main: '💨 攻撃は外れた！！', grad: 'from-slate-700 to-slate-900' });
-          broadcastEvent({ kind: 'FLOAT', text: 'MISS!!', extraClass: 'text-slate-200 text-3xl' });
-          broadcastSync();
-          await sleep(920, sid);
-          return;
-        }
-      }
-
-      // 2) 反射判定
+      // 1) 反射判定
       if (def && def.reflect) {
-        const refOk = def.reflect >= 100 ? true : await runAuthoritativeRoulette(`🪞 反射判定 (${def.reflect}%)`, def.reflect, sid);
+        const refOk = def.reflect >= 100 ? true : await runAuthoritativeRoulette(`🪞 ${target.name} 反射判定 (${def.reflect}%)`, def.reflect, sid);
         if (refOk) {
           let victim = attacker.alive ? attacker : target;
           let cutinMsg = `🪞 ${st.dmg} ダメージを全反射！！`;
@@ -3624,7 +3642,7 @@
             } else {
               pushLog(`🪞 セルフ反射で攻撃が霧散した！`);
               broadcastEvent({ kind: 'SFX', sound: 'reflect' });
-              await sleep(600, sid);
+              await sleep(550, sid);
               return;
             }
           }
@@ -3635,27 +3653,27 @@
           await applyDamageWithExplosion(victim, target, st.dmg, false, sid);
           return;
         }
-        pushLog(`💔 ${target.name} の反射鏡が砕けた！直撃する！`);
+        pushLog(`💔 ${target.name} の反射鏡が砕けた！`);
         broadcastEvent({ kind: 'SFX', sound: 'miss' });
         broadcastSync();
-        await sleep(320, sid);
+        await sleep(300, sid);
       }
 
-      // 3) 回避判定
+      // 2) 回避判定
       if (def && def.dodge) {
-        const dodgeOk = await runAuthoritativeRoulette(`💨 見切り回避 (${def.dodge}%)`, def.dodge, sid);
+        const dodgeOk = await runAuthoritativeRoulette(`💨 ${target.name} 回避判定 (${def.dodge}%)`, def.dodge, sid);
         if (dodgeOk) {
           pushLog(`💨 ${target.name} が【見切り】で完全回避！`);
           broadcastEvent({ kind: 'SFX', sound: 'reflect' });
-          broadcastEvent({ kind: 'CUTIN', sub: 'PERFECT DODGE!!', main: '💨 華麗に見切った！！', grad: 'from-emerald-500 to-cyan-700' });
+          broadcastEvent({ kind: 'CUTIN', sub: 'PERFECT DODGE!!', main: `💨 ${target.name} 回避！！`, grad: 'from-emerald-500 to-cyan-700' });
           broadcastEvent({ kind: 'FLOAT', text: 'DODGE!', extraClass: 'text-emerald-300 text-3xl' });
           broadcastSync();
-          await sleep(880, sid);
+          await sleep(760, sid);
           return;
         }
       }
 
-      // 4) 最終ダメージ計算
+      // 3) 最終ダメージ計算
       let finalDmg = st.dmg;
       if (def && (def.block || def.half)) {
         if (st.pierce) {
@@ -3670,21 +3688,70 @@
       await applyDamageWithExplosion(target, attacker, finalDmg, st.drain, sid);
     }
 
+    async function runResolvePhase(sid) {
+      State.phase = 'resolving';
+      const st = State.stack;
+      const attacker = State.players[st.attackerId];
+
+      updateBanner('解決中…', 'text-white');
+      renderAll();
+      broadcastSync();
+
+      const hasProb = (st.acc < 100) || (st.aoe
+        ? Object.values(st.aoeDefenses || {}).some(d => d && ((d.reflect && d.reflect < 100) || d.dodge))
+        : (st.defenseCard && ((st.defenseCard.reflect && st.defenseCard.reflect < 100) || st.defenseCard.dodge)));
+      const isBig = st.dmg >= 16 || st.chainCount >= 2;
+      await sleep((isBig || hasProb) ? 460 : 220, sid);
+
+      // 1) 命中判定（全体攻撃も1回判定）
+      if (st.acc < 100) {
+        const hitOk = await runAuthoritativeRoulette(`命中判定 (${st.acc}%)`, st.acc, sid);
+        if (!hitOk) {
+          pushLog(`💨 攻撃は外れた！（威力 ${st.dmg}）`);
+          broadcastEvent({ kind: 'SFX', sound: 'miss' });
+          broadcastEvent({ kind: 'CUTIN', sub: 'MISS!!', main: '💨 攻撃は外れた！！', grad: 'from-slate-700 to-slate-900' });
+          broadcastEvent({ kind: 'FLOAT', text: 'MISS!!', extraClass: 'text-slate-200 text-3xl' });
+          broadcastSync();
+          await sleep(880, sid);
+          return;
+        }
+      }
+
+      if (st.aoe) {
+        const targets = (st.aoeTargetIds || []).map(id => State.players[id]).filter(p => p && p.alive);
+        for (const t of targets) {
+          if (!t.alive) continue;
+          const def = (st.aoeDefenses && st.aoeDefenses[t.id]) || null;
+          await resolveSingleTarget(attacker, t, def, st, sid);
+        }
+        return;
+      }
+
+      const target = State.players[st.targetId];
+      await resolveSingleTarget(attacker, target, st.defenseCard, st, sid);
+    }
+
     async function runAuthoritativeRoulette(label, chance, sid) {
       const roll = Math.random() * 100;
       const success = roll < chance;
       const spinMs = 740;
       broadcastEvent({ kind: 'ROULETTE', label, chance, roll, success, spinMs });
-      await sleep(spinMs + 480, sid);
+      // ゲスト側の受信・描画・結果余韻を保証する待機時間
+      await sleep(spinMs + 620, sid);
       return success;
     }
 
     async function animateRouletteUI(label, chance, roll, success, spinMs) {
       const box = document.getElementById('rouletteBox');
+      if (!box) return;
       const zone = document.getElementById('rouletteSuccessZone');
       const needle = document.getElementById('rouletteNeedle');
       const lbl = document.getElementById('rouletteLabel');
       const resTxt = document.getElementById('rouletteResultText');
+
+      // 前回の非表示タイマーと古いアニメーションを確実に破棄（連続ルーレットの非表示バグ防止）
+      clearTimeout(box._t);
+      const mySeq = (box._seq = (box._seq || 0) + 1);
 
       lbl.textContent = label;
       zone.style.width = `${chance}%`;
@@ -3695,19 +3762,22 @@
       const steps = 12;
       const stepDelay = Math.max(28, Math.floor(spinMs / steps));
       for (let i = 0; i < steps; i++) {
+        if (box._seq !== mySeq) return;
         const pos = i === steps - 1 ? roll : Math.random() * 98;
         needle.style.left = `calc(${pos}% - 3px)`;
         if (i % 3 === 0) SoundFX.playTick(i > 8);
         await new Promise(r => setTimeout(r, stepDelay));
       }
 
+      if (box._seq !== mySeq) return;
       resTxt.textContent = success ? 'SUCCESS!!' : 'FAILED...';
       resTxt.className = success
         ? 'font-num font-black text-2xl text-emerald-400 animate-pop'
         : 'font-num font-black text-2xl text-rose-500 animate-pop';
 
-      clearTimeout(box._t);
-      box._t = setTimeout(() => box.classList.add('hidden'), 460);
+      box._t = setTimeout(() => {
+        if (box._seq === mySeq) box.classList.add('hidden');
+      }, 500);
     }
 
     async function applyDamageWithExplosion(victim, dealer, dmg, drain, sid) {
@@ -3871,7 +3941,7 @@
           return;
         }
         SoundFX.playClick();
-        if (card.type === 'support') {
+        if (card.type === 'support' || card.aoe) {
           dispatchMainAction(card, player.id);
           return;
         }
@@ -3891,6 +3961,10 @@
         if (!player.alive) return;
         if (card.type !== 'override') {
           showToast('今は⚡割り込みカードだけ使える！');
+          return;
+        }
+        if (card.op === 'redirect' && State.stack && State.stack.aoe) {
+          showToast('全体攻撃は対象変更できません');
           return;
         }
         SoundFX.playClick();
@@ -3994,7 +4068,20 @@
       }
     }
 
+    function setSpectatePlayer(pid) {
+      const viewing = State.players[State.viewingPlayerIdx];
+      if (!viewing || viewing.alive) return;
+      State.spectatePlayerId = pid;
+      SoundFX.playClick();
+      renderAll();
+    }
+
     function onOpponentCardTap(oppId) {
+      const viewing = State.players[State.viewingPlayerIdx];
+      if (viewing && !viewing.alive && State.players[oppId]?.alive) {
+        setSpectatePlayer(oppId);
+        return;
+      }
       if (!State.selectedCardUid) return;
       const btn = document.querySelector(`#targetPickerButtons button[data-tid="${oppId}"]`);
       if (btn) btn.click();
@@ -4153,11 +4240,13 @@
       grid.innerHTML = '';
       others.forEach(p => {
         const isTurn = State.activeTurnIdx === p.id && State.phase === 'main';
-        const isTarget = State.stack && State.stack.targetId === p.id;
+        const isAoeTarget = State.stack && State.stack.aoe && (State.stack.aoeTargetIds || []).includes(p.id) && p.alive && State.phase !== 'resolving';
+        const isTarget = isAoeTarget || (State.stack && State.stack.targetId === p.id);
         const isLeader = p.id === leaderId && p.alive;
         const isPassed = State.phase === 'override' && State.passedOverrideIds.has(p.id);
         const isPickable = pickableIds.includes(p.id);
         const isLethal = isPickable && estDmg > 0 && estDmg >= p.hp;
+        const isSpectated = !viewing.alive && p.alive && State.spectatePlayerId === p.id;
 
         const hpPct = Math.max(0, (p.hp / p.maxHp) * 100);
         const prevTrail = State.hpTrails[p.id] ?? hpPct;
@@ -4171,34 +4260,36 @@
             ? 'bg-slate-950/60 border-slate-800/70 opacity-45 grayscale'
             : isPickable
               ? 'bg-amber-950/40 border-amber-400 pickable-rival'
-              : isTarget
-                ? 'bg-rose-950/55 border-2 border-rose-500 shadow-[0_0_16px_rgba(255,46,95,0.45)]'
-                : isTurn
-                  ? 'bg-slate-900 border-2 border-cyan-400 shadow-[0_0_12px_rgba(0,229,255,0.28)]'
-                  : 'bg-[#121629]/92 border-slate-700/75'
+              : isSpectated
+                ? 'bg-cyan-950/45 border-2 border-cyan-300 shadow-[0_0_12px_rgba(0,229,255,0.32)] cursor-pointer'
+                : isTarget
+                  ? 'bg-rose-950/55 border-2 border-rose-500 shadow-[0_0_16px_rgba(255,46,95,0.45)]'
+                  : isTurn
+                    ? 'bg-slate-900 border-2 border-cyan-400 shadow-[0_0_12px_rgba(0,229,255,0.28)]'
+                    : (!viewing.alive ? 'bg-[#121629]/92 border-slate-700/75 cursor-pointer hover:border-cyan-400/60' : 'bg-[#121629]/92 border-slate-700/75')
         }`;
 
         el.innerHTML = `
           <div id="emoteAnchor-${p.id}" class="pointer-events-none absolute -bottom-2 right-1 z-30"></div>
-          ${isPickable ? `<div class="absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded-full ${isLethal ? 'bg-rose-600 text-white' : 'bg-amber-400 text-slate-950'} text-[8px] font-black shadow whitespace-nowrap z-20">${isLethal ? '💀K.O.圏内' : '🎯タップ!'}</div>` : ''}
-          ${isTarget && !isPickable ? '<div class="absolute -top-1.5 right-1.5 px-1.5 py-0.2 rounded bg-rose-600 text-[8px] font-black text-white shadow">🎯</div>' : ''}
+          ${isPickable ? `<div class="absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded-full ${isLethal ? 'bg-rose-600 text-white' : 'bg-amber-400 text-slate-950'} text-[8px] font-black shadow whitespace-nowrap z-20">${isLethal ? '💀K.O.' : 'タップ'}</div>` : ''}
+          ${isTarget && !isPickable ? '<div class="absolute -top-1.5 right-1.5 px-1 py-0.2 rounded bg-rose-600 text-[8px] font-black text-white shadow">🎯</div>' : ''}
           ${isLeader && !isPickable ? '<div class="absolute -top-1.5 left-1.5 px-1 rounded bg-amber-400 text-[8px] font-black text-slate-950 shadow">👑</div>' : ''}
-          ${isTurn && !isPickable ? '<div class="absolute -top-1.5 right-1.5 px-1 rounded bg-cyan-400 text-[8px] font-black text-slate-950 shadow">TURN</div>' : ''}
-          ${isPassed && p.alive && !isTarget ? '<div class="absolute top-0.5 right-1 text-[8px] font-black text-slate-400">PASS</div>' : ''}
+          ${isTurn && !isPickable && !isTarget ? '<div class="absolute -top-1.5 right-1.5 px-1 rounded bg-cyan-400 text-[8px] font-black text-slate-950 shadow">番</div>' : ''}
+          ${isSpectated && !isTarget && !isTurn ? '<div class="absolute -top-1.5 right-1.5 px-1 rounded bg-cyan-400 text-[8px] font-black text-slate-950 shadow">👁</div>' : ''}
+          ${isPassed && p.alive && !isTarget && !isSpectated ? '<div class="absolute top-0.5 right-1 text-[8px] font-bold text-slate-500">済</div>' : ''}
           <div class="flex items-center gap-1.5">
-            <div class="text-xl leading-none shrink-0">${p.alive ? p.avatar : '💀'}</div>
+            <div class="text-lg leading-none shrink-0">${p.alive ? p.avatar : '💀'}</div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-1">
                 <span class="text-[11px] font-black text-white truncate">${escapeHtml(p.name)}</span>
                 <span class="text-[9px] font-bold text-slate-400 shrink-0">${p.alive ? `🃏${cardCount}` : 'KO'}</span>
               </div>
-              <div class="flex items-center justify-between text-[9px] font-num font-bold leading-tight mt-0.5">
-                <span class="text-slate-400 truncate">${escapeHtml(p.tag)}</span>
-                <span class="${hpPct <= 25 ? 'text-rose-400' : 'text-emerald-300'}">${p.hp}/${p.maxHp}</span>
-              </div>
-              <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden mt-0.5 relative">
-                <div class="hp-trail absolute inset-y-0 left-0 bg-amber-200/80" data-trail-id="${p.id}" style="width:${prevTrail}%"></div>
-                <div class="hp-main absolute inset-y-0 left-0 bg-gradient-to-r ${hpColor}" style="width:${hpPct}%"></div>
+              <div class="flex items-center justify-between gap-1 mt-0.5">
+                <div class="flex-1 h-1.5 bg-slate-900 rounded-full overflow-hidden relative">
+                  <div class="hp-trail absolute inset-y-0 left-0 bg-amber-200/80" data-trail-id="${p.id}" style="width:${prevTrail}%"></div>
+                  <div class="hp-main absolute inset-y-0 left-0 bg-gradient-to-r ${hpColor}" style="width:${hpPct}%"></div>
+                </div>
+                <span class="text-[9px] font-num font-black shrink-0 ${hpPct <= 25 ? 'text-rose-400' : 'text-emerald-300'}">${p.hp}</span>
               </div>
             </div>
           </div>
@@ -4241,11 +4332,12 @@
 
       const st = State.stack;
       const target = State.players[st.targetId];
+      const showAllLabel = st.aoe && (State.phase === 'override' || State.phase === 'main');
       document.getElementById('stackAttacker').textContent = State.players[st.attackerId]?.name || '?';
       document.getElementById('stackCardName').textContent = `${st.cardIcon}${st.cardName}`;
-      document.getElementById('stackTarget').textContent = target?.name || '?';
+      document.getElementById('stackTarget').textContent = showAllLabel ? '全員' : (target?.name || '?');
       if (koBadge) {
-        koBadge.classList.toggle('hidden', !(target && target.alive && st.dmg >= target.hp));
+        koBadge.classList.toggle('hidden', showAllLabel || !(target && target.alive && st.dmg >= target.hp));
       }
 
       const dmgEl = document.getElementById('stackDamageNum');
@@ -4332,55 +4424,54 @@
         State.hpTrails[p.id] = pct;
       }
 
-      // コンテキストアクションボタン & 1行アクションガイド
+      // コンテキストアクションボタン & 1行アクションガイド（短く要点だけ）
       const actArea = document.getElementById('actionButtonsArea');
       const guideBar = document.getElementById('actionGuideBar');
+      const spectateBar = document.getElementById('spectateBar');
       actArea.innerHTML = '';
 
-      let guideText = '⏳ ターン進行中…';
-      let guideCls = 'px-2 py-0.5 rounded-lg bg-slate-950/75 border border-slate-800 text-[10px] sm:text-[11px] font-bold text-slate-300 text-center truncate';
+      let guideText = '';
+      let guideCls = 'px-2 py-0.5 rounded-lg bg-slate-950/70 border border-slate-800 text-[10px] sm:text-[11px] font-bold text-slate-400 text-center truncate';
 
       if (State.phase === 'main') {
         if (State.activeTurnIdx === p.id && p.alive) {
           if (State.selectedCardUid) {
-            guideText = '🎯 上の相手カードをタップして発動！';
+            guideText = '🎯 相手をタップ';
             guideCls = 'px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/60 text-[10px] sm:text-[11px] font-black text-amber-200 text-center truncate';
           } else {
-            guideText = 'あなたの番！ 攻撃（赤）または補助（緑）をタップ';
+            guideText = '攻撃（赤）か補助（緑）を選択';
             guideCls = 'px-2 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-400/45 text-[10px] sm:text-[11px] font-bold text-cyan-200 text-center truncate';
           }
         } else {
           const activeP = State.players[State.activeTurnIdx];
-          guideText = `⏳ ${activeP ? activeP.name : '相手'} がカードを選択中…`;
+          guideText = `${activeP ? activeP.name : '相手'} が選択中…`;
         }
       } else if (State.phase === 'override') {
         const iPassed = State.passedOverrideIds.has(p.id);
         const hasOvr = p.alive && p.hand.some(c => c.type === 'override');
         if (!p.alive && !p.curseUsed) {
-          guideText = '👻 呪い介入チャンス！（試合中1回限定）';
+          guideText = '👻 呪い介入できます（1回限定）';
           guideCls = 'px-2 py-0.5 rounded-lg bg-purple-600/25 border border-fuchsia-400/60 text-[10px] sm:text-[11px] font-black text-fuchsia-200 text-center truncate';
           actArea.innerHTML += `
             <button onclick="dispatchCurse('mul2')" class="btn-3d px-2.5 py-1.5 rounded-xl bg-purple-600 text-white font-black text-[11px] shadow-[0_3px_0_#4c1d95]">👻×2</button>
             <button onclick="dispatchCurse('randomTarget')" class="btn-3d px-2.5 py-1.5 rounded-xl bg-fuchsia-600 text-white font-black text-[11px] shadow-[0_3px_0_#701a75]">👻転嫁</button>
           `;
         } else if (hasOvr && !(iPassed && State.mode === 'online')) {
-          guideText = State.selectedCardUid
-            ? '🎯 上の相手をタップして対象を変更！'
-            : '⚡ 割り込み可能！ カードを出すか右の「パス」';
+          guideText = State.selectedCardUid ? '🎯 変更先をタップ' : '⚡ 割込 or パス';
           guideCls = 'px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/55 text-[10px] sm:text-[11px] font-black text-amber-200 text-center truncate';
         } else if (iPassed && State.mode === 'online') {
-          guideText = '⏳ パス済み — 他プレイヤーの判断待ち…';
+          guideText = 'パス済み — 待機中…';
         } else {
-          guideText = '使える割り込みカードなし（終了待ち）';
+          guideText = '割込カードなし';
         }
         actArea.innerHTML += `
           <button onclick="passOverride()" ${iPassed && State.mode === 'online' ? 'disabled' : ''} class="btn-3d px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-black text-[11px] border border-slate-500">
-            ${iPassed && State.mode === 'online' ? '待機中…' : 'パス ⏭'}
+            ${iPassed && State.mode === 'online' ? '待機…' : 'パス ⏭'}
           </button>
         `;
       } else if (State.phase === 'defense' && State.stack) {
         if (State.stack.targetId === p.id) {
-          guideText = `🚨 ${State.stack.dmg} ダメージ飛来！ 青カードで防御 or「受ける」`;
+          guideText = `🚨 ${State.stack.dmg}ダメ飛来！防御 or 受ける`;
           guideCls = 'px-2 py-0.5 rounded-lg bg-rose-600/25 border border-rose-400/65 text-[10px] sm:text-[11px] font-black text-rose-100 text-center truncate';
           actArea.innerHTML = `
             <button onclick="dispatchDefenseAction(null)" class="btn-3d px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-black text-[11px] shadow-[0_3px_0_#4c0519]">
@@ -4389,30 +4480,69 @@
           `;
         } else {
           const t = State.players[State.stack.targetId];
-          guideText = `🛡️ ${t ? t.name : '相手'} が防御カードを選択中…`;
+          guideText = `${t ? t.name : '相手'} が防御中…`;
         }
       } else if (State.phase === 'resolving') {
-        guideText = '💥 ダメージ解決中…';
+        guideText = '解決中…';
         guideCls = 'px-2 py-0.5 rounded-lg bg-rose-500/20 border border-rose-400/45 text-[10px] sm:text-[11px] font-bold text-rose-200 text-center truncate';
       }
 
       if (guideBar) {
-        guideBar.textContent = guideText;
+        guideBar.textContent = guideText || '進行中…';
         guideBar.className = guideCls;
       }
 
-      // 手札（5枚すべてスマホ縦画面幅に収まるコンパクト最適レイアウト！）
+      // 手札（脱落時は観戦モードで生存者の手札を閲覧可能！）
       const container = document.getElementById('handContainer');
       container.innerHTML = '';
 
       if (!p.alive) {
+        const aliveTargets = State.players.filter(x => x.alive && x.id !== p.id);
+        if (aliveTargets.length > 0) {
+          if (State.spectatePlayerId === null || !State.players[State.spectatePlayerId]?.alive) {
+            State.spectatePlayerId = aliveTargets[0].id;
+          }
+          const spec = State.players[State.spectatePlayerId];
+          if (spectateBar) {
+            spectateBar.classList.remove('hidden');
+            spectateBar.innerHTML = `<span class="text-[9.5px] font-bold text-cyan-300 shrink-0 px-1">👁観戦:</span>` +
+              aliveTargets.map(x => {
+                const active = x.id === spec.id;
+                return `<button onclick="setSpectatePlayer(${x.id})" class="px-2 py-0.5 rounded-md text-[10px] font-black whitespace-nowrap border ${active ? 'bg-cyan-500/25 border-cyan-300 text-cyan-100' : 'bg-slate-900 border-slate-700 text-slate-400'}">${x.avatar}${escapeHtml(x.name)}</button>`;
+              }).join('');
+          }
+          if (spec && spec.hand && spec.hand.length > 0) {
+            spec.hand.forEach(c => {
+              const typeShort = c.type === 'attack' ? '攻' : c.type === 'support' ? '補' : c.type === 'override' ? '割' : '防';
+              const statText = c.dmg ? `${c.dmg}` : c.heal ? `+${c.heal}` : c.op === 'mul2' ? '×2' : c.op === 'mul3' ? '×3' : c.op === 'gamble4' ? '×4' : c.op === 'plus8' ? '+8' : c.op === 'halfDmg' ? '÷2' : c.reflect ? `${c.reflect}%` : c.dodge ? `${c.dodge}%` : c.block ? `-${c.block}` : c.half ? '½' : '★';
+              const el = document.createElement('div');
+              el.className = `game-card flex-1 basis-0 min-w-0 rounded-xl p-1.5 sm:p-2 flex flex-col justify-between text-center border-2 bg-gradient-to-b ${c.color} opacity-90`;
+              el.innerHTML = `
+                <div class="flex items-center justify-between w-full gap-0.5 leading-none">
+                  <span class="text-[8px] sm:text-[9px] font-black px-1 py-0.5 rounded bg-black/45 text-white/95">${typeShort}</span>
+                  <span class="font-num font-black text-[10px] sm:text-xs text-white drop-shadow">${statText}</span>
+                </div>
+                <div class="my-1 sm:my-1.5 flex flex-col items-center">
+                  <div class="text-[20px] sm:text-2xl leading-none drop-shadow">${c.icon}</div>
+                  <div class="text-[9px] sm:text-[11px] font-black text-white mt-1 leading-tight tracking-tight w-full truncate">${c.name}</div>
+                </div>
+                <div class="text-[8px] sm:text-[9.5px] leading-tight font-bold rounded-md py-0.5 px-0.5 truncate bg-black/35 text-white/90">${c.short}</div>
+              `;
+              container.appendChild(el);
+            });
+            return;
+          }
+        }
+        if (spectateBar) spectateBar.classList.add('hidden');
         container.innerHTML = `
           <div class="w-full flex items-center justify-center text-center text-xs text-purple-200 font-bold bg-purple-950/35 rounded-xl border border-purple-700/45 p-3">
-            ${p.curseUsed ? '💀 呪いは使用済み。決着を見届けよう！' : '👻 脱落中！攻撃の割り込み中に上の「呪いボタン」で1回だけ乱入できるぞ！'}
+            ${p.curseUsed ? '💀 観戦中（決着を見届けよう）' : '👻 脱落中！割込時に「呪い」で1回乱入できます'}
           </div>
         `;
         return;
       }
+
+      if (spectateBar) spectateBar.classList.add('hidden');
 
       p.hand.forEach(c => {
         const usable = isCardUsableNow(p, c);
@@ -4438,10 +4568,10 @@
             <div class="text-[22px] sm:text-3xl leading-none drop-shadow">${c.icon}</div>
             <div class="text-[9.5px] sm:text-xs font-black text-white mt-1 leading-tight tracking-tight w-full truncate">${c.name}</div>
           </div>
-          <div class="text-[8px] sm:text-[10px] leading-tight font-bold rounded-md py-0.5 px-0.5 truncate ${
+          <div class="text-[8px] sm:text-[9.5px] leading-tight font-bold rounded-md py-0.5 px-0.5 truncate ${
             preview ? 'bg-amber-300 text-slate-950 font-black' : 'bg-black/35 text-white/90'
           }">
-            ${preview ? preview : `<span class="sm:hidden">${c.short}</span><span class="hidden sm:inline">${c.desc}</span>`}
+            ${preview ? preview : c.short}
           </div>
         `;
         container.appendChild(el);
@@ -4454,7 +4584,9 @@
         return State.activeTurnIdx === player.id && (card.type === 'attack' || card.type === 'support');
       }
       if (State.phase === 'override') {
-        return card.type === 'override';
+        if (card.type !== 'override') return false;
+        if (card.op === 'redirect' && State.stack && State.stack.aoe) return false;
+        return true;
       }
       if (State.phase === 'defense') {
         if (!State.stack || State.stack.targetId !== player.id) return false;
@@ -4580,6 +4712,14 @@
           if (tip) tip.classList.remove('hidden');
         }
       } catch {}
+
+      // 試合中の誤リロード・タブ閉じによるリセット防止
+      window.addEventListener('beforeunload', (e) => {
+        if (['main', 'override', 'defense', 'resolving'].includes(State.phase)) {
+          e.preventDefault();
+          e.returnValue = '';
+        }
+      });
 
       // ?room=XXXX がURLにあれば自動でオンラインタブへ切替＆入力＆自動接続
       try {
