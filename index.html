@@ -1563,24 +1563,20 @@
           </div>
 
           <div class="space-y-3">
-            <!-- 合言葉で部屋作成＆合流 -->
+            <!-- 合言葉でそのまま入室（最初に入った人が自動でホスト） -->
             <div>
               <input id="passphraseInput" type="text" maxlength="16" placeholder="合言葉を入力（例: りんご）" autocomplete="off"
                 onkeydown="if(event.key==='Enter'){event.preventDefault();joinByPassphrase();}"
                 class="field w-full px-3 py-3 text-center font-black text-base text-amber-200">
             </div>
 
-            <div class="grid grid-cols-2 gap-2">
-              <button id="passphraseBtn" onclick="joinByPassphrase()" class="btn btn-success btn-3d w-full py-3 rounded-2xl text-sm tracking-wider">
-                🔑 合流
-              </button>
-              <button id="createRoomBtn" onclick="createRoomWithPassphrase()" class="btn btn-online btn-3d w-full py-3 rounded-2xl text-sm tracking-wider">
-                🏠 部屋を作る
-              </button>
-            </div>
+            <button id="passphraseBtn" onclick="joinByPassphrase()" class="btn btn-primary btn-3d w-full py-3.5 rounded-2xl text-base tracking-wider">
+              🚪 入室
+            </button>
 
             <!-- 内部互換用（UIには表示しない） -->
             <input id="joinCodeInput" type="hidden" value="">
+            <button id="createRoomBtn" type="button" class="hidden" aria-hidden="true" tabindex="-1"></button>
             <button id="joinRoomBtn" type="button" class="hidden" aria-hidden="true" tabindex="-1"></button>
           </div>
         </div>
@@ -3966,11 +3962,84 @@
 
     function leaveOnlineRoom() {
       // ※明示的な「退室」操作時のみ通知（pagehide/beforeunloadでは絶対送らない）
+      let delayMs = 40;
       if (Net.active) {
         if (Net.isHost) {
-          Net.conns.forEach(entry => {
-            try { if (entry.conn && entry.conn.open) entry.conn.send({ type: 'HOST_LEAVE' }); } catch {}
+          const guestEntries = [];
+          Net.conns.forEach((entry, key) => {
+            if (entry && entry.conn) guestEntries.push({ key, entry });
           });
+          // 新ホスト候補：一番早く入った人間ゲスト
+          const memberCandidate = Net.members.find(m => !m.isHost);
+          let nextHost = memberCandidate
+            ? guestEntries.find(g => g.key === memberCandidate.peerId || (g.entry.conn && g.entry.conn._guestKey === memberCandidate.peerId))
+            : null;
+          if (!nextHost && guestEntries.length > 0) nextHost = guestEntries[0];
+
+          if (nextHost && nextHost.entry && nextHost.entry.conn) {
+            delayMs = 180;
+            const nextHostKey = nextHost.key;
+            const nextHostMember = Net.members.find(m => m.peerId === nextHostKey) || { name: nextHost.entry.name || 'プレイヤー' };
+            const newMembers = Net.members
+              .filter(m => !m.isHost)
+              .map(m => ({ ...m, isHost: m.peerId === nextHostKey }));
+            const nextSettings = { ...Net.settings };
+            if (nextSettings.bossPeerId && !newMembers.some(m => m.peerId === nextSettings.bossPeerId) && nextSettings.bossPeerId !== '__AI__') {
+              nextSettings.bossPeerId = nextHostKey;
+            }
+            const isRoom = State.phase === 'room';
+            const migratePayload = {
+              type: 'HOST_MIGRATE',
+              phase: isRoom ? 'room' : 'game',
+              roomCode: Net.roomCode,
+              passphrase: Net.roomPassphrase || '',
+              isRandom: !!Net.isRandomRoom,
+              settings: nextSettings,
+              members: newMembers,
+              newHostPeerId: nextHostKey,
+              newHostPlayerId: nextHost.entry.playerId,
+              oldHostPlayerId: Net.myPlayerId,
+              _hostSid: Net.hostSessionId
+            };
+            if (!isRoom) {
+              migratePayload.fullState = {
+                matchId: State.matchId,
+                syncSeq: State.syncSeq + 1,
+                turnNumber: State.turnNumber,
+                activeTurnIdx: State.activeTurnIdx,
+                phase: State.phase,
+                teamMode: !!State.teamMode,
+                bossMode: !!State.bossMode,
+                bossPlayerId: State.bossPlayerId,
+                players: State.players.map(p => ({ ...p, hand: Array.isArray(p.hand) ? [...p.hand] : [] })),
+                stack: State.stack ? JSON.parse(JSON.stringify(State.stack)) : null,
+                latestLog: State.latestLog,
+                logHistory: Array.isArray(State.logHistory) ? [...State.logHistory] : [],
+                stats: { ...State.stats },
+                passedOverrideIds: Array.from(State.passedOverrideIds || [])
+              };
+            }
+            // 新ホスト本人にのみ完全状態を送信（手札秘匿を維持）
+            try { safeSend(nextHost.entry.conn, migratePayload); } catch {}
+            // 他のゲストには新ホスト交代通知のみ送信
+            guestEntries.forEach(g => {
+              if (g.key === nextHostKey) return;
+              try {
+                safeSend(g.entry.conn, {
+                  type: 'HOST_CHANGED',
+                  newHostPeerId: nextHostKey,
+                  newHostName: nextHostMember.name || 'プレイヤー',
+                  members: newMembers,
+                  settings: nextSettings,
+                  _hostSid: Net.hostSessionId
+                });
+              } catch {}
+            });
+          } else {
+            Net.conns.forEach(entry => {
+              try { if (entry.conn && entry.conn.open) entry.conn.send({ type: 'HOST_LEAVE' }); } catch {}
+            });
+          }
         } else if (Net.hostConn && Net.hostConn.open) {
           try { Net.hostConn.send({ type: 'LEAVE' }); } catch {}
         }
@@ -3978,7 +4047,7 @@
       setTimeout(() => {
         cleanupPeer();
         abortMatchToTitle();
-      }, 40);
+      }, delayMs);
     }
 
     function cancelJoinRoom() {
@@ -4369,6 +4438,94 @@
             startPublicMatchAdvertise(pHash);
           }
         }, 400);
+      }
+    }
+
+    function promoteToNewHost(msg) {
+      if (!msg || !msg.roomCode) return;
+      const roomCode = msg.roomCode;
+      const passphrase = msg.passphrase || Net.roomPassphrase || '';
+      const isRandom = !!msg.isRandom;
+      const newMembers = Array.isArray(msg.members) ? msg.members : [];
+      const newSettings = msg.settings || { ...Net.settings };
+      const myPlayerId = (typeof msg.newHostPlayerId === 'number' && msg.newHostPlayerId >= 0) ? msg.newHostPlayerId : Net.myPlayerId;
+
+      clearOverrideTimer();
+      cleanupPeer();
+
+      Net.active = true;
+      Net.isHost = true;
+      Net.roomCode = roomCode;
+      Net.roomPassphrase = passphrase;
+      Net.isRandomRoom = isRandom;
+      Net.hostSessionId = genRandomClientId('h');
+      Net.members = newMembers;
+      Net.settings = newSettings;
+      Net.myPlayerId = myPlayerId;
+      Net.signalingState = 'connecting';
+      State.isAuthoritative = true;
+
+      // 同じ部屋コードで新ホストとして通信バスを再構築
+      bindHostWssRelays(roomCode);
+      bindHostPeer(roomCode, { isInitial: true });
+
+      if (msg.phase === 'room' || !msg.fullState) {
+        State.phase = 'room';
+        State.stack = null;
+        showScreen('room');
+        renderRoomLobby();
+        if (passphrase && typeof normalizePassphrase === 'function' && typeof hashPassphrase === 'function') {
+          const pHash = hashPassphrase(normalizePassphrase(passphrase));
+          _mmPassHash = pHash;
+          setTimeout(() => {
+            if (Net.active && Net.isHost && State.phase === 'room') {
+              startPublicMatchAdvertise(pHash);
+            }
+          }, 500);
+        } else if (isRandom) {
+          setTimeout(() => {
+            if (Net.active && Net.isHost && State.phase === 'room') {
+              startPublicMatchAdvertise();
+            }
+          }, 500);
+        }
+        showToast('👑 あなたが新しいホストになりました！');
+      } else {
+        const fs = msg.fullState;
+        State.mode = 'online';
+        State.matchId = fs.matchId || State.matchId;
+        State.syncSeq = (fs.syncSeq || State.lastSyncSeq || 0) + 1;
+        State.turnNumber = fs.turnNumber || 1;
+        State.activeTurnIdx = fs.activeTurnIdx || 0;
+        State.viewingPlayerIdx = myPlayerId >= 0 ? myPlayerId : 0;
+        State.teamMode = !!fs.teamMode;
+        State.bossMode = !!fs.bossMode;
+        State.bossPlayerId = (typeof fs.bossPlayerId === 'number') ? fs.bossPlayerId : -1;
+        State.players = Array.isArray(fs.players) ? fs.players.map(p => ({ ...p, hand: Array.isArray(p.hand) ? [...p.hand] : [] })) : [];
+        // 前ホストはAI化して試合を止めずに継続
+        if (typeof msg.oldHostPlayerId === 'number' && State.players[msg.oldHostPlayerId]) {
+          State.players[msg.oldHostPlayerId].isAI = true;
+        }
+        State.stack = fs.stack || null;
+        State.latestLog = fs.latestLog || State.latestLog;
+        State.logHistory = Array.isArray(fs.logHistory) ? [...fs.logHistory] : [];
+        State.stats = fs.stats || State.stats;
+        State.passedOverrideIds = new Set(Array.isArray(fs.passedOverrideIds) ? fs.passedOverrideIds : []);
+        State.phase = fs.phase || 'main';
+        showScreen('game');
+        renderAll();
+        showToast('👑 あなたが新しいホストになりました！（前ホストはAIが引き継ぎ）');
+        // 試合進行ループを安全に継続
+        if (State.phase !== 'gameover' && typeof runTurnLoop === 'function') {
+          State.sessionId++;
+          const sid = State.sessionId;
+          const ovSec = (Net.settings && Net.settings.overrideSec) ? Net.settings.overrideSec : 7;
+          setTimeout(() => {
+            if (Net.active && Net.isHost && State.sessionId === sid && State.phase !== 'gameover') {
+              runTurnLoop(sid, ovSec);
+            }
+          }, 800);
+        }
       }
     }
 
@@ -5153,6 +5310,19 @@
             safeSend(Net.hostConn, { type: 'SYNC_REQ' });
           }
         }
+        return;
+      }
+      if (msg.type === 'HOST_MIGRATE') {
+        promoteToNewHost(msg);
+        return;
+      }
+      if (msg.type === 'HOST_CHANGED') {
+        Net.guestHostSid = '';
+        if (Array.isArray(msg.members)) Net.members = msg.members;
+        if (msg.settings) Net.settings = msg.settings;
+        showToast(`👑 ${msg.newHostName || '別のプレイヤー'} が新しいホストになりました！`);
+        if (State.phase === 'room') renderRoomLobby();
+        scheduleRecoveryPulses();
         return;
       }
       if (msg.type === 'HOST_LEAVE') {
