@@ -1640,7 +1640,7 @@
     <section id="titleScreen" class="safe-screen flex-1 flex flex-col items-center justify-center py-4 sm:py-6 gap-3 relative">
       <!-- バージョン表示（画面右下） -->
       <div class="version-tag select-none">
-        v4.5
+        v4.6
       </div>
       <!-- タイトル画面BGM切替（右上） -->
       <button id="titleBgmBtn" onclick="toggleTitleBgm()" class="icon-btn fixed top-3 right-3 z-20 px-2.5" title="BGM ON/OFF" aria-label="BGM切替">
@@ -4737,6 +4737,9 @@
     let _mmAdClients = [];
     let _mmSearching = false;
     let _mmCancelScan = null;
+    let _mmLastMergeAt = 0;
+    let _mmHostMsgHandler = null;
+    let _mmBoundClients = new WeakSet();
 
     function selectRandomMatchMode(mode) {
       if (_mmSearching) return;
@@ -4765,6 +4768,7 @@
       if (_mmAdTimer) { clearInterval(_mmAdTimer); _mmAdTimer = null; }
       _mmAdClients.forEach(c => { try { c.end(true); } catch {} });
       _mmAdClients = [];
+      _mmHostMsgHandler = null;
       Net.isPublicMatch = false;
     }
 
@@ -4824,7 +4828,7 @@
               if (foundCode) return;
               try {
                 const msg = JSON.parse(buf.toString());
-                if (msg && msg.type === 'PASS_AD' && msg.passHash === pHash && /^\d{4}$/.test(msg.code) && (Date.now() - (msg.ts || 0) < 12000) && (msg.members || 0) < (msg.max || 8)) {
+                if (msg && msg.type === 'PASS_AD' && msg.passHash === pHash && /^\d{4}$/.test(msg.code) && (msg.members || 0) < (msg.max || 8)) {
                   foundCode = msg.code;
                   clearTimeout(timer);
                   resolve(foundCode);
@@ -4956,6 +4960,22 @@
       Net.isPublicMatch = true;
       const adType = passHash ? 'PASS_AD' : 'HOST_AD';
       const activeMode = matchMode || Net.randomMatchMode || 'brawl';
+      const savedPhrase = Net.roomPassphrase || '';
+      const savedIsRandom = !passHash;
+
+      const getPublishTargets = () => {
+        const list = [];
+        if (Array.isArray(Net.mqttClients)) {
+          Net.mqttClients.forEach(e => {
+            if (e && e.client && e.client.connected) list.push(e.client);
+          });
+        }
+        _mmAdClients.forEach(c => {
+          if (c && c.connected && !list.includes(c)) list.push(c);
+        });
+        return list;
+      };
+
       const publishAd = () => {
         if (!Net.active || !Net.isHost || State.phase !== 'room') {
           stopPublicMatchAdvertise();
@@ -4972,35 +4992,111 @@
           max: maxSlots,
           ts: Date.now()
         });
-        _mmAdClients.forEach(c => {
-          if (c && c.connected) {
-            try { c.publish(MM_TOPIC, payload, { qos: 0 }); } catch {}
+        const targets = getPublishTargets();
+        targets.forEach(c => {
+          try { c.publish(MM_TOPIC, payload, { qos: 0 }); } catch {}
+        });
+        // 1人待機中は相互発見用MM_SEEKも送って、同時入室による別部屋分裂を即解消
+        if (Net.members.length === 1) {
+          const seekMsg = JSON.stringify(
+            passHash
+              ? { type: 'MM_SEEK', seekKind: 'pass', passHash, code: Net.roomCode, ts: Date.now() }
+              : { type: 'MM_SEEK', seekKind: 'random', matchMode: activeMode, code: Net.roomCode, ts: Date.now() }
+          );
+          targets.forEach(c => {
+            try { c.publish(MM_TOPIC, seekMsg, { qos: 0 }); } catch {}
+          });
+        }
+      };
+
+      const handleMmMessage = (msg) => {
+        if (!msg || !Net.active || !Net.isHost || State.phase !== 'room') return;
+        // 相手からの探索要求には即応答
+        if (msg.type === 'MM_SEEK') {
+          if (msg.code && msg.code === Net.roomCode) return;
+          if (passHash && msg.seekKind === 'pass' && msg.passHash === passHash) {
+            publishAd();
+          } else if (!passHash && msg.seekKind === 'random' && (msg.matchMode || 'brawl') === activeMode) {
+            publishAd();
           }
+          return;
+        }
+        // HOST AUTO-MERGE：同じ合言葉 / 同じモードで別部屋を見つけた場合、1つの部屋に自動統合！
+        if (Net.members.length !== 1) return;
+        if (Date.now() - _mmLastMergeAt < 3000) return;
+        if (!msg.code || !/^\d{4}$/.test(msg.code) || msg.code === Net.roomCode) return;
+        if ((msg.members || 0) >= (msg.max || 8)) return;
+
+        const isSameTarget = passHash
+          ? (msg.type === 'PASS_AD' && msg.passHash === passHash)
+          : (msg.type === 'HOST_AD' && (msg.matchMode || 'brawl') === activeMode);
+        if (!isSameTarget) return;
+
+        const otherMembers = Number(msg.members || 1);
+        const shouldYieldToOther = (otherMembers > Net.members.length) ||
+          (otherMembers === Net.members.length && String(msg.code) < String(Net.roomCode));
+        if (!shouldYieldToOther) return;
+
+        _mmLastMergeAt = Date.now();
+        const targetCode = String(msg.code);
+        stopPublicMatchAdvertise();
+        const codeInput = document.getElementById('joinCodeInput');
+        if (codeInput) codeInput.value = targetCode;
+        joinOnlineRoom({
+          auto: true,
+          passphrase: savedPhrase,
+          isRandom: savedIsRandom,
+          matchMode: activeMode
         });
       };
-      WSS_BROKERS.forEach(url => {
-        try {
-          const client = mqtt.connect(url, { clientId: `ovr_mma_${Math.random().toString(36).slice(2, 10)}`, clean: true, reconnectPeriod: 0, connectTimeout: 4500 });
-          client.on('connect', () => {
-            try { client.subscribe(MM_TOPIC, { qos: 0 }); } catch {}
-            publishAd();
-          });
-          client.on('message', (topic, buf) => {
-            try {
-              const msg = JSON.parse(buf.toString());
-              if (!msg || msg.type !== 'MM_SEEK') return;
-              if (passHash && msg.seekKind === 'pass' && msg.passHash === passHash) {
-                publishAd();
-              } else if (!passHash && msg.seekKind === 'random' && (msg.matchMode || 'brawl') === activeMode) {
-                publishAd();
-              }
-            } catch {}
-          });
-          client.on('error', () => {});
-          _mmAdClients.push(client);
-        } catch {}
-      });
-      _mmAdTimer = setInterval(publishAd, 2200);
+
+      _mmHostMsgHandler = handleMmMessage;
+
+      // 既存の Net.mqttClients（bindHostWssRelays）を再利用して接続数増加による制限を回避
+      let attachedExisting = 0;
+      if (Array.isArray(Net.mqttClients)) {
+        Net.mqttClients.forEach(entry => {
+          const c = entry && entry.client;
+          if (!c) return;
+          attachedExisting++;
+          try {
+            if (c.connected) c.subscribe(MM_TOPIC, { qos: 0 });
+          } catch {}
+          if (!_mmBoundClients.has(c)) {
+            _mmBoundClients.add(c);
+            c.on('message', (topic, buf) => {
+              if (topic !== MM_TOPIC || !_mmHostMsgHandler) return;
+              try { _mmHostMsgHandler(JSON.parse(buf.toString())); } catch {}
+            });
+            c.on('connect', () => {
+              if (!_mmHostMsgHandler) return;
+              try { c.subscribe(MM_TOPIC, { qos: 0 }); } catch {}
+            });
+          }
+        });
+      }
+
+      // 万一既存クライアントが無い環境（PeerJS単独起動時など）のみフォールバック接続
+      if (attachedExisting === 0) {
+        WSS_BROKERS.forEach(url => {
+          try {
+            const client = mqtt.connect(url, { clientId: `ovr_mma_${Math.random().toString(36).slice(2, 10)}`, clean: true, reconnectPeriod: 0, connectTimeout: 4500 });
+            client.on('connect', () => {
+              try { client.subscribe(MM_TOPIC, { qos: 0 }); } catch {}
+              publishAd();
+            });
+            client.on('message', (topic, buf) => {
+              if (topic !== MM_TOPIC || !_mmHostMsgHandler) return;
+              try { _mmHostMsgHandler(JSON.parse(buf.toString())); } catch {}
+            });
+            client.on('error', () => {});
+            _mmAdClients.push(client);
+          } catch {}
+        });
+      } else {
+        publishAd();
+      }
+      _mmAdTimer = setInterval(publishAd, 2000);
     }
 
     async function startRandomMatch(explicitMode = '') {
@@ -5050,7 +5146,7 @@
               try {
                 const msg = JSON.parse(buf.toString());
                 const adMode = msg && (msg.matchMode || 'brawl');
-                if (msg && msg.type === 'HOST_AD' && adMode === modeKey && /^\d{4}$/.test(msg.code) && (Date.now() - (msg.ts || 0) < 12000) && (msg.members || 0) < (msg.max || 8)) {
+                if (msg && msg.type === 'HOST_AD' && adMode === modeKey && /^\d{4}$/.test(msg.code) && (msg.members || 0) < (msg.max || 8)) {
                   foundCode = msg.code;
                   clearTimeout(timer);
                   resolve(foundCode);
