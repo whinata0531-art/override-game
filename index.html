@@ -3,8 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#040715">
+  <meta name="theme-color" content="#010112">
   <title>OVERRIDE — 割り込み数値改変バトル</title>
+  <!-- 初期表示アセット先読み（軽量JPEG化済み） -->
+  <link rel="preload" as="image" href="./assets/logo.jpg">
+  <link rel="preload" as="image" href="./assets/icons/online_room.jpg">
+  <link rel="preload" as="image" href="./assets/icons/ai.jpg">
+  <link rel="preload" as="image" href="./assets/icons/pass_play.jpg">
+  <link rel="preload" as="image" href="./assets/avatars/ninja.jpg">
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Tone.js (外部音源URL不要のシンセサイザー・効果音エンジン) -->
@@ -23,9 +29,9 @@
        デザイントークン
        ========================================================= */
     :root {
-      --bg-base: #040715;
-      --surface: #0b1128;
-      --surface-elev: #121a38;
+      --bg-base: #010112;
+      --surface: #090e26;
+      --surface-elev: #111836;
       --neon-rose: #ff2e5f;
       --neon-gold: #ffb800;
       --neon-cyan: #00e5ff;
@@ -68,10 +74,10 @@
 
     body {
       background:
-        radial-gradient(ellipse 92% 54% at 50% -10%, rgba(124, 58, 237, 0.34), transparent 64%),
-        radial-gradient(circle at 6% 88%, rgba(0, 229, 255, 0.16), transparent 44%),
-        radial-gradient(circle at 94% 84%, rgba(255, 184, 0, 0.12), transparent 42%),
-        linear-gradient(180deg, #04081c 0%, #040715 54%, #060a1e 100%);
+        radial-gradient(ellipse 90% 48% at 50% -6%, rgba(88, 28, 175, 0.28), transparent 64%),
+        radial-gradient(circle at 8% 88%, rgba(0, 190, 255, 0.14), transparent 44%),
+        radial-gradient(circle at 92% 84%, rgba(124, 58, 237, 0.12), transparent 44%),
+        linear-gradient(180deg, #000012 0%, #020216 48%, #04061b 100%);
     }
 
     /* 背景グリッド＋微細なクロスヘア（中央に向かってフェード） */
@@ -351,33 +357,32 @@
       justify-content: center;
       width: 100%;
       padding: 0 0.25rem;
-      margin-bottom: -0.35rem;
+      margin-bottom: -0.2rem;
       pointer-events: none;
     }
     .hero-logo-img {
-      width: min(86vw, 370px);
+      width: min(92vw, 390px);
       height: auto;
       object-fit: contain;
-      -webkit-mask-image: radial-gradient(ellipse 84% 78% at 50% 50%, #000 58%, transparent 100%);
-      mask-image: radial-gradient(ellipse 84% 78% at 50% 50%, #000 58%, transparent 100%);
-      filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 22px rgba(124, 58, 237, 0.32));
+      mix-blend-mode: screen;
+      -webkit-mask-image: radial-gradient(ellipse 92% 84% at 50% 50%, #000 62%, transparent 98%);
+      mask-image: radial-gradient(ellipse 92% 84% at 50% 50%, #000 62%, transparent 98%);
+      filter: contrast(1.06) brightness(1.04) drop-shadow(0 0 26px rgba(124, 58, 237, 0.24));
     }
     .mini-brand-logo {
       height: 22px;
       width: auto;
       object-fit: contain;
-      -webkit-mask-image: radial-gradient(ellipse 88% 82% at 50% 50%, #000 62%, transparent 100%);
-      mask-image: radial-gradient(ellipse 88% 82% at 50% 50%, #000 62%, transparent 100%);
-      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
+      mix-blend-mode: screen;
+      -webkit-mask-image: radial-gradient(ellipse 90% 84% at 50% 50%, #000 64%, transparent 100%);
+      mask-image: radial-gradient(ellipse 90% 84% at 50% 50%, #000 64%, transparent 100%);
       flex-shrink: 0;
     }
     .ui-icon-tile {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: 50% 82%;
-      transform: scale(1.22);
-      transform-origin: 50% 72%;
+      object-position: center;
       display: block;
       flex-shrink: 0;
       background: #04081c;
@@ -1580,7 +1585,7 @@
     <div id="youDiedInner" class="w-full py-7 px-4 text-center bg-gradient-to-b from-transparent via-black/92 to-transparent border-y-2 border-rose-500/90 shadow-[0_0_64px_rgba(225,29,72,0.68)] space-y-2">
       <div id="deathOverlayBadge" class="inline-block px-3 py-0.5 rounded-full bg-rose-600/35 border border-rose-400/80 font-num font-black text-[10px] sm:text-xs tracking-[0.26em] text-rose-200 uppercase">ELIMINATED</div>
       <div class="relative inline-flex items-center justify-center w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-full bg-rose-950/85 border-2 border-rose-500/90 shadow-[0_0_32px_rgba(244,63,94,0.68)]">
-        <span id="deathOverlayAvatar" class="flex items-center justify-center text-4xl sm:text-5xl leading-none"><img src="./assets/icons/skull.png" alt="K.O." class="death-emblem-img" decoding="async"></span>
+        <span id="deathOverlayAvatar" class="flex items-center justify-center text-4xl sm:text-5xl leading-none"><img src="./assets/icons/skull.jpg" alt="K.O." class="death-emblem-img" decoding="async"></span>
         <span class="absolute -top-1 -right-1 w-7 h-7 rounded-full bg-rose-600 border-2 border-white text-white font-black text-sm flex items-center justify-center shadow-lg">✕</span>
       </div>
       <div id="deathOverlayTitle" class="font-num font-black text-3xl sm:text-5xl tracking-[0.14em] text-rose-400 drop-shadow-[0_0_26px_rgba(244,63,94,0.9)]">💀 YOU DIED</div>
@@ -1601,7 +1606,7 @@
       <!-- タイトルロゴ -->
       <header class="text-center w-full max-w-md">
         <div class="hero-logo-wrap">
-          <img src="./assets/logo.webp" alt="OVERRIDE — TACTICAL INTERRUPT BATTLE" class="hero-logo-img" decoding="async">
+          <img src="./assets/logo.jpg" alt="OVERRIDE — TACTICAL INTERRUPT BATTLE" class="hero-logo-img" decoding="async">
         </div>
       </header>
 
@@ -1612,7 +1617,7 @@
         <div class="license-card flex items-center gap-3">
           <div class="relative shrink-0">
             <button id="myAvatarCycleBtn" onclick="openAvatarPicker()" class="avatar-btn btn-3d" title="タップでアイコン選択" aria-label="アイコンを選択">
-              <img src="./assets/avatars/ninja.png" alt="アバター" class="player-avatar-img" decoding="async">
+              <img src="./assets/avatars/ninja.jpg" alt="アバター" class="player-avatar-img" decoding="async">
             </button>
             <span class="avatar-badge" aria-hidden="true">✎</span>
           </div>
@@ -1630,15 +1635,15 @@
         <!-- モード切替（3択タイル） -->
         <div class="seg grid-cols-3" role="tablist" aria-label="対戦モード">
           <button id="tabOnline" onclick="switchLobbyTab('online')" class="seg-btn mode-tile is-active" style="--accent:#c4b5fd" role="tab">
-            <span class="mode-icon"><img src="./assets/icons/online_room.png" alt="通信" class="ui-icon-tile" decoding="async"></span>
+            <span class="mode-icon"><img src="./assets/icons/online_room.jpg" alt="通信" class="ui-icon-tile" decoding="async"></span>
             <span class="mode-label">通信</span>
           </button>
           <button id="tabSolo" onclick="switchLobbyTab('solo')" class="seg-btn mode-tile" style="--accent:#67e8f9" role="tab">
-            <span class="mode-icon"><img src="./assets/icons/ai.png" alt="AI対戦" class="ui-icon-tile" decoding="async"></span>
+            <span class="mode-icon"><img src="./assets/icons/ai.jpg" alt="AI対戦" class="ui-icon-tile" decoding="async"></span>
             <span class="mode-label">AI対戦</span>
           </button>
           <button id="tabLocal" onclick="switchLobbyTab('local')" class="seg-btn mode-tile" style="--accent:#fcd34d" role="tab">
-            <span class="mode-icon"><img src="./assets/icons/pass_play.png" alt="端末回し" class="ui-icon-tile" decoding="async"></span>
+            <span class="mode-icon"><img src="./assets/icons/pass_play.jpg" alt="端末回し" class="ui-icon-tile" decoding="async"></span>
             <span class="mode-label">端末回し</span>
           </button>
         </div>
@@ -1659,7 +1664,7 @@
           </div>
 
           <button onclick="startSoloMatch()" class="btn btn-primary btn-3d w-full py-3.5 rounded-2xl text-base tracking-wider">
-            <img src="./assets/icons/vs.png" alt="" class="ui-icon-sm ui-icon-ring" decoding="async"> 今すぐバトル開始
+            <img src="./assets/icons/vs.jpg" alt="" class="ui-icon-sm ui-icon-ring" decoding="async"> 今すぐバトル開始
           </button>
         </div>
 
@@ -1725,15 +1730,15 @@
           <div id="localNamesContainer" class="space-y-1.5 max-h-[150px] overflow-y-auto thin-scroll pr-1"></div>
 
           <button onclick="startLocalMatch()" class="btn btn-local btn-3d w-full py-3.5 rounded-2xl text-base tracking-wider">
-            <img src="./assets/icons/vs.png" alt="" class="ui-icon-sm ui-icon-ring" decoding="async"> 端末回しで開始
+            <img src="./assets/icons/vs.jpg" alt="" class="ui-icon-sm ui-icon-ring" decoding="async"> 端末回しで開始
           </button>
         </div>
 
         <!-- 戦績ミニバー & ルール -->
         <div class="flex items-center justify-between gap-2 pt-3 border-t border-white/[0.06]">
           <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="stat-chip"><img src="./assets/icons/crown.png" alt="" class="ui-icon-xs" decoding="async"> 連勝 <b id="lobbyStreak" class="font-num text-amber-400">0</b></span>
-            <span class="stat-chip"><img src="./assets/icons/energy.png" alt="" class="ui-icon-xs" decoding="async"> 最高 <b id="lobbyMaxDmg" class="font-num text-rose-400">0</b></span>
+            <span class="stat-chip"><img src="./assets/icons/crown.jpg" alt="" class="ui-icon-xs" decoding="async"> 連勝 <b id="lobbyStreak" class="font-num text-amber-400">0</b></span>
+            <span class="stat-chip"><img src="./assets/icons/energy.jpg" alt="" class="ui-icon-xs" decoding="async"> 最高 <b id="lobbyMaxDmg" class="font-num text-rose-400">0</b></span>
           </div>
           <button onclick="openRulesModal('rules')" class="btn btn-ghost px-2.5 py-1.5 rounded-xl text-[11px] shrink-0">
             📖 ルール・図鑑
@@ -1797,7 +1802,7 @@
 
         <!-- ホスト専用ルール設定 -->
         <div id="hostSettingsBox" class="hidden well rounded-2xl p-3 space-y-2.5">
-          <div class="eyebrow flex items-center gap-1.5"><img src="./assets/icons/settings.png" alt="" class="ui-icon-xs" decoding="async"> ルール設定</div>
+          <div class="eyebrow flex items-center gap-1.5"><img src="./assets/icons/settings.jpg" alt="" class="ui-icon-xs" decoding="async"> ルール設定</div>
           <div class="flex items-center justify-between text-xs gap-2">
             <span class="font-bold text-slate-300">初期HP</span>
             <div class="seg seg-sm grid-cols-3">
@@ -1829,7 +1834,7 @@
         <!-- 開始 / 待機アクション -->
         <div id="hostStartArea" class="hidden">
           <button id="hostStartGameBtn" onclick="hostStartOnlineMatch()" class="btn btn-primary btn-3d w-full py-3.5 rounded-2xl text-base tracking-wider">
-            <img src="./assets/icons/vs.png" alt="" class="ui-icon-sm ui-icon-ring" decoding="async"> このメンバーでバトル開始！
+            <img src="./assets/icons/vs.jpg" alt="" class="ui-icon-sm ui-icon-ring" decoding="async"> このメンバーでバトル開始！
           </button>
         </div>
         <div id="guestWaitArea" class="hidden text-center py-3 rounded-2xl well text-xs font-bold text-cyan-300 animate-pulse">
@@ -1844,7 +1849,7 @@
       <!-- 上部ヘッダー -->
       <header class="game-header shrink-0 flex items-center justify-between gap-1.5">
         <div class="flex items-center gap-1.5 flex-1 min-w-0 overflow-hidden">
-          <img src="./assets/logo.webp" alt="OVERRIDE" class="hidden sm:block mini-brand-logo" decoding="async">
+          <img src="./assets/logo.jpg" alt="OVERRIDE" class="hidden sm:block mini-brand-logo" decoding="async">
           <span id="turnCounterBadge" class="chip font-num shrink-0">T1</span>
           <span id="onlineRoomPill" class="hidden chip chip-cyan font-num truncate min-w-0"></span>
         </div>
@@ -1865,7 +1870,7 @@
             📜
           </button>
           <button id="soundToggleBtn" onclick="toggleSound()" class="icon-btn" title="サウンド ON（タップでOFF）" aria-label="サウンド切替">
-            <img src="./assets/icons/sound.png" alt="サウンド" class="ui-icon-sm ui-icon-sound" decoding="async">
+            <img src="./assets/icons/sound.jpg" alt="サウンド" class="ui-icon-sm ui-icon-sound" decoding="async">
           </button>
           <button onclick="requestBackToLobby()" class="icon-btn is-danger" title="退出" aria-label="退出">
             <span class="icon-label">退出</span>
@@ -1907,7 +1912,7 @@
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <span id="chainComboPill" class="hidden px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500/30 to-rose-500/30 border border-amber-300/80 text-amber-200 font-num font-black text-[10px] tracking-wider shadow-[0_0_12px_rgba(255,184,0,0.45)]"></span>
-            <img id="timerIcon" src="./assets/icons/timer.png" alt="" class="hidden ui-icon-sm ui-icon-ring" decoding="async">
+            <img id="timerIcon" src="./assets/icons/timer.jpg" alt="" class="hidden ui-icon-sm ui-icon-ring" decoding="async">
             <div id="timerText" class="font-num font-black text-xs sm:text-sm text-amber-300 shrink-0 hidden px-2 py-0.5 rounded-full bg-black/55 border border-amber-400/50">5.0s</div>
           </div>
         </div>
@@ -1934,7 +1939,7 @@
             <div class="flex items-center justify-center gap-3 sm:gap-5 w-full max-w-sm">
               <!-- 左：現在発動中のカードタイル -->
               <div id="stackMainCardBox" class="shrink-0 w-[96px] sm:w-[114px] rounded-2xl border-2 bg-gradient-to-b from-rose-700 to-rose-950 border-rose-400/90 px-2 py-1.5 text-center shadow-[0_10px_24px_-8px_rgba(255,46,95,0.6)] flex flex-col items-center">
-                <div id="stackCardIcon" class="stack-art-frame mx-auto"><img src="./assets/icons/zangeki.png" alt="" class="card-art-img" decoding="async"></div>
+                <div id="stackCardIcon" class="stack-art-frame mx-auto"><img src="./assets/icons/zangeki.jpg" alt="" class="card-art-img" decoding="async"></div>
                 <div id="stackCardName" class="text-[11px] sm:text-xs font-black text-white mt-1 w-full truncate">斬撃</div>
                 <div id="stackCardSub" class="text-[9px] font-bold text-white/85 bg-black/35 rounded-md px-1 mt-0.5 w-full truncate">必中ダメ</div>
               </div>
@@ -2018,7 +2023,7 @@
 
         <!-- 自分の脱落状態バナー -->
         <div id="selfDeadBanner" class="hidden px-2.5 py-1 rounded-xl bg-rose-950/90 border border-rose-500/80 text-rose-200 text-[11px] font-black flex items-center justify-between gap-2">
-          <span class="flex items-center gap-1.5 min-w-0 truncate"><img src="./assets/icons/skull.png" alt="" class="ui-icon-xs" decoding="async"> あなたは脱落しました（観戦モード）</span>
+          <span class="flex items-center gap-1.5 min-w-0 truncate"><img src="./assets/icons/skull.jpg" alt="" class="ui-icon-xs" decoding="async"> あなたは脱落しました（観戦モード）</span>
           <span id="selfCurseRemainBadge" class="text-[9.5px] px-1.5 py-0.5 rounded bg-purple-600/80 text-white shrink-0">呪い残1</span>
         </div>
 
@@ -2031,7 +2036,7 @@
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-1 text-[11px] font-black">
                 <span id="selfName" class="text-white truncate">あなた</span>
-                <span class="inline-flex items-center gap-1 shrink-0"><img src="./assets/icons/hp.png" alt="" class="ui-icon-xs" decoding="async"><span id="selfHpText" class="font-num text-emerald-300">50/50</span></span>
+                <span class="inline-flex items-center gap-1 shrink-0"><img src="./assets/icons/hp.jpg" alt="" class="ui-icon-xs" decoding="async"><span id="selfHpText" class="font-num text-emerald-300">50/50</span></span>
               </div>
               <div class="hp-track h-2.5 mt-1">
                 <div id="selfHpTrail" class="hp-trail absolute inset-y-0 left-0 bg-amber-200/80" style="width:100%"></div>
@@ -2063,7 +2068,7 @@
     <section id="resultScreen" class="hidden flex-1 flex flex-col items-center justify-center py-6 gap-4">
       <div class="w-full max-w-md glass-panel panel-blur panel-spec-top rounded-[28px] p-5 sm:p-6 text-center space-y-4 relative overflow-hidden" style="border-color: rgba(255,184,0,0.45); box-shadow: 0 0 70px -10px rgba(255,184,0,0.3), inset 0 1px 0 rgba(255,255,255,0.12);">
         <div class="absolute inset-x-0 top-0 h-32 pointer-events-none bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,184,0,0.2),transparent_70%)]"></div>
-        <div id="resultIcon" class="relative flex items-center justify-center"><img src="./assets/icons/crown.png" alt="" class="result-emblem-img" decoding="async"></div>
+        <div id="resultIcon" class="relative flex items-center justify-center"><img src="./assets/icons/crown.jpg" alt="" class="result-emblem-img" decoding="async"></div>
         <div class="relative">
           <div id="resultSub" class="eyebrow !text-amber-400 !tracking-[0.25em]">MATCH COMPLETE</div>
           <h2 id="resultTitle" class="text-3xl sm:text-4xl font-black text-white mt-1 tracking-tight">VICTORY!!</h2>
@@ -2613,7 +2618,7 @@
       return ASSET_BASE + rel;
     }
     function uiIconHtml(name, cls = 'ui-icon-xs', alt = '') {
-      return `<img src="${assetUrl('icons/' + name + '.png')}" alt="${escapeHtml(alt)}" class="${cls}" decoding="async">`;
+      return `<img src="${assetUrl('icons/' + name + '.jpg')}" alt="${escapeHtml(alt)}" class="${cls}" decoding="async">`;
     }
 
     const ROLE_STYLE = {
@@ -2625,40 +2630,40 @@
 
     const CARD_DB = [
       // 攻撃 (attack: 統一レッド)
-      { id: 'atk_slash',   type: 'attack',   name: '斬撃',     icon: '⚔️', img: 'icons/zangeki.png',   dmg: 7,  acc: 100, weight: 14, short: '必中ダメ',   desc: '確実な基本攻撃' },
-      { id: 'atk_heavy',   type: 'attack',   name: '強打',     icon: '🔨', img: 'icons/kyouda.png',    dmg: 11, acc: 90,  weight: 11, short: '命中90%',    desc: '命中90%の重撃' },
-      { id: 'atk_drain',   type: 'attack',   name: '吸血刃',   icon: '🩸', img: 'icons/kyuketsu.png',  dmg: 8,  acc: 100, drain: true, weight: 8, short: '半額吸収', desc: '与ダメ半分回復' },
-      { id: 'atk_thunder', type: 'attack',   name: '奇跡の雷', icon: '🌩️', img: 'icons/kaminari.png',  dmg: 18, acc: 55,  weight: 7,  short: '55%大雷',    desc: '55%で特大18ダメ' },
-      { id: 'atk_snipe',   type: 'attack',   name: '貫通槍',   icon: '🔱', img: 'icons/kantsu.png',    dmg: 9,  acc: 95,  pierce: true, weight: 7, short: '盾を無視', desc: '盾軽減を無視！' },
-      { id: 'atk_aoe',     type: 'attack',   name: '大地震',   icon: '🌋', img: 'icons/jishin.png',    dmg: 6,  acc: 90,  aoe: true, weight: 8, short: '全体攻撃', desc: '自分以外全員に6ダメ' },
-      { id: 'atk_combo',   type: 'attack',   name: '疾風刃',   icon: '🗡️', img: 'icons/shippu.png',    dmg: 10, acc: 95,  weight: 8,  short: '高命中10',   desc: '命中95%の鋭い一撃' },
-      { id: 'atk_meteor',  type: 'attack',   name: '破滅弾',   icon: '☄️', img: 'icons/hametsu.png',   dmg: 14, acc: 75,  weight: 6,  short: '75%で14',   desc: '75%で大ダメージ14' },
+      { id: 'atk_slash',   type: 'attack',   name: '斬撃',     icon: '⚔️', img: 'icons/zangeki.jpg',   dmg: 7,  acc: 100, weight: 14, short: '必中ダメ',   desc: '確実な基本攻撃' },
+      { id: 'atk_heavy',   type: 'attack',   name: '強打',     icon: '🔨', img: 'icons/kyouda.jpg',    dmg: 11, acc: 90,  weight: 11, short: '命中90%',    desc: '命中90%の重撃' },
+      { id: 'atk_drain',   type: 'attack',   name: '吸血刃',   icon: '🩸', img: 'icons/kyuketsu.jpg',  dmg: 8,  acc: 100, drain: true, weight: 8, short: '半額吸収', desc: '与ダメ半分回復' },
+      { id: 'atk_thunder', type: 'attack',   name: '奇跡の雷', icon: '🌩️', img: 'icons/kaminari.jpg',  dmg: 18, acc: 55,  weight: 7,  short: '55%大雷',    desc: '55%で特大18ダメ' },
+      { id: 'atk_snipe',   type: 'attack',   name: '貫通槍',   icon: '🔱', img: 'icons/kantsu.jpg',    dmg: 9,  acc: 95,  pierce: true, weight: 7, short: '盾を無視', desc: '盾軽減を無視！' },
+      { id: 'atk_aoe',     type: 'attack',   name: '大地震',   icon: '🌋', img: 'icons/jishin.jpg',    dmg: 6,  acc: 90,  aoe: true, weight: 8, short: '全体攻撃', desc: '自分以外全員に6ダメ' },
+      { id: 'atk_combo',   type: 'attack',   name: '疾風刃',   icon: '🗡️', img: 'icons/shippu.jpg',    dmg: 10, acc: 95,  weight: 8,  short: '高命中10',   desc: '命中95%の鋭い一撃' },
+      { id: 'atk_meteor',  type: 'attack',   name: '破滅弾',   icon: '☄️', img: 'icons/hametsu.jpg',   dmg: 14, acc: 75,  weight: 6,  short: '75%で14',   desc: '75%で大ダメージ14' },
 
       // 補助 (support: 統一グリーン)
-      { id: 'sup_heal',    type: 'support',  name: '秘薬',     icon: '🧪', img: 'icons/hiyaku.png',    heal: 12, weight: 9, short: 'HP+12', desc: 'HPを12回復' },
-      { id: 'sup_greed',   type: 'support',  name: '強欲の壺', icon: '🏺', img: 'icons/gouyoku.png',   heal: 5, drawChance: 25, weight: 6, short: '+5/25%連引', desc: 'HP+5＆25%で連続ドロー' },
-      { id: 'sup_steal',   type: 'support',  name: '強奪',     icon: '🎭', img: 'icons/goudatsu.png',  steal: 1, needsTarget: true, weight: 8, short: '1枚奪う', desc: '相手の手札を1枚奪う' },
-      { id: 'sup_reload',  type: 'support',  name: '運命改変', icon: '🔄', img: 'icons/energy.png',    mulligan: true, heal: 4, weight: 5, short: '全入替+4', desc: '手札全入替＆HP+4' },
+      { id: 'sup_heal',    type: 'support',  name: '秘薬',     icon: '🧪', img: 'icons/hiyaku.jpg',    heal: 12, weight: 9, short: 'HP+12', desc: 'HPを12回復' },
+      { id: 'sup_greed',   type: 'support',  name: '強欲の壺', icon: '🏺', img: 'icons/gouyoku.jpg',   heal: 5, drawChance: 25, weight: 6, short: '+5/25%連引', desc: 'HP+5＆25%で連続ドロー' },
+      { id: 'sup_steal',   type: 'support',  name: '強奪',     icon: '🎭', img: 'icons/goudatsu.jpg',  steal: 1, needsTarget: true, weight: 8, short: '1枚奪う', desc: '相手の手札を1枚奪う' },
+      { id: 'sup_reload',  type: 'support',  name: '運命改変', icon: '🔄', img: 'icons/energy.jpg',    mulligan: true, heal: 4, weight: 5, short: '全入替+4', desc: '手札全入替＆HP+4' },
 
       // 割り込み (override: 統一アンバー)
-      { id: 'ovr_x2',      type: 'override', name: '×2増幅',   icon: '⚡', img: 'icons/x2.png',            op: 'mul2',    weight: 12, short: '威力2倍',   desc: '現在ダメを2倍！' },
-      { id: 'ovr_x3',      type: 'override', name: '×3暴走',   icon: '🔥', img: 'icons/x3.png',            op: 'mul3',    weight: 7,  short: '3倍/反動3', desc: 'ダメ3倍(反動3)' },
-      { id: 'ovr_gamble',  type: 'override', name: '博打×4',   icon: '🎲', img: 'icons/bakuchi_x4.png',    op: 'gamble4', weight: 8,  short: '50%で4倍',  desc: '4倍！命中50%化' },
-      { id: 'ovr_redirect',type: 'override', name: '対象変更', icon: '👉', img: 'icons/taisho_henkou.png', op: 'redirect',weight: 12, short: '転嫁する',  desc: '別プレイヤーへ' },
-      { id: 'ovr_plus8',   type: 'override', name: '+8追撃',   icon: '💢', img: 'icons/energy.png',        artClass: 'art-plus8', op: 'plus8',   weight: 9,  short: '威力+8',    desc: '現在ダメに+8' },
-      { id: 'ovr_pierce',  type: 'override', name: '盾破壊',   icon: '💀', img: 'icons/tate_hakai.png',    op: 'pierce',  weight: 7,  short: '軽減無効',  desc: '防御軽減を無効' },
-      { id: 'ovr_half',    type: 'override', name: '÷2減衰',   icon: '❄️', img: 'icons/div2.png',          op: 'halfDmg', weight: 6,  short: '威力半減',  desc: '攻撃を半分に阻害' },
-      { id: 'ovr_blind',   type: 'override', name: '目くらまし', icon: '🌫️', img: 'icons/mekuramashi.png', op: 'accDown', weight: 7, short: '命中-30%', desc: '命中率を30%下げる' },
-      { id: 'ovr_sure',    type: 'override', name: '必中ロック', icon: '🎯', img: 'icons/lockon.png',      op: 'sureHit', weight: 6, short: '必中＆+4', desc: '命中100%化＆威力+4' },
+      { id: 'ovr_x2',      type: 'override', name: '×2増幅',   icon: '⚡', img: 'icons/x2.jpg',            op: 'mul2',    weight: 12, short: '威力2倍',   desc: '現在ダメを2倍！' },
+      { id: 'ovr_x3',      type: 'override', name: '×3暴走',   icon: '🔥', img: 'icons/x3.jpg',            op: 'mul3',    weight: 7,  short: '3倍/反動3', desc: 'ダメ3倍(反動3)' },
+      { id: 'ovr_gamble',  type: 'override', name: '博打×4',   icon: '🎲', img: 'icons/bakuchi_x4.jpg',    op: 'gamble4', weight: 8,  short: '50%で4倍',  desc: '4倍！命中50%化' },
+      { id: 'ovr_redirect',type: 'override', name: '対象変更', icon: '👉', img: 'icons/taisho_henkou.jpg', op: 'redirect',weight: 12, short: '転嫁する',  desc: '別プレイヤーへ' },
+      { id: 'ovr_plus8',   type: 'override', name: '+8追撃',   icon: '💢', img: 'icons/energy.jpg',        artClass: 'art-plus8', op: 'plus8',   weight: 9,  short: '威力+8',    desc: '現在ダメに+8' },
+      { id: 'ovr_pierce',  type: 'override', name: '盾破壊',   icon: '💀', img: 'icons/tate_hakai.jpg',    op: 'pierce',  weight: 7,  short: '軽減無効',  desc: '防御軽減を無効' },
+      { id: 'ovr_half',    type: 'override', name: '÷2減衰',   icon: '❄️', img: 'icons/div2.jpg',          op: 'halfDmg', weight: 6,  short: '威力半減',  desc: '攻撃を半分に阻害' },
+      { id: 'ovr_blind',   type: 'override', name: '目くらまし', icon: '🌫️', img: 'icons/mekuramashi.jpg', op: 'accDown', weight: 7, short: '命中-30%', desc: '命中率を30%下げる' },
+      { id: 'ovr_sure',    type: 'override', name: '必中ロック', icon: '🎯', img: 'icons/lockon.jpg',      op: 'sureHit', weight: 6, short: '必中＆+4', desc: '命中100%化＆威力+4' },
 
       // 防御・カウンター (defense: 統一ブルー)
-      { id: 'def_shield',  type: 'defense',  name: '鉄壁の盾',   icon: '🛡️', img: 'icons/tetsuheki.png', block: 10, weight: 12, short: '-10軽減',   desc: 'ダメージを10軽減' },
-      { id: 'def_half',    type: 'defense',  name: '絶対障壁',   icon: '💠', img: 'icons/barrier.png',   half: true, weight: 8,  short: 'ダメ半減',  desc: 'ダメージを半減' },
-      { id: 'def_mirror',  type: 'defense',  name: '反射鏡',     icon: '🪞', img: 'icons/hansha.png',    reflect: 55, weight: 11, short: '55%反射', desc: '55%で全反射！' },
-      { id: 'def_dodge',   type: 'defense',  name: '見切り',     icon: '💨', img: 'icons/mikiri.png',    dodge: 65,   weight: 9,  short: '65%回避', desc: '65%で完全回避' },
-      { id: 'def_godmir',  type: 'defense',  name: '神の反射',   icon: '💎', img: 'icons/hansha.png',    artClass: 'art-godmir', reflect: 100,weight: 3,  short: '100%反射', desc: '100%全反射!!' },
-      { id: 'def_counter', type: 'defense',  name: '反撃の構え', icon: '⚡', img: 'icons/hangeki.png',   half: true, counterDmg: 6, weight: 6, short: '半減+反撃6', desc: 'ダメ半減＆攻撃者に6反撃' },
-      { id: 'def_absorb',  type: 'defense',  name: '吸収障壁',   icon: '💚', img: 'icons/barrier.png',   artClass: 'art-absorb', block: 8, healOnDef: 5, weight: 6, short: '-8＆HP+5', desc: '8軽減＆HP5回復' }
+      { id: 'def_shield',  type: 'defense',  name: '鉄壁の盾',   icon: '🛡️', img: 'icons/tetsuheki.jpg', block: 10, weight: 12, short: '-10軽減',   desc: 'ダメージを10軽減' },
+      { id: 'def_half',    type: 'defense',  name: '絶対障壁',   icon: '💠', img: 'icons/barrier.jpg',   half: true, weight: 8,  short: 'ダメ半減',  desc: 'ダメージを半減' },
+      { id: 'def_mirror',  type: 'defense',  name: '反射鏡',     icon: '🪞', img: 'icons/hansha.jpg',    reflect: 55, weight: 11, short: '55%反射', desc: '55%で全反射！' },
+      { id: 'def_dodge',   type: 'defense',  name: '見切り',     icon: '💨', img: 'icons/mikiri.jpg',    dodge: 65,   weight: 9,  short: '65%回避', desc: '65%で完全回避' },
+      { id: 'def_godmir',  type: 'defense',  name: '神の反射',   icon: '💎', img: 'icons/hansha.jpg',    artClass: 'art-godmir', reflect: 100,weight: 3,  short: '100%反射', desc: '100%全反射!!' },
+      { id: 'def_counter', type: 'defense',  name: '反撃の構え', icon: '⚡', img: 'icons/hangeki.jpg',   half: true, counterDmg: 6, weight: 6, short: '半減+反撃6', desc: 'ダメ半減＆攻撃者に6反撃' },
+      { id: 'def_absorb',  type: 'defense',  name: '吸収障壁',   icon: '💚', img: 'icons/barrier.jpg',   artClass: 'art-absorb', block: 8, healOnDef: 5, weight: 6, short: '-8＆HP+5', desc: '8軽減＆HP5回復' }
     ].map(c => ({ ...c, color: ROLE_STYLE[c.type].color, glow: ROLE_STYLE[c.type].glow }));
 
     const CARD_BY_ID = new Map(CARD_DB.map(c => [c.id, c]));
@@ -2697,7 +2702,7 @@
 
     function avatarHtml(av, cls = 'player-avatar-img', alt = '') {
       if (av && AVATAR_SET.has(av)) {
-        return `<img src="${assetUrl('avatars/' + av + '.png')}" alt="${escapeHtml(alt)}" class="${cls}" decoding="async">`;
+        return `<img src="${assetUrl('avatars/' + av + '.jpg')}" alt="${escapeHtml(alt)}" class="${cls}" decoding="async">`;
       }
       return escapeHtml(av || '😎');
     }
@@ -5311,7 +5316,7 @@
       if (avatarEl) {
         avatarEl.innerHTML = isMe
           ? uiIconHtml('skull', 'death-emblem-img', 'YOU DIED')
-          : `<span class="relative inline-flex items-center justify-center w-full h-full rounded-full overflow-hidden">${avatarHtml((evt && evt.victimAvatar) || 'skull', 'death-emblem-img')}<img src="${assetUrl('icons/skull.png')}" alt="" class="w-7 h-7 rounded-full border border-rose-400 bg-[#04081c] absolute bottom-0 left-0 object-cover" decoding="async"></span>`;
+          : `<span class="relative inline-flex items-center justify-center w-full h-full rounded-full overflow-hidden">${avatarHtml((evt && evt.victimAvatar) || 'skull', 'death-emblem-img')}<img src="${assetUrl('icons/skull.jpg')}" alt="" class="w-7 h-7 rounded-full border border-rose-400 bg-[#04081c] absolute bottom-0 left-0 object-cover" decoding="async"></span>`;
       }
       if (titleEl) titleEl.textContent = isMe ? 'YOU DIED' : `${(evt && evt.victimName) || 'プレイヤー'} 撃破！！`;
       if (subEl) {
