@@ -1240,6 +1240,22 @@
     #playerControlBox.is-self-targeted.is-self-lethal {
       animation-duration: 0.6s;
     }
+    @keyframes heal-pick-pulse {
+      0%, 100% { border-color: rgba(52, 211, 153, 0.85); box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.55), 0 0 18px -2px rgba(16, 185, 129, 0.55); }
+      50% { border-color: rgba(110, 231, 183, 1); box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.9), 0 0 28px 2px rgba(16, 185, 129, 0.85); }
+    }
+    .is-heal-pickable {
+      cursor: pointer !important;
+      animation: heal-pick-pulse 0.85s ease-in-out infinite !important;
+    }
+    .boss-banner-card {
+      background:
+        radial-gradient(ellipse 85% 90% at 15% 50%, rgba(251, 191, 36, 0.22), transparent 65%),
+        radial-gradient(ellipse 75% 90% at 85% 50%, rgba(168, 85, 247, 0.22), transparent 65%),
+        linear-gradient(180deg, rgba(36, 20, 58, 0.96), rgba(14, 10, 30, 0.98)) !important;
+      border-color: rgba(251, 191, 36, 0.78) !important;
+      box-shadow: 0 0 22px -6px rgba(251, 191, 36, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
 
     /* ルーレット見出し（純白×シャープ極太ゲームフォント×黒縁×微スラント） */
     .roulette-headline {
@@ -1423,7 +1439,7 @@
     <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-4 sm:py-6 gap-3 relative">
       <!-- バージョン表示（画面右下） -->
       <div class="version-tag select-none">
-        v4.0
+        v4.1-pre
       </div>
 
       <!-- タイトルロゴ -->
@@ -1524,9 +1540,14 @@
 
           <div class="space-y-3">
             <!-- 部屋を作る -->
-            <button id="createRoomBtn" onclick="createOnlineRoom()" class="btn btn-online btn-3d w-full py-3.5 rounded-2xl text-sm tracking-wider">
-              🏠 部屋を作る
-            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="createRoomBtn" onclick="createOnlineRoom()" class="btn btn-online btn-3d w-full py-3.5 rounded-2xl text-sm tracking-wider">
+                🏠 部屋を作る
+              </button>
+              <button id="randomMatchBtn" onclick="startRandomMatch()" class="btn btn-primary btn-3d w-full py-3.5 rounded-2xl text-sm tracking-wider">
+                🎲 ランダム
+              </button>
+            </div>
 
             <!-- 部屋に入る -->
             <div class="flex gap-2">
@@ -1815,7 +1836,7 @@
       </div>
 
       <!-- 下部：自分ドック＆手札（5枚がスマホ縦画面で一望可能） -->
-      <div id="playerControlBox" class="shrink-0 glass-panel panel-spec-top rounded-[20px] p-2 sm:p-2.5 space-y-1.5 relative">
+      <div id="playerControlBox" onclick="onSelfBoxTap(event)" class="shrink-0 glass-panel panel-spec-top rounded-[20px] p-2 sm:p-2.5 space-y-1.5 relative">
         <!-- 自分のスタンプ吹き出し -->
         <div id="selfEmoteAnchor" class="pointer-events-none absolute -top-7 left-3 z-40"></div>
         <!-- カード獲得・喪失通知アンカー（手札上部中央） -->
@@ -2648,6 +2669,16 @@
       return State.players.filter(p => p.alive);
     }
 
+    function isAlly(a, b) {
+      if (!a || !b) return false;
+      if (a.id === b.id) return false;
+      return !!((State.teamMode || State.bossMode) && a.team && b.team && a.team === b.team);
+    }
+
+    function getAliveAlliesOf(player) {
+      return getAlivePlayers().filter(p => isAlly(player, p));
+    }
+
     function isEnemy(a, b) {
       if (!a || !b) return false;
       if (a.id === b.id) return false;
@@ -3079,6 +3110,7 @@
     function abortMatchToTitle() {
       State.sessionId++;
       clearOverrideTimer();
+      if (typeof stopPublicMatchAdvertise === 'function') stopPublicMatchAdvertise();
       State.phase = 'lobby';
       State.stack = null;
       showScreen('title');
@@ -4028,6 +4060,113 @@
       }
     }
 
+    // ---------- ランダムマッチ（公開部屋スキャン＆自動広告） ----------
+    const MM_TOPIC = 'override-card-game-2026/mm/lobby';
+    let _mmAdTimer = null;
+    let _mmAdClients = [];
+    let _mmSearching = false;
+
+    function stopPublicMatchAdvertise() {
+      if (_mmAdTimer) { clearInterval(_mmAdTimer); _mmAdTimer = null; }
+      _mmAdClients.forEach(c => { try { c.end(true); } catch {} });
+      _mmAdClients = [];
+      Net.isPublicMatch = false;
+    }
+
+    function startPublicMatchAdvertise() {
+      stopPublicMatchAdvertise();
+      if (!Net.isHost || !Net.roomCode || typeof mqtt === 'undefined') return;
+      Net.isPublicMatch = true;
+      const publishAd = () => {
+        if (!Net.active || !Net.isHost || State.phase !== 'room') {
+          stopPublicMatchAdvertise();
+          return;
+        }
+        const maxSlots = typeof getMaxPlayersForRoom === 'function' ? getMaxPlayersForRoom() : MAX_PLAYERS;
+        if (Net.members.length >= maxSlots) return;
+        const payload = JSON.stringify({
+          type: 'HOST_AD',
+          code: Net.roomCode,
+          members: Net.members.length,
+          max: maxSlots,
+          ts: Date.now()
+        });
+        _mmAdClients.forEach(c => {
+          if (c && c.connected) {
+            try { c.publish(MM_TOPIC, payload, { qos: 0 }); } catch {}
+          }
+        });
+      };
+      WSS_BROKERS.forEach(url => {
+        try {
+          const client = mqtt.connect(url, { clientId: `ovr_mma_${Math.random().toString(36).slice(2, 10)}`, clean: true, reconnectPeriod: 0, connectTimeout: 4500 });
+          client.on('connect', () => { publishAd(); });
+          client.on('error', () => {});
+          _mmAdClients.push(client);
+        } catch {}
+      });
+      _mmAdTimer = setInterval(publishAd, 4500);
+    }
+
+    async function startRandomMatch() {
+      SoundFX.init();
+      SoundFX.playClick();
+      if (_mmSearching) return;
+      if (typeof mqtt === 'undefined') {
+        createOnlineRoom();
+        return;
+      }
+      _mmSearching = true;
+      const btn = document.getElementById('randomMatchBtn');
+      const prevTxt = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '🔍 検索中…'; }
+
+      let foundCode = '';
+      const scanClients = [];
+      const donePromise = new Promise(resolve => {
+        const timer = setTimeout(() => resolve(''), 2600);
+        WSS_BROKERS.forEach(url => {
+          try {
+            const c = mqtt.connect(url, { clientId: `ovr_mms_${Math.random().toString(36).slice(2, 10)}`, clean: true, reconnectPeriod: 0, connectTimeout: 4000 });
+            c.on('connect', () => {
+              try { c.subscribe(MM_TOPIC, { qos: 0 }); } catch {}
+            });
+            c.on('message', (topic, buf) => {
+              if (foundCode) return;
+              try {
+                const msg = JSON.parse(buf.toString());
+                if (msg && msg.type === 'HOST_AD' && /^\d{4}$/.test(msg.code) && (Date.now() - (msg.ts || 0) < 12000) && (msg.members || 0) < (msg.max || 8)) {
+                  foundCode = msg.code;
+                  clearTimeout(timer);
+                  resolve(foundCode);
+                }
+              } catch {}
+            });
+            c.on('error', () => {});
+            scanClients.push(c);
+          } catch {}
+        });
+      });
+
+      const code = await donePromise;
+      scanClients.forEach(c => { try { c.end(true); } catch {} });
+      if (btn) { btn.disabled = false; btn.textContent = prevTxt; }
+      _mmSearching = false;
+
+      if (code) {
+        const input = document.getElementById('joinCodeInput');
+        if (input) input.value = code;
+        joinOnlineRoom();
+      } else {
+        await createOnlineRoom();
+        setTimeout(() => {
+          if (Net.active && Net.isHost && State.phase === 'room') {
+            startPublicMatchAdvertise();
+          }
+        }, 400);
+      }
+    }
+
     async function createOnlineRoom(retryCount = 0) {
       await SoundFX.init();
       SoundFX.playClick();
@@ -4710,6 +4849,7 @@
         State.phase = 'room';
         State.stack = null;
         clearOverrideTimer();
+      if (typeof stopPublicMatchAdvertise === 'function') stopPublicMatchAdvertise();
         showScreen('room');
         renderRoomLobby();
         saveResumeSession('guest');
@@ -4822,6 +4962,7 @@
       SoundFX.playClick();
       State.sessionId++;
       clearOverrideTimer();
+      if (typeof stopPublicMatchAdvertise === 'function') stopPublicMatchAdvertise();
       State.phase = 'room';
       State.stack = null;
       State.selectedCardUid = null;
@@ -5511,6 +5652,7 @@
       Net.processedActIds.clear();
       const sid = State.sessionId;
       clearOverrideTimer();
+      if (typeof stopPublicMatchAdvertise === 'function') stopPublicMatchAdvertise();
 
       State.turnNumber = 1;
       State.activeTurnIdx = Math.floor(Math.random() * State.players.length);
@@ -5597,16 +5739,14 @@
           return;
         }
 
-        while (!State.players[State.activeTurnIdx].alive) {
-          // ボスはカードの減りが早いので毎ターン（アクション後にも）10枚まで補充
-        if (State.bossMode) {
-          State.players.forEach(pl => {
-            if (pl.alive && pl.isBoss) refillHand(pl);
-          });
-        }
-
+      if (State.bossMode) {
+        State.players.forEach(pl => {
+          if (pl.alive && pl.isBoss) refillHand(pl);
+        });
+      }
+      while (!State.players[State.activeTurnIdx].alive) {
         State.activeTurnIdx = (State.activeTurnIdx + 1) % State.players.length;
-        }
+      }
 
         const current = State.players[State.activeTurnIdx];
         refillHand(current);
@@ -5754,8 +5894,15 @@
           pushLog(`🔄 ${actor.name} が【${card.name}】で手札全入替！（HP:${actor.hp}）`);
         } else {
           if (card.heal) {
-            actor.hp = Math.min(actor.maxHp, actor.hp + card.heal);
-            effectText = `HP+${card.heal}` + (card.drawChance ? ` / ${card.drawChance}%連引` : '');
+            const pickedTarget = State.players[targetId];
+            const healTarget = (pickedTarget && pickedTarget.alive && (pickedTarget.id === actor.id || isAlly(actor, pickedTarget)))
+              ? pickedTarget
+              : actor;
+            healTarget.hp = Math.min(healTarget.maxHp, healTarget.hp + card.heal);
+            targetObj = healTarget.id !== actor.id ? healTarget : null;
+            effectText = healTarget.id !== actor.id
+              ? `${healTarget.name} HP+${card.heal}`
+              : (`HP+${card.heal}` + (card.drawChance ? ` / ${card.drawChance}%連引` : ''));
           }
           if (card.draw) refillHand(actor, card.draw);
         }
@@ -5929,6 +6076,7 @@
           if (done) return;
           done = true;
           clearOverrideTimer();
+      if (typeof stopPublicMatchAdvertise === 'function') stopPublicMatchAdvertise();
           if (sid !== State.sessionId) reject(new Error('SESSION_ABORTED'));
           else resolve();
         };
@@ -5937,6 +6085,7 @@
         State.overrideInterval = setInterval(() => {
           if (sid !== State.sessionId) {
             clearOverrideTimer();
+      if (typeof stopPublicMatchAdvertise === 'function') stopPublicMatchAdvertise();
             if (!done) {
               done = true;
               reject(new Error('SESSION_ABORTED'));
@@ -6915,6 +7064,23 @@
           return;
         }
         SoundFX.playClick();
+        if (card.type === 'support' && card.heal && !card.drawChance && !card.mulligan && !card.steal) {
+          const allies = getAliveAlliesOf(player);
+          if (allies.length === 0) {
+            dispatchMainAction(card, player.id);
+            return;
+          }
+          State.selectedCardUid = (State.selectedCardUid === uid) ? null : uid;
+          State.pickMode = State.selectedCardUid ? 'heal' : '';
+          renderAll();
+          if (State.selectedCardUid) {
+            openTargetPicker('💚 誰を回復する？', [player, ...allies], tid => dispatchMainAction(card, tid));
+          } else {
+            hideTargetPicker();
+          }
+          return;
+        }
+        State.pickMode = '';
         if ((card.type === 'support' && !card.needsTarget) || card.aoe) {
           dispatchMainAction(card, player.id);
           return;
@@ -7114,6 +7280,19 @@
       renderAll();
     }
 
+    function onSelfBoxTap(e) {
+      if (e && e.target && e.target.closest('button')) return;
+      const viewing = State.players[State.viewingPlayerIdx];
+      if (!viewing || !viewing.alive || !State.selectedCardUid) return;
+      if (State.pickableTargetIds && State.pickableTargetIds.includes(viewing.id) && typeof State.pickTargetCb === 'function') {
+        const cb = State.pickTargetCb;
+        State.pickableTargetIds = [];
+        State.pickTargetCb = null;
+        State.pickMode = '';
+        cb(viewing.id);
+      }
+    }
+
     function onOpponentCardTap(oppId) {
       const viewing = State.players[State.viewingPlayerIdx];
       if (viewing && !viewing.alive && State.players[oppId]?.alive) {
@@ -7148,6 +7327,7 @@
     function hideTargetPicker() {
       State.pickableTargetIds = [];
       State.pickTargetCb = null;
+      State.pickMode = '';
       const bar = document.getElementById('targetPickerBar');
       if (bar) bar.classList.add('hidden');
     }
@@ -7344,43 +7524,41 @@
       const selCard = viewing.hand ? viewing.hand.find(c => c.uid === State.selectedCardUid) : null;
       const estDmg = State.phase === 'override' && State.stack ? State.stack.dmg : (selCard && selCard.dmg ? selCard.dmg : 0);
 
-      grid.className = others.length <= 2
-        ? 'shrink-0 grid grid-cols-2 gap-1.5'
-        : others.length === 3
-          ? 'shrink-0 grid grid-cols-3 gap-1.5'
-          : others.length === 4
-            ? 'shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-1.5'
-            : 'shrink-0 grid grid-cols-4 gap-1';
-
+      // ボス戦・討伐隊視点：上段に巨大なボス、下段に小さめの味方を横並び
       grid.innerHTML = '';
       const teamBorderRed = 'border-l-4 !border-l-rose-400';
       const teamBorderBlue = 'border-l-4 !border-l-sky-400';
-      others.forEach(p => {
+      const isHealPick = State.pickMode === 'heal';
+      const makeRivalEl = (p, opts = {}) => {
         const isTurn = State.activeTurnIdx === p.id;
         const isAoeTarget = State.stack && State.stack.aoe && (State.stack.aoeTargetIds || []).includes(p.id) && p.alive;
         const isTarget = isAoeTarget || (State.stack && State.stack.targetId === p.id);
         const isLeader = p.id === leaderId && p.alive;
         const isPassed = State.phase === 'override' && State.passedOverrideIds.has(p.id);
         const isPickable = pickableIds.includes(p.id);
-        const isLethal = isPickable && estDmg > 0 && estDmg >= p.hp;
+        const isLethal = !isHealPick && isPickable && estDmg > 0 && estDmg >= p.hp;
         const isStackLethal = p.alive && isTarget && State.stack && State.stack.dmg >= p.hp && !isPickable;
         const isSpectated = !viewing.alive && p.alive && State.spectatePlayerId === p.id;
 
         const hpPct = Math.max(0, (p.hp / p.maxHp) * 100);
         const prevTrail = State.hpTrails[p.id] ?? hpPct;
-        const hpColor = hpPct > 50 ? 'from-emerald-500 to-teal-400' : hpPct > 25 ? 'from-amber-500 to-yellow-400' : 'from-rose-600 to-red-400';
-        const cardCount = p.handCount !== undefined ? p.handCount : (p.hand ? p.hand.length : 0);
+        const hpColor = p.isBoss
+          ? 'from-amber-400 via-orange-500 to-rose-500'
+          : (hpPct > 50 ? 'from-emerald-500 to-teal-400' : hpPct > 25 ? 'from-amber-500 to-yellow-400' : 'from-rose-600 to-red-400');
 
         const el = document.createElement('div');
         el.onclick = () => onOpponentCardTap(p.id);
         const teamBorder = State.bossMode
           ? (p.isBoss ? 'border-l-4 !border-l-amber-400' : 'border-l-4 !border-l-emerald-400')
           : (State.teamMode ? (p.team === 'red' ? teamBorderRed : teamBorderBlue) : '');
-        el.className = `rival ${teamBorder} ${
+        const pickCls = isPickable
+          ? (isHealPick ? 'is-heal-pickable' : `is-pickable pickable-rival${isLethal ? ' is-lethal' : ''}`)
+          : '';
+        el.className = `rival ${opts.bossWide ? 'boss-banner-card w-full py-2 px-3' : ''} ${opts.compactAlly ? 'flex-1 min-w-0 !px-1.5 !py-1.5' : ''} ${teamBorder} ${
           !p.alive
             ? 'dead-card-overlay opacity-75'
             : isPickable
-              ? `is-pickable pickable-rival${isLethal ? ' is-lethal' : ''}`
+              ? pickCls
               : isSpectated
                 ? 'is-spectated'
                 : isTarget
@@ -7390,35 +7568,79 @@
                     : (hpPct <= 25 ? 'is-danger' : (!viewing.alive ? 'is-browsable' : ''))
         }`;
 
-        el.innerHTML = `
-          <div id="emoteAnchor-${p.id}" class="pointer-events-none absolute -bottom-2 right-1 z-30"></div>
-          ${!p.alive ? '<div class="rival-tag left-1/2 -translate-x-1/2 bg-rose-700 border border-rose-300/90 text-white shadow-[0_0_12px_rgba(244,63,94,0.7)]">💀 K.O.</div>' : ''}
-          ${isPickable ? `<div class="rival-tag left-1/2 -translate-x-1/2 ${isLethal ? 'bg-rose-600 text-white' : 'bg-amber-400 text-slate-950'}">${isLethal ? '💀 K.O.' : '👆 タップ'}</div>` : ''}
-          ${isTarget && !isPickable && p.alive ? '<div class="rival-tag right-2 bg-rose-600 text-white">🎯 標的</div>' : ''}
-          ${isTurn && !isPickable && p.alive ? `<div class="rival-tag ${isTarget ? 'left-2' : 'right-2'} bg-cyan-400 text-slate-950">手番</div>` : ''}
-          ${isLeader && !isPickable && !(isTurn && isTarget) && p.alive ? '<div class="rival-tag left-2 bg-amber-400 text-slate-950">👑 1位</div>' : ''}
-          ${isSpectated && !isTarget && !isTurn ? '<div class="rival-tag right-2 bg-cyan-400 text-slate-950">👁 観戦</div>' : ''}
-          ${isPassed && p.alive && !isTarget && !isSpectated ? '<div class="absolute top-1 right-1.5 text-[8px] font-black text-slate-500">済</div>' : ''}
-          <div class="flex items-center gap-2">
-            <div class="rival-avatar-box w-7 h-7 rounded-lg bg-white/[0.06] border ${p.alive ? 'border-white/10' : 'border-rose-500/70'} flex items-center justify-center text-base leading-none shrink-0">${p.alive ? p.avatar : '💀'}</div>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-[11px] font-black truncate ${p.alive ? 'text-white' : 'text-rose-200/75 line-through'}">${escapeHtml(p.name)}</span>
-                <span class="flex items-center gap-0.5 shrink-0">${(State.teamMode || State.bossMode) ? teamBadgeHtml(p.team, true) : ''}${!p.alive ? '<span class="text-[9px] font-black text-rose-400">脱落</span>' : ''}</span>
+        if (opts.bossWide) {
+          el.innerHTML = `
+            <div id="emoteAnchor-${p.id}" class="pointer-events-none absolute -bottom-2 right-2 z-30"></div>
+            ${!p.alive ? '<div class="rival-tag left-1/2 -translate-x-1/2 bg-rose-700 border border-rose-300/90 text-white">💀 K.O.</div>' : ''}
+            ${isPickable ? `<div class="rival-tag left-1/2 -translate-x-1/2 ${isLethal ? 'bg-rose-600 text-white' : 'bg-amber-400 text-slate-950'}">${isLethal ? '💀 K.O.' : '👆 タップ'}</div>` : ''}
+            ${isTarget && !isPickable && p.alive ? '<div class="rival-tag right-2 bg-rose-600 text-white">🎯 標的</div>' : ''}
+            ${isTurn && !isPickable && p.alive ? `<div class="rival-tag ${isTarget ? 'left-2' : 'right-2'} bg-cyan-400 text-slate-950">手番</div>` : ''}
+            <div class="flex items-center gap-2.5">
+              <div class="rival-avatar-box w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/35 to-purple-800/70 border-2 border-amber-300/80 flex items-center justify-center text-2xl leading-none shrink-0 shadow">${p.alive ? p.avatar : '💀'}</div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 text-[9px] font-black shrink-0">👑 BOSS</span>
+                    <span class="text-sm font-black text-white truncate">${escapeHtml(p.name)}</span>
+                  </div>
+                  <span class="text-xs font-num font-black text-amber-200 shrink-0">${p.alive ? `${p.hp} / ${p.maxHp}` : 'DEAD'}</span>
+                </div>
+                <div class="hp-track w-full h-2.5 mt-1">
+                  <div class="hp-trail absolute inset-y-0 left-0 bg-amber-200/80" data-trail-id="${p.id}" style="width:${prevTrail}%"></div>
+                  <div class="hp-main absolute inset-y-0 left-0 bg-gradient-to-r ${hpColor}" style="width:${hpPct}%"></div>
+                </div>
               </div>
-              <div class="flex items-center justify-between gap-1.5 mt-1">
+            </div>
+          `;
+        } else if (opts.compactAlly) {
+          el.innerHTML = `
+            <div id="emoteAnchor-${p.id}" class="pointer-events-none absolute -bottom-2 right-0 z-30"></div>
+            ${!p.alive ? '<div class="rival-tag left-1/2 -translate-x-1/2 bg-rose-700 text-white !text-[7.5px]">K.O.</div>' : ''}
+            ${isPickable ? `<div class="rival-tag left-1/2 -translate-x-1/2 ${isHealPick ? 'bg-emerald-400 text-slate-950' : (isLethal ? 'bg-rose-600 text-white' : 'bg-amber-400 text-slate-950')} !text-[7.5px]">${isHealPick ? '💚回復' : '👆'}</div>` : ''}
+            ${isTarget && !isPickable && p.alive ? '<div class="rival-tag right-1 bg-rose-600 text-white !text-[7.5px]">標的</div>' : ''}
+            ${isTurn && !isPickable && p.alive ? `<div class="rival-tag ${isTarget ? 'left-1' : 'right-1'} bg-cyan-400 text-slate-950 !text-[7.5px]">手番</div>` : ''}
+            <div class="flex flex-col items-center text-center gap-0.5 min-w-0">
+              <div class="flex items-center gap-1 max-w-full">
+                <span class="text-sm leading-none shrink-0">${p.alive ? p.avatar : '💀'}</span>
+                <span class="text-[9.5px] font-black truncate ${p.alive ? 'text-white' : 'text-rose-200/75 line-through'}">${escapeHtml(p.name)}</span>
+              </div>
+              <div class="flex items-center gap-1 w-full">
                 <div class="hp-track flex-1 h-1.5">
                   <div class="hp-trail absolute inset-y-0 left-0 bg-amber-200/80" data-trail-id="${p.id}" style="width:${prevTrail}%"></div>
                   <div class="hp-main absolute inset-y-0 left-0 bg-gradient-to-r ${hpColor}" style="width:${hpPct}%"></div>
                 </div>
-                <span class="text-[10px] font-num font-black shrink-0 ${!p.alive ? 'text-rose-500' : hpPct <= 25 ? 'text-rose-400' : 'text-emerald-300'}">${p.alive ? p.hp : 'DEAD'}</span>
+                <span class="text-[9px] font-num font-black shrink-0 ${!p.alive ? 'text-rose-500' : 'text-emerald-300'}">${p.alive ? p.hp : '×'}</span>
               </div>
             </div>
-          </div>
-        `;
-        grid.appendChild(el);
-
-        // 遅延ゴーストHPアニメーション適用
+          `;
+        } else {
+          el.innerHTML = `
+            <div id="emoteAnchor-${p.id}" class="pointer-events-none absolute -bottom-2 right-1 z-30"></div>
+            ${!p.alive ? '<div class="rival-tag left-1/2 -translate-x-1/2 bg-rose-700 border border-rose-300/90 text-white shadow-[0_0_12px_rgba(244,63,94,0.7)]">💀 K.O.</div>' : ''}
+            ${isPickable ? `<div class="rival-tag left-1/2 -translate-x-1/2 ${isHealPick ? 'bg-emerald-400 text-slate-950' : (isLethal ? 'bg-rose-600 text-white' : 'bg-amber-400 text-slate-950')}">${isHealPick ? '💚 回復' : (isLethal ? '💀 K.O.' : '👆 タップ')}</div>` : ''}
+            ${isTarget && !isPickable && p.alive ? '<div class="rival-tag right-2 bg-rose-600 text-white">🎯 標的</div>' : ''}
+            ${isTurn && !isPickable && p.alive ? `<div class="rival-tag ${isTarget ? 'left-2' : 'right-2'} bg-cyan-400 text-slate-950">手番</div>` : ''}
+            ${isLeader && !isPickable && !(isTurn && isTarget) && p.alive ? '<div class="rival-tag left-2 bg-amber-400 text-slate-950">👑 1位</div>' : ''}
+            ${isSpectated && !isTarget && !isTurn ? '<div class="rival-tag right-2 bg-cyan-400 text-slate-950">👁 観戦</div>' : ''}
+            ${isPassed && p.alive && !isTarget && !isSpectated ? '<div class="absolute top-1 right-1.5 text-[8px] font-black text-slate-500">済</div>' : ''}
+            <div class="flex items-center gap-2">
+              <div class="rival-avatar-box w-7 h-7 rounded-lg bg-white/[0.06] border ${p.alive ? 'border-white/10' : 'border-rose-500/70'} flex items-center justify-center text-base leading-none shrink-0">${p.alive ? p.avatar : '💀'}</div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[11px] font-black truncate ${p.alive ? 'text-white' : 'text-rose-200/75 line-through'}">${escapeHtml(p.name)}</span>
+                  <span class="flex items-center gap-0.5 shrink-0">${(State.teamMode || State.bossMode) ? teamBadgeHtml(p.team, true) : ''}${!p.alive ? '<span class="text-[9px] font-black text-rose-400">脱落</span>' : ''}</span>
+                </div>
+                <div class="flex items-center justify-between gap-1.5 mt-1">
+                  <div class="hp-track flex-1 h-1.5">
+                    <div class="hp-trail absolute inset-y-0 left-0 bg-amber-200/80" data-trail-id="${p.id}" style="width:${prevTrail}%"></div>
+                    <div class="hp-main absolute inset-y-0 left-0 bg-gradient-to-r ${hpColor}" style="width:${hpPct}%"></div>
+                  </div>
+                  <span class="text-[10px] font-num font-black shrink-0 ${!p.alive ? 'text-rose-500' : hpPct <= 25 ? 'text-rose-400' : 'text-emerald-300'}">${p.alive ? p.hp : 'DEAD'}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }
         if (prevTrail !== hpPct) {
           requestAnimationFrame(() => {
             const tr = el.querySelector(`[data-trail-id="${p.id}"]`);
@@ -7426,7 +7648,35 @@
           });
           State.hpTrails[p.id] = hpPct;
         }
-      });
+        return el;
+      };
+
+      if (State.bossMode) {
+        const bossOpp = others.find(p => p.isBoss);
+        const alliesOrHunters = others.filter(p => !p.isBoss);
+        grid.className = 'shrink-0 flex flex-col gap-1.5 pt-1';
+        if (bossOpp) {
+          grid.appendChild(makeRivalEl(bossOpp, { bossWide: true }));
+        }
+        if (alliesOrHunters.length > 0) {
+          const row = document.createElement('div');
+          row.className = 'flex items-stretch gap-1 w-full';
+          alliesOrHunters.forEach(p => row.appendChild(makeRivalEl(p, { compactAlly: true })));
+          grid.appendChild(row);
+        }
+        return;
+      }
+
+      grid.className = others.length <= 2
+        ? 'shrink-0 grid grid-cols-2 gap-1.5'
+        : others.length === 3
+          ? 'shrink-0 grid grid-cols-3 gap-1.5'
+          : others.length === 4
+            ? 'shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-1.5'
+            : 'shrink-0 grid grid-cols-4 gap-1';
+
+      others.forEach(p => grid.appendChild(makeRivalEl(p)));
+      return;
     }
 
     function renderStackArena() {
@@ -7664,6 +7914,8 @@
         selfBox.classList.toggle('dead-card-overlay', !p.alive);
         selfBox.classList.toggle('is-self-targeted', isTargetedMe);
         selfBox.classList.toggle('is-self-lethal', isLethalMe);
+        const isSelfHealPick = !!(State.pickMode === 'heal' && Array.isArray(State.pickableTargetIds) && State.pickableTargetIds.includes(p.id));
+        selfBox.classList.toggle('is-heal-pickable', isSelfHealPick);
         selfBox.classList.toggle('border-l-4', !!((State.teamMode || State.bossMode) && p.team));
         selfBox.classList.toggle('!border-l-rose-400', !!(State.teamMode && p.team === 'red'));
         selfBox.classList.toggle('!border-l-sky-400', !!(State.teamMode && p.team === 'blue'));
@@ -7925,6 +8177,7 @@
     function finishMatch(winner, winTeam = null) {
       State.phase = 'gameover';
       clearOverrideTimer();
+      if (typeof stopPublicMatchAdvertise === 'function') stopPublicMatchAdvertise();
 
       const ranked = [...State.players].sort((a, b) => {
         if (winTeam) {
