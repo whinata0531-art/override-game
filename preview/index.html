@@ -1086,6 +1086,8 @@
     #cutinBar {
       position: relative;
       overflow: hidden;
+      transform: translateX(-118%) skewX(-12deg);
+      opacity: 0;
       box-shadow:
         0 0 36px rgba(255, 184, 0, 0.42),
         0 18px 44px rgba(0, 0, 0, 0.85),
@@ -1151,16 +1153,16 @@
     }
 
     @keyframes cutin-slide {
-      0% { transform: translateX(-110%) skewX(-12deg); opacity: 0; }
-      14% { transform: translateX(0%) skewX(-12deg); opacity: 1; }
-      84% { transform: translateX(0%) skewX(-12deg); opacity: 1; }
-      100% { transform: translateX(110%) skewX(-12deg); opacity: 0; }
+      0% { transform: translateX(-118%) skewX(-12deg); opacity: 0; }
+      22% { transform: translateX(0%) skewX(-12deg); opacity: 1; }
+      78% { transform: translateX(0%) skewX(-12deg); opacity: 1; }
+      100% { transform: translateX(118%) skewX(-12deg); opacity: 0; }
     }
     .cutin-active {
-      animation: cutin-slide 0.92s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: cutin-slide 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     .phase-cutin-active {
-      animation: cutin-slide 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: cutin-slide 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     /* ターゲット選択中の相手カード強調 */
@@ -1367,7 +1369,7 @@
     <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-4 sm:py-6 gap-3 relative">
       <!-- バージョン表示（画面右下） -->
       <div class="version-tag select-none">
-        v3.6
+        v3.7-pre
       </div>
 
       <!-- タイトルロゴ -->
@@ -1636,68 +1638,71 @@
           </div>
         </div>
 
-        <!-- アリーナ中段：アイドル表示 or 攻撃スタック表示 -->
-        <div id="stackCenter" class="flex-1 flex flex-col items-center justify-center px-3 py-1 z-10 relative min-h-0">
-          <!-- アイドル -->
-          <div id="stackIdleView" class="text-center space-y-1">
-            <div id="idleMainMsg" class="text-lg sm:text-2xl font-black text-white tracking-tight">あなたのターン</div>
-            <div id="idleSubMsg" class="text-[11px] sm:text-xs text-slate-400"></div>
-          </div>
-
-          <!-- アクティブスタック（発動カード＋巨大数値） -->
-          <div id="stackActiveView" class="hidden w-full flex flex-col items-center justify-center gap-1.5">
-            <!-- 攻撃者 ▶ 対象 -->
-            <div class="flex items-center flex-wrap justify-center gap-1.5 text-[11px] sm:text-xs font-black bg-black/45 px-3 py-0.5 rounded-full border border-white/10 max-w-full">
-              <span id="stackAttacker" class="text-rose-400 truncate max-w-[100px]">P1</span>
-              <span class="text-slate-500 text-[10px]">▶</span>
-              <span id="stackTarget" class="text-cyan-300 truncate max-w-[100px]">P2</span>
-              <span id="koReachBadge" class="hidden px-1.5 rounded-full bg-rose-600/90 text-white text-[9px] font-black">K.O.</span>
+        <!-- アリーナ中段：2カラム（左/中央＝カード＆巨大数値、右＝連鎖ログ専用レーンで被りゼロ） -->
+        <div id="stackCenter" class="flex-1 flex flex-row items-center justify-center gap-2 px-2.5 py-1 z-10 relative min-h-0 overflow-hidden">
+          <div class="flex-1 min-w-0 flex flex-col items-center justify-center">
+            <!-- アイドル -->
+            <div id="stackIdleView" class="text-center space-y-1">
+              <div id="idleMainMsg" class="text-lg sm:text-2xl font-black text-white tracking-tight">あなたのターン</div>
+              <div id="idleSubMsg" class="text-[11px] sm:text-xs text-slate-400"></div>
             </div>
 
-            <!-- 2カラム：左＝発動カード、右＝ダメージ数値＆情報 -->
-            <div class="flex items-center justify-center gap-3 sm:gap-5 w-full max-w-sm">
-              <!-- 左：現在発動中のカードタイル -->
-              <div id="stackMainCardBox" class="shrink-0 w-[92px] sm:w-[108px] rounded-2xl border-2 bg-gradient-to-b from-rose-700 to-rose-950 border-rose-400/90 px-2 py-1.5 text-center shadow-[0_10px_24px_-8px_rgba(255,46,95,0.6)]">
-                <div id="stackCardIcon" class="text-2xl sm:text-3xl leading-none">⚔️</div>
-                <div id="stackCardName" class="text-[11px] sm:text-xs font-black text-white mt-0.5 truncate">斬撃</div>
-                <div id="stackCardSub" class="text-[9px] font-bold text-white/85 bg-black/35 rounded-md px-1 mt-0.5 truncate">必中ダメ</div>
+            <!-- アクティブスタック（発動カード＋巨大数値） -->
+            <div id="stackActiveView" class="hidden w-full flex flex-col items-center justify-center gap-1.5">
+              <!-- 攻撃者 ▶ 対象 -->
+              <div class="flex items-center flex-wrap justify-center gap-1.5 text-[11px] sm:text-xs font-black bg-black/45 px-3 py-0.5 rounded-full border border-white/10 max-w-full">
+                <span id="stackAttacker" class="text-rose-400 truncate max-w-[100px]">P1</span>
+                <span class="text-slate-500 text-[10px]">▶</span>
+                <span id="stackTarget" class="text-cyan-300 truncate max-w-[100px]">P2</span>
+                <span id="koReachBadge" class="hidden px-1.5 rounded-full bg-rose-600/90 text-white text-[9px] font-black">K.O.</span>
               </div>
 
-              <!-- 右：巨大ダメージ＆命中・効果フラグ -->
-              <div class="flex flex-col items-start justify-center min-w-0">
-                <div class="flex items-baseline gap-1.5 leading-none">
-                  <div id="stackDamageNum" class="font-num font-black text-5xl sm:text-6xl leading-[1.0] text-white drop-shadow-[0_0_16px_rgba(255,46,95,0.65)]">
-                    10
-                  </div>
-                  <span class="text-[10px] font-bold text-slate-400 tracking-wider uppercase">DMG</span>
+              <!-- 2カラム：左＝発動カード、右＝ダメージ数値＆情報 -->
+              <div class="flex items-center justify-center gap-2.5 sm:gap-4 w-full max-w-sm">
+                <!-- 左：現在発動中のカードタイル -->
+                <div id="stackMainCardBox" class="shrink-0 w-[84px] sm:w-[104px] rounded-2xl border-2 bg-gradient-to-b from-rose-700 to-rose-950 border-rose-400/90 px-2 py-1.5 text-center shadow-[0_10px_24px_-8px_rgba(255,46,95,0.6)]">
+                  <div id="stackCardIcon" class="text-2xl sm:text-3xl leading-none">⚔️</div>
+                  <div id="stackCardName" class="text-[10.5px] sm:text-xs font-black text-white mt-0.5 truncate">斬撃</div>
+                  <div id="stackCardSub" class="text-[8.5px] font-bold text-white/85 bg-black/35 rounded-md px-1 mt-0.5 truncate">必中ダメ</div>
                 </div>
-                <div class="flex flex-wrap items-center gap-1 mt-1">
-                  <div id="stackAccBadge" class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-600 text-[11px] font-num font-black text-emerald-300">
-                    命中 100%
+
+                <!-- 右：巨大ダメージ＆命中・効果フラグ -->
+                <div class="flex flex-col items-start justify-center min-w-0">
+                  <div class="flex items-baseline gap-1 leading-none">
+                    <div id="stackDamageNum" class="font-num font-black text-4xl sm:text-6xl leading-[1.0] text-white drop-shadow-[0_0_16px_rgba(255,46,95,0.65)]">
+                      10
+                    </div>
+                    <span class="text-[9.5px] font-bold text-slate-400 tracking-wider uppercase">DMG</span>
                   </div>
+                  <div class="flex flex-wrap items-center gap-1 mt-1">
+                    <div id="stackAccBadge" class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-600 text-[10.5px] font-num font-black text-emerald-300">
+                      命中 100%
+                    </div>
+                  </div>
+                  <div id="stackFlagsRow" class="flex flex-wrap gap-1 mt-1"></div>
                 </div>
-                <div id="stackFlagsRow" class="flex flex-wrap gap-1 mt-1"></div>
               </div>
+
+              <!-- 防御カード表示 -->
+              <div id="stackDefenseBadge" class="hidden px-2.5 py-0.5 rounded-lg bg-sky-500/20 border border-cyan-400/80 text-cyan-200 text-[10px] sm:text-[11px] font-black max-w-full truncate"></div>
             </div>
-
-            <!-- 防御カード表示 -->
-            <div id="stackDefenseBadge" class="hidden px-2.5 py-0.5 rounded-lg bg-sky-500/20 border border-cyan-400/80 text-cyan-200 text-[10px] sm:text-[11px] font-black max-w-full truncate"></div>
           </div>
+
+          <!-- 右：連鎖ログ専用縦レーン（誰が何をしたか一目で分かり、中央と絶対に被らない） -->
+          <div id="playedCardsTrail" class="hidden shrink-0 w-[98px] sm:w-[126px] max-h-full overflow-y-auto no-scrollbar flex flex-col justify-center gap-0.5 pl-1 border-l border-white/[0.08]"></div>
         </div>
 
         <!-- 飛び出しカード演出ステージ（中央DMG数値を隠さない右上ミニ配置） -->
         <div id="cardStageOverlay" class="hidden absolute top-1.5 right-1.5 pointer-events-none z-30 flex items-start justify-end max-w-[52%] sm:max-w-[44%]"></div>
 
-        <!-- 連鎖ログストリップ（他の文字・数値と被らない専用下段レーン） -->
-        <div id="playedCardsTrail" class="hidden shrink-0 w-full px-2.5 py-1.5 bg-black/45 border-t border-white/[0.08] flex items-center gap-1 overflow-x-auto no-scrollbar z-20"></div>
-
         <!-- 確率ルーレットオーバーレイ -->
         <div id="rouletteBox" class="hidden absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-1.5 z-40 border-2 border-amber-400/85 shadow-2xl px-3 transition-all duration-150">
           <div id="rouletteChanceBadge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300 text-amber-200 text-[10px] font-black tracking-[0.18em] animate-pulse">⚡ CHANCE UP</div>
           <div class="flex items-center justify-between w-11/12 max-w-xs gap-2">
-            <div id="rouletteLabel" class="text-[11px] font-black tracking-[0.12em] text-amber-300 uppercase truncate">JUDGING...</div>
+            <div id="rouletteLabel" class="text-xs font-black tracking-[0.06em] text-amber-300 truncate">抽選中...</div>
             <div id="roulettePctLive" class="font-num font-black text-xs px-1.5 py-0.5 rounded bg-black/60 border border-white/15 text-slate-200 shrink-0">--%</div>
           </div>
+          <div id="rouletteSubDesc" class="text-[10.5px] font-bold text-cyan-200/95 text-center leading-tight max-w-xs truncate"></div>
           <div class="w-11/12 max-w-xs h-6 bg-slate-900 rounded-full overflow-visible border border-slate-500/80 relative shadow-[inset_0_2px_8px_rgba(0,0,0,0.85)]">
             <div class="absolute inset-0 rounded-full overflow-hidden">
               <div id="rouletteSuccessZone" class="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 opacity-90 shadow-[0_0_16px_rgba(16,185,129,0.5)]"></div>
@@ -2437,6 +2442,7 @@
       pendingActionLock: false,
       overrideEndsAt: 0,
       overrideMaxMs: 5000,
+      overrideIntroLock: false,
       overrideRafId: null,
       overrideInterval: null,
       overrideResolveFn: null,
@@ -2532,8 +2538,14 @@
     }
 
     function showToast(msg) {
+      // 部屋作成・対戦中の不要なポップアップは抑止（エラーやコピー確認など最低限のみ表示）
+      if (!msg) return;
+      const s = String(msg);
+      const isEssential = /コピー|エラー|失敗|満員|入力|貼付|貼り付け|解散|接続が切れ|最低2人|できません/.test(s);
+      if (!isEssential) return;
       const el = document.getElementById('toastMsg');
-      el.textContent = msg;
+      if (!el) return;
+      el.textContent = s;
       el.style.opacity = '1';
       clearTimeout(el._t);
       el._t = setTimeout(() => { el.style.opacity = '0'; }, 2100);
@@ -4513,6 +4525,7 @@
         State.idleSub = msg.idleSub || '';
         State.overrideEndsAt = msg.overrideEndsAt || 0;
         State.overrideMaxMs = msg.overrideMaxMs || 5000;
+        State.overrideIntroLock = !!msg.overrideIntroLock;
         State.stats = msg.stats || State.stats;
         State.pendingActionLock = false;
         if (State.phase !== prevPhase) {
@@ -4613,6 +4626,7 @@
         idleSub: State.idleSub,
         overrideEndsAt: State.overrideEndsAt,
         overrideMaxMs: State.overrideMaxMs,
+        overrideIntroLock: !!State.overrideIntroLock,
         stats: State.stats,
         result: resultObj
       };
@@ -5204,7 +5218,7 @@
           updateIdle(`${current.name} のターン`, '');
           renderAll();
           broadcastSync();
-          await announcePhaseTransition('PHASE 01 // MAIN', `⚔️ ${current.name} のターン`, 'from-cyan-600 via-sky-600 to-blue-700', 460, sid);
+          await announcePhaseTransition('PHASE 01 // MAIN', `⚔️ ${current.name} のターン`, 'from-cyan-600 via-sky-600 to-blue-700', 880, sid);
         }
 
         if (current.isAI || (State.mode === 'online' && !isPlayerSeatConnected(current))) {
@@ -5333,7 +5347,11 @@
           const maxChain = 6;
           const maxHand = 10;
           while (drawn < maxChain && actor.hand.length < maxHand) {
-            const ok = await runAuthoritativeRoulette(`🏺 ${actor.name} ${drawn + 1}枚目 (${card.drawChance}%)`, card.drawChance, sid);
+            const ok = await runAuthoritativeRoulette(`連続ドロー判定 (${card.drawChance}%)`, card.drawChance, sid, {
+          subDesc: `成功：もう1枚引く（${drawn + 1}枚目）`,
+          okText: '連続ドロー!!',
+          ngText: '終了'
+        });
             if (!ok) break;
             actor.hand.push(weightedPickCard());
             drawn++;
@@ -5448,13 +5466,15 @@
         return;
       }
 
-      // 割り込み切替の一間＋帯演出（タイマー開始前に挟むので受付時間は減らない）
-      updateBanner('⚡ 割り込みタイム！', 'text-amber-300');
+      // 割り込み切替の一間＋帯演出（この間は完全に操作ロックして「割り込み！」を見せる）
+      State.overrideIntroLock = true;
       State.overrideEndsAt = 0;
+      updateBanner('⚡ 割り込みタイム！', 'text-amber-300');
       renderAll();
       broadcastSync();
-      await announcePhaseTransition('PHASE 02 // OVERRIDE', '⚡ 割り込みタイム！', 'from-amber-500 via-orange-600 to-rose-600', 520, sid);
+      await announcePhaseTransition('PHASE 02 // OVERRIDE', '⚡ 割り込みタイム！', 'from-amber-500 via-orange-600 to-rose-600', 1050, sid);
 
+      State.overrideIntroLock = false;
       const eligibles = getEligibleOverrideHumanIds();
       autoPassIneligibleHumans();
       const durationMs = eligibles.length > 0 ? overrideSec * 1000 : 1200;
@@ -5714,7 +5734,13 @@
         targetName: State.stack.aoe ? '全員' : (State.players[State.stack.targetId]?.name || '')
       });
 
-      if (State.stack.dmg >= 30 && card.op !== 'halfDmg') {
+      if (State.stack.chainCount === 5) {
+        broadcastEvent({ kind: 'SFX', sound: 'victory' });
+        broadcastEvent({ kind: 'BURST', rainbow: true });
+        broadcastEvent({ kind: 'FLASH', color: 'rgba(255, 215, 0, 0.55)' });
+        broadcastEvent({ kind: 'SHAKE', level: 'lg' });
+        broadcastEvent({ kind: 'CUTIN', sub: '⚡⚡ 5 CHAIN BREAK!! ⚡⚡', main: 'OVERRIDE!!', grad: 'from-fuchsia-600 via-amber-500 to-cyan-500' });
+      } else if (State.stack.dmg >= 30 && card.op !== 'halfDmg') {
         broadcastEvent({ kind: 'CUTIN', sub: `CHAIN ×${State.stack.chainCount} OVERDRIVE!!`, main: `⚡ 威力 ${State.stack.dmg} 突破!!`, grad: 'from-amber-500 via-rose-600 to-purple-700' });
       }
 
@@ -5782,7 +5808,7 @@
           'PHASE 03 // DEFENSE',
           st.aoe ? '🛡️ 防御フェーズ' : `🛡️ ${defTarget ? defTarget.name : ''} 防御フェーズ`,
           'from-indigo-600 via-purple-600 to-cyan-600',
-          480,
+          950,
           sid
         );
       }
@@ -5906,7 +5932,12 @@
       // 1) 反射判定
       if (def && def.reflect) {
         const refLethal = (attacker && attacker.hp <= st.dmg) || target.hp <= st.dmg;
-        const refOk = def.reflect >= 100 ? true : await runAuthoritativeRoulette(`🪞 ${target.name} 反射判定 (${def.reflect}%)`, def.reflect, sid, { isLethal: refLethal });
+        const refOk = def.reflect >= 100 ? true : await runAuthoritativeRoulette(`反射判定：${target.name} (${def.reflect}%)`, def.reflect, sid, {
+          isLethal: refLethal,
+          subDesc: `成功：${st.dmg}ダメ全反射！／失敗：被弾`,
+          okText: '反射成功!!',
+          ngText: '反射失敗…'
+        });
         if (refOk) {
           let victim = attacker.alive ? attacker : target;
           let cutinMsg = `🪞 ${st.dmg} ダメージを全反射！！`;
@@ -5937,7 +5968,12 @@
 
       // 2) 回避判定
       if (def && def.dodge) {
-        const dodgeOk = await runAuthoritativeRoulette(`💨 ${target.name} 回避判定 (${def.dodge}%)`, def.dodge, sid, { isLethal: target.hp <= st.dmg });
+        const dodgeOk = await runAuthoritativeRoulette(`回避判定：${target.name} (${def.dodge}%)`, def.dodge, sid, {
+          isLethal: target.hp <= st.dmg,
+          subDesc: `成功：ダメージ0で完全回避！／失敗：${st.dmg}被弾`,
+          okText: '回避成功!!',
+          ngText: '回避失敗…'
+        });
         if (dodgeOk) {
           pushLog(`💨 ${target.name} が【見切り】で完全回避！`);
           broadcastEvent({ kind: 'SFX', sound: 'reflect' });
@@ -5986,7 +6022,7 @@
       updateBanner('解決中…', 'text-white');
       renderAll();
       broadcastSync();
-      await announcePhaseTransition('PHASE 04 // RESOLVE', '💥 解決！！', 'from-rose-600 via-red-600 to-amber-600', 450, sid);
+      await announcePhaseTransition('PHASE 04 // RESOLVE', '💥 解決！！', 'from-rose-600 via-red-600 to-amber-600', 850, sid);
 
       const hasProb = (st.acc < 100) || (st.aoe
         ? Object.values(st.aoeDefenses || {}).some(d => d && ((d.reflect && d.reflect < 100) || d.dodge))
@@ -6005,7 +6041,12 @@
 
       // 1) 命中判定（全体攻撃も1回判定）
       if (st.acc < 100) {
-        const hitOk = await runAuthoritativeRoulette(`命中判定 (${st.acc}%)`, st.acc, sid, { isLethal: isLethalTarget });
+        const hitOk = await runAuthoritativeRoulette(`命中判定 (${st.acc}%)`, st.acc, sid, {
+          isLethal: isLethalTarget,
+          subDesc: `成功：${st.dmg}ダメ直撃！／失敗：ミス`,
+          okText: '命中!!',
+          ngText: '外れ…'
+        });
         if (!hitOk) {
           pushLog(`💨 攻撃は外れた！（威力 ${st.dmg}）`);
           broadcastEvent({ kind: 'SFX', sound: 'miss' });
@@ -6055,7 +6096,7 @@
       const fakePauseMs = fakeout ? (isLethal ? 1050 : 880) : 0;
       const fakeMoveMs = fakeout ? 520 : 0;
       const lingerMs = (isLethal || isBig || fakeout) ? 900 : 560;
-      const timing = { isLethal, preRevealMs, fakePauseMs, fakeMoveMs, lingerMs };
+      const timing = { isLethal, preRevealMs, fakePauseMs, fakeMoveMs, lingerMs, subDesc: opts.subDesc || '', okText: opts.okText || '成功!!', ngText: opts.ngText || '失敗…' };
 
       broadcastEvent({ kind: 'ROULETTE', label, chance, roll, success, spinMs, dmg, isBig, hype, fakeout, timing });
       // ゲスト側の受信・描画・結果余韻を保証する待機時間（アニメ時間と完全同期）
@@ -6083,6 +6124,8 @@
       const mySeq = (box._seq = (box._seq || 0) + 1);
 
       lbl.textContent = isLethal ? `💀 ${label}` : isBig ? `🔥 ${label}` : label;
+      const subDescEl = document.getElementById('rouletteSubDesc');
+      if (subDescEl) subDescEl.textContent = tm.subDesc || '';
       zone.style.width = `${chance}%`;
       if (marker) marker.style.left = `${chance}%`;
       if (pctLive) {
@@ -6200,7 +6243,7 @@
         FX.burst(cx, cy, fakeout ? 46 : 32, ['#10b981', '#00e5ff', '#ffb800', '#ffffff']);
       }
 
-      resTxt.textContent = success ? 'SUCCESS!!' : 'FAILED...';
+      resTxt.textContent = success ? (tm.okText || '成功!!') : (tm.ngText || '失敗…');
       resTxt.className = success
         ? 'font-num font-black text-2xl text-emerald-400 animate-pop'
         : 'font-num font-black text-2xl text-rose-500 animate-pop';
@@ -6426,6 +6469,14 @@
             hideTargetPicker();
           }
         }
+      } else if (State.phase === 'override' && State.overrideIntroLock) {
+        guideText = '⚡ 割り込みタイム開始！';
+        guideCls = 'guide-pill tone-amber';
+        actArea.innerHTML += `
+          <button disabled class="btn-3d action-btn act-pass">
+            開始待ち…
+          </button>
+        `;
       } else if (State.phase === 'override') {
         if (!player.alive) return;
         if (card.type !== 'override') {
@@ -6549,6 +6600,7 @@
     function dispatchCurse(curseType) {
       SoundFX.init();
       SoundFX.playClick();
+      if (State.overrideIntroLock) return;
       if (State.mode === 'online' && !Net.isHost && Net.hostConn) {
         const me = State.players[State.viewingPlayerIdx];
         if (me && !me.curseUsed && State.phase === 'override') {
@@ -6564,7 +6616,7 @@
     function passOverride() {
       SoundFX.init();
       SoundFX.playClick();
-      if (State.phase !== 'override') return;
+      if (State.phase !== 'override' || State.overrideIntroLock) return;
       State.selectedCardUid = null;
       hideTargetPicker();
 
@@ -6671,7 +6723,7 @@
       void bar.offsetWidth;
       bar.classList.add(fast ? 'phase-cutin-active' : 'cutin-active');
       clearTimeout(layer._t);
-      layer._t = setTimeout(() => layer.classList.add('hidden'), fast ? 700 : 940);
+      layer._t = setTimeout(() => layer.classList.add('hidden'), fast ? 1080 : 1240);
     }
 
     function triggerFlash(color) {
@@ -7046,11 +7098,14 @@
           const shown = items.slice(-6);
           chainTrail.innerHTML = shown.map((it, idx) => {
             const rs = ROLE_STYLE[it.role] || ROLE_STYLE.override;
-            const sep = idx === 0 ? '' : '<span class="text-[9px] text-amber-300/75 font-black shrink-0">▶</span>';
-            return `${sep}
-              <div class="shrink-0 inline-flex items-center gap-1 rounded-md border ${rs.top} bg-gradient-to-r ${rs.color} px-1.5 py-0.5 shadow-[0_2px_6px_rgba(0,0,0,0.5)]">
-                <span class="text-[10px] leading-none shrink-0">${it.icon}</span>
-                <span class="text-[9px] font-black text-white whitespace-nowrap">${escapeHtml(it.who)}:${escapeHtml(it.act)}</span>
+            const overlap = idx === 0 ? '' : 'mt-0.5';
+            return `
+              <div class="${overlap} w-full flex items-center gap-1 rounded-md border ${rs.top} bg-gradient-to-r ${rs.color} px-1.5 py-0.5 shadow-[0_3px_10px_rgba(0,0,0,0.65)]">
+                <span class="text-[11px] leading-none shrink-0">${it.icon}</span>
+                <div class="min-w-0 flex-1 leading-tight text-left">
+                  <div class="text-[7.5px] font-bold text-white/85 truncate">${escapeHtml(it.who)}</div>
+                  <div class="text-[9px] font-black text-amber-100 truncate">${escapeHtml(it.act)}</div>
+                </div>
               </div>
             `;
           }).join('');
@@ -7187,6 +7242,14 @@
           const activeP = State.players[State.activeTurnIdx];
           guideText = `${activeP ? activeP.name : '相手'} が選択中…`;
         }
+      } else if (State.phase === 'override' && State.overrideIntroLock) {
+        guideText = '⚡ 割り込みタイム開始！';
+        guideCls = 'guide-pill tone-amber';
+        actArea.innerHTML += `
+          <button disabled class="btn-3d action-btn act-pass">
+            開始待ち…
+          </button>
+        `;
       } else if (State.phase === 'override') {
         const iPassed = State.passedOverrideIds.has(p.id);
         const hasOvr = p.alive && p.hand.some(c => c.type === 'override');
@@ -7331,6 +7394,7 @@
         return State.activeTurnIdx === player.id && (card.type === 'attack' || card.type === 'support');
       }
       if (State.phase === 'override') {
+        if (State.overrideIntroLock) return false;
         if (card.type !== 'override') return false;
         if (card.op === 'redirect' && State.stack && State.stack.aoe) return false;
         return true;
