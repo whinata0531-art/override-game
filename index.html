@@ -1476,6 +1476,7 @@
               <span id="soloCountHeading" class="eyebrow">参加人数（自分＋AI）</span>
             </div>
             <div class="seg grid-cols-7">
+              <button onclick="setSoloCount(1)" data-sc="1" class="sc-btn seg-btn font-num text-xs !px-0 hidden">1</button>
               <button onclick="setSoloCount(2)" data-sc="2" class="sc-btn seg-btn font-num text-xs !px-0">2</button>
               <button onclick="setSoloCount(3)" data-sc="3" class="sc-btn seg-btn font-num text-xs !px-0">3</button>
               <button onclick="setSoloCount(4)" data-sc="4" class="sc-btn seg-btn font-num text-xs !px-0">4</button>
@@ -2827,17 +2828,20 @@
       if (roleBox) roleBox.classList.toggle('hidden', mode !== 'boss');
       const heading = document.getElementById('soloCountHeading');
       if (heading) {
-        heading.textContent = mode === 'boss' ? '参加人数（最大5人・ボス1人固定）' : '参加人数（自分＋AI）';
+        heading.textContent = mode === 'boss' ? '討伐隊の人数（最大5人・ボス1人固定）' : '参加人数（自分＋AI）';
       }
-      // ボス戦は5人まで（6〜8は選択不可・自動で5人へ丸める）
-      if (mode === 'boss' && LobbyCfg.soloCount > 5) {
-        LobbyCfg.soloCount = 5;
+      // ボス戦は「討伐隊1〜5人（＋ボス1人固定）」、通常/チーム戦は「参加2〜8人」
+      if (mode === 'boss' && LobbyCfg.soloCount > 5) LobbyCfg.soloCount = 5;
+      if (mode !== 'boss' && LobbyCfg.soloCount < 2) LobbyCfg.soloCount = 2;
+      const scGrid = heading && heading.parentElement && heading.parentElement.nextElementSibling;
+      if (scGrid) {
+        scGrid.className = mode === 'boss' ? 'seg grid-cols-5' : 'seg grid-cols-7';
       }
       document.querySelectorAll('.sc-btn').forEach(b => {
         const n = parseInt(b.dataset.sc, 10);
-        const disableBtn = mode === 'boss' && n > 5;
-        b.disabled = disableBtn;
-        b.classList.toggle('hidden', disableBtn);
+        const hideBtn = mode === 'boss' ? n > 5 : n < 2;
+        b.disabled = hideBtn;
+        b.classList.toggle('hidden', hideBtn);
         b.classList.toggle('is-active', n === LobbyCfg.soloCount);
       });
     }
@@ -4940,8 +4944,8 @@
     }
 
     function getMaxPlayersForRoom() {
-      // ボス戦はボス1人固定＋討伐隊最大4人（計5人まで）
-      return Net.settings.bossMode ? 5 : MAX_PLAYERS;
+      // ボス戦はボス1人固定＋討伐隊最大5人（計最大6人）
+      return Net.settings.bossMode ? 6 : MAX_PLAYERS;
     }
 
     function getEffectiveAiCount() {
@@ -5365,7 +5369,7 @@
       const hp = 50;
 
       if (State.bossMode) {
-        const hunterCount = Math.max(1, Math.min(5, LobbyCfg.soloPlayerIsBoss ? LobbyCfg.soloCount - 1 : LobbyCfg.soloCount - 1));
+        const hunterCount = Math.max(1, Math.min(5, LobbyCfg.soloCount));
         const bossHp = Math.max(120, Math.min(220, hunterCount * 40));
         if (LobbyCfg.soloPlayerIsBoss) {
           State.players.push({
@@ -5469,7 +5473,7 @@
       });
 
       // 指定人数ぶんAI補充
-      const maxSlots = State.bossMode ? 5 : MAX_PLAYERS;
+      const maxSlots = State.bossMode ? 6 : MAX_PLAYERS;
       const addAiCount = getEffectiveAiCount();
       for (let aiIdx = 0; aiIdx < addAiCount && State.players.length < maxSlots; aiIdx++) {
         const slotIdx = State.players.length;
