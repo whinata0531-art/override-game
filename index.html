@@ -1206,6 +1206,25 @@
       animation: stamp-pop 2.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
+    /* カード獲得・喪失バッジ & 新規取得カード強調 */
+    @keyframes card-delta-pop {
+      0% { transform: translate(-50%, 10px) scale(0.75); opacity: 0; }
+      16% { transform: translate(-50%, 0) scale(1.06); opacity: 1; }
+      78% { transform: translate(-50%, -4px) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -18px) scale(0.92); opacity: 0; }
+    }
+    .card-delta-pill {
+      animation: card-delta-pop 1.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes card-got-in {
+      0% { transform: translateY(14px) scale(0.84); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.9); }
+      45% { transform: translateY(-6px) scale(1.05); box-shadow: 0 0 22px 2px rgba(52, 211, 153, 0.78); }
+      100% { transform: translateY(0) scale(1); }
+    }
+    .card-just-got {
+      animation: card-got-in 0.58s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
     /* スクロールバー非表示 */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -1734,6 +1753,8 @@
       <div id="playerControlBox" class="shrink-0 glass-panel panel-spec-top rounded-[20px] p-2 sm:p-2.5 space-y-1.5 relative">
         <!-- 自分のスタンプ吹き出し -->
         <div id="selfEmoteAnchor" class="pointer-events-none absolute -top-7 left-3 z-40"></div>
+        <!-- カード獲得・喪失通知アンカー（手札上部中央） -->
+        <div id="cardDeltaAnchor" class="pointer-events-none absolute -top-11 left-1/2 z-40 flex flex-col items-center gap-1"></div>
 
         <!-- ターゲット選択バー（非表示：下の相手プロフィール直接タップに統一） -->
         <div id="targetPickerBar" class="hidden" aria-hidden="true">
@@ -2335,7 +2356,7 @@
 
       // 補助 (support: 統一グリーン)
       { id: 'sup_heal',    type: 'support',  name: '秘薬',     icon: '🧪', heal: 12, weight: 9, short: 'HP+12', desc: 'HPを12回復' },
-      { id: 'sup_greed',   type: 'support',  name: '強欲の壺', icon: '🏺', heal: 5, drawChance: 25, weight: 6, short: '+5/25%連引', desc: 'HP+5＆25%で連続ドロー' },
+      { id: 'sup_greed',   type: 'support',  name: '強欲の壺', icon: '🏺', heal: 5, drawChance: 50, weight: 6, short: '+5/50%連引', desc: 'HP+5＆50%で連続ドロー' },
       { id: 'sup_steal',   type: 'support',  name: '強奪',     icon: '🎭', steal: 1, needsTarget: true, weight: 8, short: '1枚奪う', desc: '相手の手札を1枚奪う' },
       { id: 'sup_reload',  type: 'support',  name: '運命改変', icon: '🔄', mulligan: true, heal: 4, weight: 5, short: '全入替+4', desc: '手札全入替＆HP+4' },
 
@@ -4607,6 +4628,26 @@
       }
     }
 
+    // 該当プレイヤー本人のみに送る秘匿イベント（手札のGET/LOST通知用）
+    function sendPrivateEvent(playerId, evt) {
+      if (typeof playerId !== 'number' || playerId < 0) return;
+      const evtId = evt.evtId || `pe_${State.matchId}_${++State.evtSeq}`;
+      const fullEvt = { ...evt, playerId, evtId };
+      if (State.mode === 'online' && Net.isHost) {
+        if (playerId === Net.myPlayerId) {
+          playClientVisualEvent(fullEvt);
+          return;
+        }
+        Net.conns.forEach(entry => {
+          if (entry.playerId === playerId) {
+            safeSend(entry.conn, { type: 'EVT', ...fullEvt });
+          }
+        });
+      } else {
+        playClientVisualEvent(fullEvt);
+      }
+    }
+
     function buildSyncBase(resultObj = null) {
       return {
         type: 'SYNC',
@@ -4903,7 +4944,30 @@
         case 'ROULETTE':
           animateRouletteUI(evt.label, evt.chance, evt.roll, evt.success, evt.spinMs, !!evt.isBig, !!evt.hype, !!evt.fakeout, evt.timing || null);
           break;
+        case 'CARD_DELTA':
+          showCardDelta(evt);
+          break;
       }
+    }
+
+    function showCardDelta(evt) {
+      if (!evt || evt.playerId !== State.viewingPlayerIdx) return;
+      const anchor = document.getElementById('cardDeltaAnchor');
+      if (!anchor) return;
+      const isGet = evt.delta === 'get';
+      const el = document.createElement('div');
+      el.className = `card-delta-pill whitespace-nowrap px-3 py-1 rounded-full border-2 font-black text-xs shadow-[0_8px_22px_rgba(0,0,0,0.8)] inline-flex items-center gap-1.5 ${
+        isGet
+          ? 'bg-emerald-950/95 border-emerald-400 text-emerald-100 shadow-[0_0_18px_rgba(16,185,129,0.55)]'
+          : 'bg-rose-950/95 border-rose-400 text-rose-100 shadow-[0_0_18px_rgba(244,63,94,0.55)]'
+      }`;
+      const prefix = isGet ? '＋GET' : '−LOST';
+      const note = evt.note ? `（${escapeHtml(evt.note)}）` : '';
+      el.innerHTML = `<span class="font-num text-[10px] px-1.5 py-0.5 rounded-full ${isGet ? 'bg-emerald-500 text-slate-950' : 'bg-rose-500 text-white'}">${prefix}</span><span>${escapeHtml(evt.icon || '🃏')} ${escapeHtml(evt.name || 'カード')}${note}</span>`;
+      anchor.appendChild(el);
+      // 同時に増えすぎないよう最大2件に制限
+      while (anchor.children.length > 2) anchor.removeChild(anchor.firstChild);
+      setTimeout(() => el.remove(), 2000);
     }
 
     function triggerCardStage(evt) {
@@ -5198,6 +5262,7 @@
           if (current.hand.length >= 10) current.hand.pop();
           const forcedAtk = weightedPickCard('attack');
           current.hand.push(forcedAtk);
+          sendPrivateEvent(current.id, { kind: 'CARD_DELTA', delta: 'get', icon: forcedAtk.icon, name: forcedAtk.name, note: '補充' });
           pushLog(`🃏 ${current.name} は【${forcedAtk.name}】を緊急ドロー！`);
         }
 
@@ -5307,10 +5372,16 @@
             const pickIdx = Math.floor(Math.random() * targetObj.hand.length);
             const stolen = targetObj.hand.splice(pickIdx, 1)[0];
             actor.hand.push(stolen);
-            effectText = `${targetObj.name}から${stolen.icon}${stolen.name}強奪！`;
-            pushLog(`🎭 ${actor.name} が ${targetObj.name} から【${stolen.name}】を強奪！`);
+            sendPrivateEvent(actor.id, { kind: 'CARD_DELTA', delta: 'get', icon: stolen.icon, name: stolen.name, note: `${targetObj.name}から` });
+            sendPrivateEvent(targetObj.id, { kind: 'CARD_DELTA', delta: 'lost', icon: stolen.icon, name: stolen.name, note: `${actor.name}に強奪` });
+            effectText = `${targetObj.name}から1枚強奪！`;
+            pushLog(`🎭 ${actor.name} が ${targetObj.name} から1枚強奪！`);
           } else {
-            if (actor.hand.length < 10) actor.hand.push(weightedPickCard());
+            if (actor.hand.length < 10) {
+              const picked = weightedPickCard();
+              actor.hand.push(picked);
+              sendPrivateEvent(actor.id, { kind: 'CARD_DELTA', delta: 'get', icon: picked.icon, name: picked.name, note: '山札' });
+            }
             effectText = '山札から1枚ドロー';
             pushLog(`🎭 ${actor.name} の【${card.name}】（相手手札なし→1枚ドロー）`);
           }
@@ -5318,6 +5389,7 @@
           actor.hand = [];
           refillHand(actor);
           if (card.heal) actor.hp = Math.min(actor.maxHp, actor.hp + card.heal);
+          sendPrivateEvent(actor.id, { kind: 'CARD_DELTA', delta: 'get', icon: '🔄', name: `手札${actor.hand.length}枚`, note: '全入替' });
           effectText = `全入替＆HP+${card.heal || 0}`;
           pushLog(`🔄 ${actor.name} が【${card.name}】で手札全入替！（HP:${actor.hp}）`);
         } else {
@@ -5353,8 +5425,10 @@
           ngText: '終了'
         });
             if (!ok) break;
-            actor.hand.push(weightedPickCard());
+            const drawnCard = weightedPickCard();
+            actor.hand.push(drawnCard);
             drawn++;
+            sendPrivateEvent(actor.id, { kind: 'CARD_DELTA', delta: 'get', icon: drawnCard.icon, name: drawnCard.name, note: `連続${drawn}枚目` });
             pushLog(`🏺 ${actor.name} が連続ドロー成功！（${drawn}枚目）`);
             broadcastEvent({ kind: 'SFX', sound: 'heal' });
             renderAll();
@@ -7352,19 +7426,22 @@
       if (spectateBar) spectateBar.classList.add('hidden');
 
       const isWideHand = p.hand.length > 5;
+      const prevUids = State._prevHandUidsByPid && State._prevHandUidsByPid[p.id];
+      const nextUids = new Set(p.hand.map(c => c.uid));
       p.hand.forEach(c => {
         const usable = isCardUsableNow(p, c);
         const selected = State.selectedCardUid === c.uid;
         const ts = ROLE_STYLE[c.type] || ROLE_STYLE.attack;
         const statText = formatCardStat(c);
         const hotClass = usable && (State.phase === 'override' || State.phase === 'defense') ? 'card-hot' : '';
+        const justGotCls = (prevUids && !prevUids.has(c.uid)) ? 'card-just-got' : '';
         const preview = usable ? getCardLivePreview(c) : null;
         const isHolo = HOLO_CARD_IDS.has(c.id);
 
         const el = document.createElement('button');
         el.onclick = () => onCardClick(c.uid);
         el.style.setProperty('--glow', ts.glow);
-        el.className = `game-card ${isHolo ? 'card-holo' : ''} ${isWideHand ? 'w-[66px] sm:w-[90px] shrink-0' : 'flex-1 basis-0 min-w-0'} p-1.5 sm:p-2 flex flex-col justify-between items-center text-center border-2 ${ts.top} bg-gradient-to-b ${ts.color} ${
+        el.className = `game-card ${isHolo ? 'card-holo' : ''} ${justGotCls} ${isWideHand ? 'w-[66px] sm:w-[90px] shrink-0' : 'flex-1 basis-0 min-w-0'} p-1.5 sm:p-2 flex flex-col justify-between items-center text-center border-2 ${ts.top} bg-gradient-to-b ${ts.color} ${
           usable ? `card-usable cursor-pointer ${hotClass}` : 'card-disabled'
         } ${selected ? 'card-selected' : ''}`;
 
@@ -7386,6 +7463,8 @@
         `;
         container.appendChild(el);
       });
+      if (!State._prevHandUidsByPid) State._prevHandUidsByPid = {};
+      State._prevHandUidsByPid[p.id] = nextUids;
     }
 
     function isCardUsableNow(player, card) {
