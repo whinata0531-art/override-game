@@ -1403,17 +1403,17 @@
       --mm-glow: rgba(0, 229, 255, 0.28);
       position: relative;
       display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      text-align: left;
-      gap: 4px;
-      padding: 11px 12px;
-      border-radius: 18px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 10px;
+      border-radius: 14px;
       background:
         linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, transparent 45%),
         linear-gradient(155deg, rgba(20, 26, 48, 0.92) 0%, rgba(9, 12, 24, 0.96) 100%);
       border: 1.5px solid rgba(148, 163, 184, 0.16);
-      box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06);
       transition: transform 0.15s var(--ease-out), border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
       cursor: pointer;
       overflow: hidden;
@@ -1437,15 +1437,15 @@
     }
     .mm-mode-check {
       position: absolute;
-      top: 8px;
-      right: 8px;
-      width: 18px;
-      height: 18px;
+      top: 5px;
+      right: 5px;
+      width: 14px;
+      height: 14px;
       border-radius: 999px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 10px;
+      font-size: 8.5px;
       font-weight: 900;
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(148, 163, 184, 0.25);
@@ -1626,56 +1626,35 @@
         </div>
         <button id="tabLocal" class="hidden" aria-hidden="true" tabindex="-1"></button>
 
-        <!-- タブ0：ランダム対戦（モード選択式マッチング） -->
-        <div id="panelRandom" class="space-y-3">
-          <div class="flex items-center justify-between px-0.5">
-            <span class="eyebrow !text-rose-300/90">SELECT BATTLE MODE</span>
-            <span class="text-[10px] font-bold text-slate-400">同じモード同士でマッチング</span>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="ランダム対戦モード">
+        <!-- タブ0：ランダム対戦（コンパクトなモード選択） -->
+        <div id="panelRandom" class="space-y-2.5">
+          <div class="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="ランダム対戦モード">
             <button type="button" onclick="selectRandomMatchMode('duel')" data-mm="duel"
               class="mm-mode-card is-active" style="--mm-accent:#00e5ff; --mm-glow:rgba(0,229,255,0.28);">
               <span class="mm-mode-check" aria-hidden="true">✓</span>
-              <div class="flex items-center gap-1.5">
-                <span class="text-xl leading-none">⚡</span>
-                <span class="text-sm font-black text-white">タイマン</span>
-              </div>
-              <div class="text-[10.5px] font-bold text-cyan-200/90">1 vs 1 真剣勝負</div>
-              <span class="text-[9.5px] font-num font-black px-1.5 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-400/35 text-cyan-300">定員 2名</span>
+              <span class="text-lg leading-none">⚡</span>
+              <span class="text-sm font-black text-white">タイマン</span>
             </button>
 
             <button type="button" onclick="selectRandomMatchMode('brawl')" data-mm="brawl"
               class="mm-mode-card" style="--mm-accent:#ff2e5f; --mm-glow:rgba(255,46,95,0.28);">
               <span class="mm-mode-check" aria-hidden="true">✓</span>
-              <div class="flex items-center gap-1.5">
-                <span class="text-xl leading-none">🔥</span>
-                <span class="text-sm font-black text-white">乱闘</span>
-              </div>
-              <div class="text-[10.5px] font-bold text-rose-200/90">全員敵バトルロイヤル</div>
-              <span class="text-[9.5px] font-num font-black px-1.5 py-0.5 rounded-md bg-rose-500/15 border border-rose-400/35 text-rose-300">最大 8名</span>
+              <span class="text-lg leading-none">🔥</span>
+              <span class="text-sm font-black text-white">乱闘</span>
             </button>
 
             <button type="button" onclick="selectRandomMatchMode('team')" data-mm="team"
               class="mm-mode-card" style="--mm-accent:#a855f7; --mm-glow:rgba(168,85,247,0.30);">
               <span class="mm-mode-check" aria-hidden="true">✓</span>
-              <div class="flex items-center gap-1.5">
-                <span class="text-xl leading-none">🚩</span>
-                <span class="text-sm font-black text-white">チーム戦</span>
-              </div>
-              <div class="text-[10.5px] font-bold text-purple-200/90">RED vs BLUE 協力戦</div>
-              <span class="text-[9.5px] font-black px-1.5 py-0.5 rounded-md bg-purple-500/20 border border-purple-400/40 text-purple-200">🔒 仲間チャット付</span>
+              <span class="text-lg leading-none">🚩</span>
+              <span class="text-sm font-black text-white">チーム戦</span>
             </button>
 
             <button type="button" onclick="selectRandomMatchMode('boss')" data-mm="boss"
               class="mm-mode-card" style="--mm-accent:#ffb800; --mm-glow:rgba(255,184,0,0.28);">
               <span class="mm-mode-check" aria-hidden="true">✓</span>
-              <div class="flex items-center gap-1.5">
-                <span class="text-xl leading-none">👑</span>
-                <span class="text-sm font-black text-white">ボス戦</span>
-              </div>
-              <div class="text-[10.5px] font-bold text-amber-200/90">魔王 1 vs 討伐隊 5</div>
-              <span class="text-[9.5px] font-black px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/40 text-amber-200">最大 6名・専用26種</span>
+              <span class="text-lg leading-none">👑</span>
+              <span class="text-sm font-black text-white">ボス戦</span>
             </button>
           </div>
 
@@ -1683,13 +1662,10 @@
             ⚡ タイマンで相手を探す
           </button>
 
-          <div id="randomSearchBox" class="hidden flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-cyan-950/55 border border-cyan-400/45">
-            <div class="flex items-center gap-2.5 min-w-0">
+          <div id="randomSearchBox" class="hidden flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-cyan-950/55 border border-cyan-400/45">
+            <div class="flex items-center gap-2 min-w-0">
               <div class="mm-radar-ring shrink-0"></div>
-              <div class="min-w-0">
-                <div id="randomSearchTitle" class="text-xs font-black text-cyan-100 truncate">⚡ タイマンの相手を検索中…</div>
-                <div class="text-[10px] font-bold text-cyan-300/80">見つからなければ新規ルームで待機します</div>
-              </div>
+              <div id="randomSearchTitle" class="text-xs font-black text-cyan-100 truncate">⚡ タイマンの相手を検索中…</div>
             </div>
             <button type="button" onclick="cancelRandomMatch()" class="btn btn-danger-soft px-2.5 py-1 rounded-xl text-[11px] shrink-0">
               ✕ 中止
