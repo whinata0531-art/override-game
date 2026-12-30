@@ -1485,18 +1485,29 @@
           </div>
         </div>
 
-        <!-- モード切替（2択タイル） -->
-        <div class="seg grid-cols-2" role="tablist" aria-label="対戦モード">
-          <button id="tabOnline" onclick="switchLobbyTab('online')" class="seg-btn mode-tile is-active" style="--accent:#c4b5fd" role="tab">
-            <span class="mode-icon">🌐</span>
-            <span class="mode-label">通信</span>
+        <!-- モード切替（3択タイル：左から 対戦 / AI対戦 / 友達と） -->
+        <div class="seg grid-cols-3" role="tablist" aria-label="対戦モード">
+          <button id="tabRandom" onclick="switchLobbyTab('random')" class="seg-btn mode-tile is-active" style="--accent:#fb7185" role="tab" aria-selected="true">
+            <span class="mode-icon">⚔️</span>
+            <span class="mode-label">対戦</span>
           </button>
-          <button id="tabSolo" onclick="switchLobbyTab('solo')" class="seg-btn mode-tile" style="--accent:#67e8f9" role="tab">
+          <button id="tabSolo" onclick="switchLobbyTab('solo')" class="seg-btn mode-tile" style="--accent:#67e8f9" role="tab" aria-selected="false">
             <span class="mode-icon">🤖</span>
             <span class="mode-label">AI対戦</span>
           </button>
+          <button id="tabOnline" onclick="switchLobbyTab('online')" class="seg-btn mode-tile" style="--accent:#c4b5fd" role="tab" aria-selected="false">
+            <span class="mode-icon">👥</span>
+            <span class="mode-label">友達と</span>
+          </button>
         </div>
         <button id="tabLocal" class="hidden" aria-hidden="true" tabindex="-1"></button>
+
+        <!-- タブ0：ランダム対戦 -->
+        <div id="panelRandom" class="space-y-3">
+          <button id="randomMatchBtn" onclick="startRandomMatch()" class="btn btn-primary btn-3d w-full py-4 rounded-2xl text-base tracking-wider">
+            ⚔️ 対戦相手を探す
+          </button>
+        </div>
 
         <!-- タブA：1人＋AI戦 -->
         <div id="panelSolo" class="hidden space-y-3">
@@ -1540,8 +1551,8 @@
           </button>
         </div>
 
-        <!-- タブB：オンライン部屋対戦（PeerJS WebRTC） -->
-        <div id="panelOnline" class="space-y-3">
+        <!-- タブB：友達と（合言葉対戦） -->
+        <div id="panelOnline" class="hidden space-y-3">
           <div id="inAppBrowserTip" class="hidden notice bg-cyan-500/10 border border-cyan-400/35 text-cyan-200 text-[10.5px]">
             💡 LINE/Instagram内ブラウザでは通信が不安定になることがあります。うまく繋がらない場合はSafari/Chrome等の標準ブラウザで開いてみてください。
           </div>
@@ -1552,40 +1563,25 @@
           </div>
 
           <div class="space-y-3">
-            <!-- 合言葉でかんたん接続 -->
-            <div class="flex gap-2">
-              <input id="passphraseInput" type="text" maxlength="16" placeholder="合言葉（例: りんご）" autocomplete="off"
+            <!-- 合言葉で部屋作成＆合流 -->
+            <div>
+              <input id="passphraseInput" type="text" maxlength="16" placeholder="合言葉を入力（例: りんご）" autocomplete="off"
                 onkeydown="if(event.key==='Enter'){event.preventDefault();joinByPassphrase();}"
-                class="field flex-1 min-w-0 px-3 py-2.5 text-center font-black text-sm text-amber-200">
-              <button id="passphraseBtn" onclick="joinByPassphrase()" class="btn btn-primary btn-3d px-4 rounded-xl text-xs shrink-0">
+                class="field w-full px-3 py-3 text-center font-black text-base text-amber-200">
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button id="passphraseBtn" onclick="joinByPassphrase()" class="btn btn-success btn-3d w-full py-3 rounded-2xl text-sm tracking-wider">
                 🔑 合流
               </button>
-            </div>
-
-            <!-- 部屋を作る -->
-            <div class="grid grid-cols-2 gap-2">
-              <button id="createRoomBtn" onclick="createOnlineRoom()" class="btn btn-online btn-3d w-full py-3 rounded-2xl text-xs tracking-wider">
+              <button id="createRoomBtn" onclick="createRoomWithPassphrase()" class="btn btn-online btn-3d w-full py-3 rounded-2xl text-sm tracking-wider">
                 🏠 部屋を作る
               </button>
-              <button id="randomMatchBtn" onclick="startRandomMatch()" class="btn btn-secondary btn-3d w-full py-3 rounded-2xl text-xs tracking-wider">
-                🎲 ランダム
-              </button>
             </div>
 
-            <!-- 部屋に入る -->
-            <div class="flex gap-2">
-              <input id="joinCodeInput" type="text" maxlength="12" inputmode="numeric" placeholder="4桁コード" autocomplete="off"
-                oninput="onJoinCodeInput(this)"
-                onpaste="onJoinCodePaste(event)"
-                onkeydown="if(event.key==='Enter'){event.preventDefault();joinOnlineRoom();}"
-                class="field flex-1 min-w-0 px-2.5 py-2.5 text-center font-num font-black text-lg tracking-[0.28em] text-cyan-300">
-              <button id="pasteCodeBtn" onclick="pasteRoomCode()" class="btn btn-secondary btn-3d px-3 rounded-xl text-xs shrink-0" title="クリップボードから貼り付け">
-                📋 貼付
-              </button>
-              <button id="joinRoomBtn" onclick="joinOnlineRoom()" class="btn btn-success btn-3d px-5 rounded-xl text-sm shrink-0">
-                参加
-              </button>
-            </div>
+            <!-- 内部互換用（UIには表示しない） -->
+            <input id="joinCodeInput" type="hidden" value="">
+            <button id="joinRoomBtn" type="button" class="hidden" aria-hidden="true" tabindex="-1"></button>
           </div>
         </div>
 
@@ -1646,15 +1642,15 @@
           </div>
         </div>
 
-        <!-- 部屋コード＋コピーボタン -->
+        <!-- 合言葉＋コピーボタン -->
         <div class="room-code-card space-y-2.5">
-          <div class="eyebrow">ROOM CODE ・ 友達に共有</div>
-          <div id="displayRoomCode" class="font-num font-black text-5xl tracking-[0.3em] pl-[0.3em] text-amber-300 drop-shadow-[0_0_16px_rgba(255,184,0,0.45)]">
+          <div id="roomShareHeading" class="eyebrow">合言葉 ・ 友達に共有</div>
+          <div id="displayRoomCode" class="font-black text-3xl sm:text-4xl tracking-wider text-amber-300 break-all drop-shadow-[0_0_16px_rgba(255,184,0,0.45)]">
             ----
           </div>
-          <div class="grid grid-cols-2 gap-2 pt-0.5">
+          <div id="roomShareActions" class="grid grid-cols-2 gap-2 pt-0.5">
             <button onclick="copyRoomCode()" class="btn btn-secondary btn-3d py-2 rounded-xl text-xs">
-              🔑 コード
+              🔑 コピー
             </button>
             <button onclick="shareInviteNative()" class="btn btn-tint btn-3d py-2 rounded-xl text-xs" style="--tint:#6ee7b7">
               📤 送る
@@ -2592,6 +2588,8 @@
       active: false,       // オンライン部屋参加中か
       isHost: false,
       roomCode: '',
+      roomPassphrase: '',
+      isRandomRoom: false,
       peer: null,
       myPeerId: '',
       myPlayerId: -1,
@@ -2892,8 +2890,9 @@
       LobbyCfg.tab = tab;
 
       const tabs = {
-        online: { btn: 'tabOnline', panel: 'panelOnline' },
+        random: { btn: 'tabRandom', panel: 'panelRandom' },
         solo:   { btn: 'tabSolo',   panel: 'panelSolo' },
+        online: { btn: 'tabOnline', panel: 'panelOnline' },
         local:  { btn: 'tabLocal',  panel: 'panelLocal' }
       };
       Object.entries(tabs).forEach(([k, info]) => {
@@ -3950,6 +3949,8 @@
       Net.members = [];
       Net.myPlayerId = -1;
       Net.roomCode = '';
+      Net.roomPassphrase = '';
+      Net.isRandomRoom = false;
       Net.transport = '';
       Net.hostSessionId = '';
       Net.myClientId = '';
@@ -4306,7 +4307,8 @@
       SoundFX.playClick();
       if (_mmSearching) return;
       const input = document.getElementById('passphraseInput');
-      const phrase = normalizePassphrase(input ? input.value : '');
+      const rawPhrase = String(input ? input.value : '').trim();
+      const phrase = normalizePassphrase(rawPhrase);
       if (!phrase) {
         showToast('合言葉を入力してください');
         return;
@@ -4354,18 +4356,41 @@
       _mmSearching = false;
 
       if (code) {
+        Net.roomPassphrase = rawPhrase;
+        Net.isRandomRoom = false;
         const codeInput = document.getElementById('joinCodeInput');
         if (codeInput) codeInput.value = code;
         joinOnlineRoom();
       } else {
         _mmPassHash = pHash;
-        await createOnlineRoom();
+        await createOnlineRoom(0, { passphrase: rawPhrase, isRandom: false });
         setTimeout(() => {
           if (Net.active && Net.isHost && State.phase === 'room') {
             startPublicMatchAdvertise(pHash);
           }
         }, 400);
       }
+    }
+
+    async function createRoomWithPassphrase() {
+      SoundFX.init();
+      SoundFX.playClick();
+      const input = document.getElementById('passphraseInput');
+      const rawPhrase = String(input ? input.value : '').trim();
+      const phrase = normalizePassphrase(rawPhrase);
+      if (!phrase) {
+        showToast('先に合言葉を入力してください');
+        if (input) input.focus();
+        return;
+      }
+      const pHash = hashPassphrase(phrase);
+      _mmPassHash = pHash;
+      await createOnlineRoom(0, { passphrase: rawPhrase, isRandom: false });
+      setTimeout(() => {
+        if (Net.active && Net.isHost && State.phase === 'room') {
+          startPublicMatchAdvertise(pHash);
+        }
+      }, 400);
     }
 
     function startPublicMatchAdvertise(passHash = '') {
@@ -4451,11 +4476,13 @@
       _mmSearching = false;
 
       if (code) {
+        Net.roomPassphrase = '';
+        Net.isRandomRoom = true;
         const input = document.getElementById('joinCodeInput');
         if (input) input.value = code;
         joinOnlineRoom();
       } else {
-        await createOnlineRoom();
+        await createOnlineRoom(0, { passphrase: '', isRandom: true });
         setTimeout(() => {
           if (Net.active && Net.isHost && State.phase === 'room') {
             startPublicMatchAdvertise();
@@ -4464,7 +4491,7 @@
       }
     }
 
-    async function createOnlineRoom(retryCount = 0) {
+    async function createOnlineRoom(retryCount = 0, opts = {}) {
       await SoundFX.init();
       SoundFX.playClick();
       if (typeof mqtt === 'undefined' && typeof Peer === 'undefined') {
@@ -4472,7 +4499,12 @@
         return;
       }
 
+      const nextPhrase = (opts && typeof opts.passphrase === 'string') ? opts.passphrase : Net.roomPassphrase;
+      const nextRandom = (opts && typeof opts.isRandom === 'boolean') ? opts.isRandom : Net.isRandomRoom;
+
       cleanupPeer();
+      Net.roomPassphrase = nextPhrase;
+      Net.isRandomRoom = nextRandom;
       showOnlineNotice('部屋を作成しています…（WSSリレー＋P2P準備中）');
       document.getElementById('createRoomBtn').disabled = true;
 
@@ -4519,7 +4551,7 @@
         }
         if (msg.type === 'SYNC_REQ') {
           if (State.phase === 'room') {
-            safeSend(conn, { type: 'LOBBY', members: Net.members, settings: Net.settings, _hostSid: Net.hostSessionId });
+            safeSend(conn, { type: 'LOBBY', members: Net.members, settings: Net.settings, passphrase: Net.roomPassphrase, isRandom: Net.isRandomRoom, _hostSid: Net.hostSessionId });
           } else if (State.mode === 'online') {
             const reqKey = conn._guestKey || conn.peer;
             const reqEntry = Net.conns.get(reqKey);
@@ -4574,7 +4606,7 @@
                 }
                 existingEntry.lastSeen = now;
               }
-              safeSend(conn, { type: 'LOBBY', members: Net.members, settings: Net.settings, _hostSid: Net.hostSessionId });
+              safeSend(conn, { type: 'LOBBY', members: Net.members, settings: Net.settings, passphrase: Net.roomPassphrase, isRandom: Net.isRandomRoom, _hostSid: Net.hostSessionId });
               if (existingEntry && existingEntry.conn && existingEntry.conn !== conn && existingEntry.conn.open) {
                 setTimeout(() => { try { conn.close(); } catch {} }, 120);
               }
@@ -5142,6 +5174,8 @@
       if (msg.type === 'LOBBY') {
         Net.members = msg.members || [];
         Net.settings = msg.settings || Net.settings;
+        if (typeof msg.passphrase === 'string') Net.roomPassphrase = msg.passphrase;
+        if (typeof msg.isRandom === 'boolean') Net.isRandomRoom = msg.isRandom;
         Net.signalingState = 'online';
         State.phase = 'room';
         State.stack = null;
@@ -5247,7 +5281,7 @@
 
     function broadcastLobby() {
       if (!Net.isHost) return;
-      const payload = { type: 'LOBBY', members: Net.members, settings: Net.settings };
+      const payload = { type: 'LOBBY', members: Net.members, settings: Net.settings, passphrase: Net.roomPassphrase, isRandom: Net.isRandomRoom };
       Net.conns.forEach(entry => {
         safeSend(entry.conn, payload);
       });
@@ -5439,7 +5473,18 @@
     }
 
     function renderRoomLobby() {
-      document.getElementById('displayRoomCode').textContent = Net.roomCode || '----';
+      const shareHeading = document.getElementById('roomShareHeading');
+      const displayCode = document.getElementById('displayRoomCode');
+      const shareActions = document.getElementById('roomShareActions');
+      if (Net.isRandomRoom) {
+        if (shareHeading) shareHeading.textContent = 'RANDOM MATCH ・ 対戦待ち';
+        if (displayCode) displayCode.textContent = '⚔️ ランダム対戦';
+        if (shareActions) shareActions.classList.add('hidden');
+      } else {
+        if (shareHeading) shareHeading.textContent = '合言葉 ・ 友達に共有';
+        if (displayCode) displayCode.textContent = Net.roomPassphrase || Net.roomCode || '----';
+        if (shareActions) shareActions.classList.remove('hidden');
+      }
       document.getElementById('roomRoleLabel').textContent = Net.isHost ? 'HOST LOBBY' : 'GUEST LOBBY';
       const maxSlots = getMaxPlayersForRoom();
       const maxAi = Math.max(0, maxSlots - Net.members.length);
@@ -5549,6 +5594,7 @@
       if (window.location.protocol.startsWith('http')) {
         const u = new URL(window.location.href);
         u.searchParams.set('room', Net.roomCode);
+        if (Net.roomPassphrase) u.searchParams.set('pass', Net.roomPassphrase);
         return u.toString();
       }
       return '';
@@ -5556,26 +5602,29 @@
 
     function copyRoomCode() {
       SoundFX.playClick();
-      const ok = copyTextSafe(Net.roomCode);
-      showToast(ok ? `部屋コード「${Net.roomCode}」をコピー！` : `コード：${Net.roomCode}`);
+      const label = Net.roomPassphrase || Net.roomCode;
+      const ok = copyTextSafe(label);
+      showToast(ok ? `合言葉「${label}」をコピー！` : `合言葉：${label}`);
     }
 
     function copyInviteLink() {
       SoundFX.playClick();
       const url = getInviteUrl();
-      const shareText = url || `OVERRIDE 部屋コード: ${Net.roomCode}`;
+      const label = Net.roomPassphrase || Net.roomCode;
+      const shareText = url || `OVERRIDE 合言葉: ${label}`;
       const ok = copyTextSafe(shareText);
-      showToast(ok ? '招待リンクをコピーしました！送った後はこの画面に戻ってね' : `部屋コード：${Net.roomCode}`);
+      showToast(ok ? '招待リンクをコピーしました！送った後はこの画面に戻ってね' : `合言葉：${label}`);
     }
 
     async function shareInviteNative() {
       SoundFX.playClick();
       const url = getInviteUrl();
+      const label = Net.roomPassphrase || Net.roomCode;
       if (navigator.share) {
         try {
           await navigator.share({
             title: 'OVERRIDE 対戦招待',
-            text: `OVERRIDEで対戦しよう！部屋コード: ${Net.roomCode}`,
+            text: `OVERRIDEで対戦しよう！合言葉: ${label}`,
             url: url || undefined
           });
           showToast('招待を共有しました！この画面でお待ちください');
@@ -8744,17 +8793,33 @@
         }
       });
 
-      // ?room=XXXX がURLにあれば自動でオンラインタブへ切替＆入力＆自動接続
+      // ?room=XXXX / ?pass=YYYY がURLにあれば自動で友達とタブへ切替＆自動接続
       try {
         const params = new URLSearchParams(window.location.search);
         const room = normalizeRoomCode(params.get('room') || '');
+        const pass = String(params.get('pass') || '').trim();
+        if (pass) {
+          const pp = document.getElementById('passphraseInput');
+          if (pp) pp.value = pass;
+          Net.roomPassphrase = pass;
+        }
         if (room.length === 4) {
           switchLobbyTab('online');
           document.getElementById('joinCodeInput').value = room;
-          showToast(`招待コード ${room} を自動接続中…`);
+          showToast(pass ? `合言葉「${pass}」で自動接続中…` : '招待リンクから自動接続中…');
           setTimeout(() => {
             if (!Net.active && State.phase === 'lobby') {
               joinOnlineRoom({ auto: true });
+            }
+          }, 300);
+          return;
+        }
+        if (pass) {
+          switchLobbyTab('online');
+          showToast(`合言葉「${pass}」で自動接続中…`);
+          setTimeout(() => {
+            if (!Net.active && State.phase === 'lobby') {
+              joinByPassphrase();
             }
           }, 300);
           return;
