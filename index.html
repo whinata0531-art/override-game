@@ -1423,7 +1423,7 @@
     <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-4 sm:py-6 gap-3 relative">
       <!-- バージョン表示（画面右下） -->
       <div class="version-tag select-none">
-        v3.9-pre
+        v4.0-pre
       </div>
 
       <!-- タイトルロゴ -->
@@ -1489,9 +1489,19 @@
             <div class="flex items-center justify-between mb-1.5 px-0.5">
               <span class="eyebrow">ルール</span>
             </div>
+            <div class="seg grid-cols-3">
+              <button onclick="setSoloRuleMode('ffa')" data-srm="ffa" class="srm-btn seg-btn text-xs is-active">個人戦</button>
+              <button onclick="setSoloRuleMode('team')" data-srm="team" class="srm-btn seg-btn text-xs" style="--accent:#fb7185">チーム戦</button>
+              <button onclick="setSoloRuleMode('boss')" data-srm="boss" class="srm-btn seg-btn text-xs" style="--accent:#fbbf24">👑 ボス戦</button>
+            </div>
+          </div>
+          <div id="soloBossRoleBox" class="hidden">
+            <div class="flex items-center justify-between mb-1.5 px-0.5">
+              <span class="eyebrow">自分の役割</span>
+            </div>
             <div class="seg grid-cols-2">
-              <button onclick="setSoloTeamMode(false)" data-stm="0" class="stm-btn seg-btn text-xs is-active">個人戦</button>
-              <button onclick="setSoloTeamMode(true)" data-stm="1" class="stm-btn seg-btn text-xs" style="--accent:#fb7185">🔴 vs 🔵 チーム戦</button>
+              <button onclick="setSoloBossRole(false)" data-sbr="0" class="sbr-btn seg-btn text-xs is-active" style="--accent:#34d399">🛡️ 討伐隊</button>
+              <button onclick="setSoloBossRole(true)" data-sbr="1" class="sbr-btn seg-btn text-xs" style="--accent:#fbbf24">👑 ボス（HP倍・手札10枚）</button>
             </div>
           </div>
 
@@ -1621,9 +1631,10 @@
           <div class="eyebrow">ルール設定</div>
           <div class="flex items-center justify-between text-xs gap-2">
             <span class="font-bold text-slate-300">ルール</span>
-            <div class="seg seg-sm grid-cols-2">
-              <button onclick="setRoomSetting('teamMode', false)" data-tm="0" class="tm-opt seg-btn is-active">個人戦</button>
-              <button onclick="setRoomSetting('teamMode', true)" data-tm="1" class="tm-opt seg-btn" style="--accent:#fb7185">チーム戦</button>
+            <div class="seg seg-sm grid-cols-3">
+              <button onclick="setRoomRuleMode('ffa')" data-rm="ffa" class="rm-opt seg-btn is-active">個人</button>
+              <button onclick="setRoomRuleMode('team')" data-rm="team" class="rm-opt seg-btn" style="--accent:#fb7185">チーム</button>
+              <button onclick="setRoomRuleMode('boss')" data-rm="boss" class="rm-opt seg-btn" style="--accent:#fbbf24">ボス戦</button>
             </div>
           </div>
           <div class="flex items-center justify-between text-xs gap-2">
@@ -2439,6 +2450,16 @@
       { id: 'def_absorb',  type: 'defense',  name: '吸収障壁',   icon: '💚', block: 8, healOnDef: 5, weight: 6, short: '-8＆HP+5', desc: '8軽減＆HP5回復' }
     ].map(c => ({ ...c, color: ROLE_STYLE[c.type].color, glow: ROLE_STYLE[c.type].glow }));
 
+    // ボス専用カード（通常デッキには混入しない）
+    const BOSS_CARD_DB = [
+      { id: 'boss_nova',   type: 'attack',   name: '魔王波動', icon: '☄️', dmg: 12, acc: 90, aoe: true, weight: 10, short: '全体12',     desc: '討伐隊全員に12ダメ' },
+      { id: 'boss_exec',   type: 'attack',   name: '処刑断罪', icon: '🪓', dmg: 22, acc: 85, pierce: true, weight: 8, short: '22貫通', desc: '盾無視の特大22ダメ' },
+      { id: 'boss_siphon', type: 'attack',   name: '魂喰らい', icon: '🩸', dmg: 14, acc: 100, drain: true, weight: 9, short: '14吸収', desc: '必中14ダメ＆吸収' },
+      { id: 'boss_over',   type: 'override', name: '終焉増幅', icon: '👑', op: 'mul25', weight: 10, short: '威力2.5倍', desc: '自分の攻撃を2.5倍！' },
+      { id: 'boss_doom',   type: 'override', name: '絶望追撃', icon: '💀', op: 'doom14', weight: 9, short: '+14盾破壊', desc: '威力+14＆盾破壊' },
+      { id: 'boss_aegis',  type: 'defense',  name: '覇王結界', icon: '🔮', half: true, healOnDef: 8, weight: 8, short: '半減+8回復', desc: '半減＆HP+8回復' }
+    ].map(c => ({ ...c, color: ROLE_STYLE[c.type].color, glow: ROLE_STYLE[c.type].glow }));
+
     // ---------- 4. グローバル状態管理 ----------
     const Profile = {
       name: SafeStore.get('ovr_name', ''),
@@ -2449,6 +2470,8 @@
       tab: 'online',       // 'online' | 'solo' | 'local'
       soloCount: 5,
       soloTeamMode: false,
+      soloBossMode: false,
+      soloPlayerIsBoss: false,
       localCount: 3,
       localNames: ['プレイヤー1', 'プレイヤー2', 'プレイヤー3', 'プレイヤー4', 'プレイヤー5', 'プレイヤー6', 'プレイヤー7', 'プレイヤー8']
     };
@@ -2463,7 +2486,7 @@
       conns: new Map(),    // host用: peerId -> { conn, playerId, name, avatar }
       hostConn: null,      // guest用: DataConnection
       members: [],         // 待合室メンバー一覧 [{ peerId, name, avatar, isHost }]
-      settings: { startHp: 50, overrideSec: 7, fillAi: true, aiCount: 1, teamMode: false, memberTeams: {} },
+      settings: { startHp: 50, overrideSec: 7, fillAi: true, aiCount: 1, teamMode: false, bossMode: false, bossPeerId: '', memberTeams: {} },
       clockOffset: 0,      // guest用: serverNow - Date.now()
       lastEmoteAt: 0,
       connectingTimer: null,
@@ -2565,8 +2588,9 @@
       return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
     }
 
-    function weightedPickCard(filterType = null) {
-      const pool = filterType ? CARD_DB.filter(c => c.type === filterType) : CARD_DB;
+    function weightedPickCard(filterType = null, isBoss = false) {
+      const basePool = isBoss ? [...CARD_DB, ...BOSS_CARD_DB] : CARD_DB;
+      const pool = filterType ? basePool.filter(c => c.type === filterType) : basePool;
       const total = pool.reduce((s, c) => s + c.weight, 0);
       let r = Math.random() * total;
       for (const c of pool) {
@@ -2577,16 +2601,17 @@
     }
 
     function refillHand(player, count = null) {
-      const targetSize = count ? Math.min(6, player.hand.length + count) : 5;
+      const maxHand = player.isBoss ? 10 : 5;
+      const targetSize = count ? Math.min(player.isBoss ? 12 : 6, player.hand.length + count) : maxHand;
       while (player.hand.length < targetSize) {
         const hasAtk = player.hand.some(c => c.type === 'attack');
         const hasOvr = player.hand.some(c => c.type === 'override');
         if (!hasAtk && player.hand.length === targetSize - 1) {
-          player.hand.push(weightedPickCard('attack'));
+          player.hand.push(weightedPickCard('attack', !!player.isBoss));
         } else if (!hasOvr && player.hand.length === targetSize - 2 && Math.random() < 0.72) {
-          player.hand.push(weightedPickCard('override'));
+          player.hand.push(weightedPickCard('override', !!player.isBoss));
         } else {
-          player.hand.push(weightedPickCard());
+          player.hand.push(weightedPickCard(null, !!player.isBoss));
         }
       }
     }
@@ -2598,8 +2623,18 @@
     function isEnemy(a, b) {
       if (!a || !b) return false;
       if (a.id === b.id) return false;
-      if (State.teamMode && a.team && b.team) return a.team !== b.team;
+      if ((State.teamMode || State.bossMode) && a.team && b.team) return a.team !== b.team;
       return true;
+    }
+
+    function canPlayerOverrideNow(player) {
+      if (!player) return false;
+      if (!State.bossMode || !State.stack) return true;
+      const attacker = State.players[State.stack.attackerId];
+      if (!attacker) return true;
+      // ボス戦: ボスは自分の攻撃コンボのみ／討伐隊は仲間同士の割り込みのみ
+      if (attacker.isBoss) return player.id === attacker.id;
+      return !player.isBoss;
     }
 
     function getAliveEnemiesOf(player) {
@@ -2608,6 +2643,12 @@
 
     function teamBadgeHtml(team, compact = false) {
       if (!team) return '';
+      if (team === 'boss') {
+        return `<span class="px-1 rounded text-[8.5px] font-black bg-amber-500/30 border border-amber-400/80 text-amber-200 shrink-0">${compact ? '👑' : '👑BOSS'}</span>`;
+      }
+      if (team === 'hunter') {
+        return `<span class="px-1 rounded text-[8.5px] font-black bg-emerald-500/25 border border-emerald-400/70 text-emerald-200 shrink-0">${compact ? '討' : '🛡️討伐'}</span>`;
+      }
       if (team === 'red') {
         return `<span class="px-1 rounded text-[8.5px] font-black bg-rose-500/25 border border-rose-400/70 text-rose-200 shrink-0">${compact ? '赤' : '🔴赤'}</span>`;
       }
@@ -2616,6 +2657,19 @@
 
     function checkMatchWinner() {
       const alive = getAlivePlayers();
+      if (State.bossMode) {
+        const bossAlive = alive.some(p => p.isBoss);
+        const huntersAlive = alive.some(p => !p.isBoss);
+        if (!bossAlive) {
+          const rep = alive.find(p => !p.isBoss) || State.players.find(p => !p.isBoss) || State.players[0];
+          return { winner: rep, winTeam: 'hunter' };
+        }
+        if (!huntersAlive) {
+          const boss = State.players.find(p => p.isBoss) || State.players[0];
+          return { winner: boss, winTeam: 'boss' };
+        }
+        return null;
+      }
       if (State.teamMode) {
         const aliveTeams = new Set(alive.map(p => p.team).filter(Boolean));
         if (aliveTeams.size <= 1) {
@@ -2739,13 +2793,29 @@
       });
     }
 
-    function setSoloTeamMode(enabled) {
+    function setSoloRuleMode(mode) {
       SoundFX.init();
       SoundFX.playClick();
-      LobbyCfg.soloTeamMode = !!enabled;
-      document.querySelectorAll('.stm-btn').forEach(b => {
-        b.classList.toggle('is-active', (b.dataset.stm === '1') === LobbyCfg.soloTeamMode);
+      LobbyCfg.soloTeamMode = mode === 'team';
+      LobbyCfg.soloBossMode = mode === 'boss';
+      document.querySelectorAll('.srm-btn').forEach(b => {
+        b.classList.toggle('is-active', b.dataset.srm === mode);
       });
+      const roleBox = document.getElementById('soloBossRoleBox');
+      if (roleBox) roleBox.classList.toggle('hidden', mode !== 'boss');
+    }
+
+    function setSoloBossRole(isBoss) {
+      SoundFX.init();
+      SoundFX.playClick();
+      LobbyCfg.soloPlayerIsBoss = !!isBoss;
+      document.querySelectorAll('.sbr-btn').forEach(b => {
+        b.classList.toggle('is-active', (b.dataset.sbr === '1') === LobbyCfg.soloPlayerIsBoss);
+      });
+    }
+
+    function setSoloTeamMode(enabled) {
+      setSoloRuleMode(enabled ? 'team' : 'ffa');
     }
 
     function setLocalCount(n) {
@@ -3762,7 +3832,7 @@
         avatar: Profile.avatar,
         isHost: true
       }];
-      Net.settings = { startHp: 50, overrideSec: 7, fillAi: true, aiCount: 1, teamMode: false, memberTeams: {} };
+      Net.settings = { startHp: 50, overrideSec: 7, fillAi: true, aiCount: 1, teamMode: false, bossMode: false, bossPeerId: '', memberTeams: {} };
       State.phase = 'room';
       startNetHeartbeat();
       requestScreenWakeLock();
@@ -4648,6 +4718,7 @@
         State.idleMain = msg.idleMain || '';
         State.idleSub = msg.idleSub || '';
         State.teamMode = !!msg.teamMode;
+        State.bossMode = !!msg.bossMode;
         State.overrideEndsAt = msg.overrideEndsAt || 0;
         State.overrideMaxMs = msg.overrideMaxMs || 5000;
         State.overrideIntroLock = !!msg.overrideIntroLock;
@@ -4770,6 +4841,7 @@
         idleMain: State.idleMain,
         idleSub: State.idleSub,
         teamMode: !!State.teamMode,
+        bossMode: !!State.bossMode,
         overrideEndsAt: State.overrideEndsAt,
         overrideMaxMs: State.overrideMaxMs,
         overrideIntroLock: !!State.overrideIntroLock,
@@ -4810,8 +4882,33 @@
       });
     }
 
+    function setRoomRuleMode(mode) {
+      if (!Net.isHost) return;
+      SoundFX.playClick();
+      Net.settings.teamMode = mode === 'team';
+      Net.settings.bossMode = mode === 'boss';
+      if (mode === 'boss' && !Net.settings.bossPeerId && Net.members[0]) {
+        Net.settings.bossPeerId = Net.members[0].peerId;
+      }
+      broadcastLobby();
+      renderRoomLobby();
+    }
+
+    function setRoomBossPeer(peerId) {
+      if (!Net.isHost) return;
+      SoundFX.playClick();
+      Net.settings.bossPeerId = peerId;
+      broadcastLobby();
+      renderRoomLobby();
+    }
+
+    function getMaxPlayersForRoom() {
+      return Net.settings.bossMode ? 6 : MAX_PLAYERS;
+    }
+
     function getEffectiveAiCount() {
-      const maxAi = Math.max(0, MAX_PLAYERS - Net.members.length);
+      const maxSlots = getMaxPlayersForRoom();
+      const maxAi = Math.max(0, maxSlots - Net.members.length);
       const raw = typeof Net.settings.aiCount === 'number'
         ? Net.settings.aiCount
         : (Net.settings.fillAi ? maxAi : 0);
@@ -4849,7 +4946,8 @@
 
     function addAiSlot() {
       if (!Net.isHost) return;
-      const maxAi = Math.max(0, MAX_PLAYERS - Net.members.length);
+      const maxSlots = Net.settings.bossMode ? 6 : MAX_PLAYERS;
+      const maxAi = Math.max(0, maxSlots - Net.members.length);
       const next = Math.min(maxAi, getEffectiveAiCount() + 1);
       setRoomSetting('aiCount', next);
     }
@@ -4863,10 +4961,13 @@
     function renderRoomLobby() {
       document.getElementById('displayRoomCode').textContent = Net.roomCode || '----';
       document.getElementById('roomRoleLabel').textContent = Net.isHost ? 'HOST LOBBY' : 'GUEST LOBBY';
-      const maxAi = Math.max(0, MAX_PLAYERS - Net.members.length);
+      const maxSlots = Net.settings.bossMode ? 6 : MAX_PLAYERS;
+      const maxAi = Math.max(0, maxSlots - Net.members.length);
       const effectiveAi = getEffectiveAiCount();
       const isTeam = !!Net.settings.teamMode;
-      document.getElementById('roomCountBadge').textContent = `${Net.members.length + effectiveAi} / ${MAX_PLAYERS}`;
+      const isBossRule = !!Net.settings.bossMode;
+      const curBossId = isBossRule ? (Net.settings.bossPeerId || (Net.members[0] && Net.members[0].peerId) || '') : '';
+      document.getElementById('roomCountBadge').textContent = `${Net.members.length + effectiveAi} / ${maxSlots}`;
       updateRoomSignalUI();
 
       const recBtn = document.getElementById('hostReconnectBtn');
@@ -4876,18 +4977,27 @@
 
       const list = document.getElementById('roomMembersList');
       list.innerHTML = '';
-      for (let i = 0; i < MAX_PLAYERS; i++) {
+      for (let i = 0; i < maxSlots; i++) {
         const m = Net.members[i];
         const slot = document.createElement('div');
-        const slotTeam = isTeam ? (m ? getMemberTeam(m.peerId, i) : (i % 2 === 0 ? 'red' : 'blue')) : null;
+        const isMBoss = isBossRule && m && m.peerId === curBossId;
+        const slotTeam = isBossRule
+          ? (isMBoss ? 'boss' : 'hunter')
+          : (isTeam ? (m ? getMemberTeam(m.peerId, i) : (i % 2 === 0 ? 'red' : 'blue')) : null);
         if (m) {
-          const teamBorder = isTeam ? (slotTeam === 'red' ? 'border-l-4 border-l-rose-400' : 'border-l-4 border-l-sky-400') : '';
+          const teamBorder = isBossRule
+            ? (isMBoss ? 'border-l-4 border-l-amber-400' : 'border-l-4 border-l-emerald-400')
+            : (isTeam ? (slotTeam === 'red' ? 'border-l-4 border-l-rose-400' : 'border-l-4 border-l-sky-400') : '');
           slot.className = `flex items-center justify-between px-2.5 py-2 rounded-2xl border ${teamBorder} ${m.isHost ? 'bg-amber-500/[0.07] border-amber-400/30' : 'bg-white/[0.035] border-cyan-400/25'}`;
-          const teamBtn = isTeam
+          const teamBtn = isBossRule
             ? (Net.isHost
-              ? `<button type="button" onclick="toggleMemberTeam('${escapeHtml(m.peerId)}', ${i})" class="chip ${slotTeam === 'red' ? '!bg-rose-500/25 !border-rose-400/70 !text-rose-200' : '!bg-sky-500/25 !border-sky-400/70 !text-sky-200'} btn-3d">${slotTeam === 'red' ? '🔴赤' : '🔵青'}</button>`
+              ? `<button type="button" onclick="setRoomBossPeer('${escapeHtml(m.peerId)}')" class="chip ${isMBoss ? '!bg-amber-500/30 !border-amber-400/80 !text-amber-200' : '!bg-emerald-500/20 !border-emerald-400/60 !text-emerald-200'} btn-3d">${isMBoss ? '👑ボス' : '🛡️討伐'}</button>`
               : teamBadgeHtml(slotTeam))
-            : '';
+            : (isTeam
+              ? (Net.isHost
+                ? `<button type="button" onclick="toggleMemberTeam('${escapeHtml(m.peerId)}', ${i})" class="chip ${slotTeam === 'red' ? '!bg-rose-500/25 !border-rose-400/70 !text-rose-200' : '!bg-sky-500/25 !border-sky-400/70 !text-sky-200'} btn-3d">${slotTeam === 'red' ? '🔴赤' : '🔵青'}</button>`
+                : teamBadgeHtml(slotTeam))
+              : '');
           slot.innerHTML = `
             <div class="flex items-center gap-2 min-w-0">
               <span class="w-8 h-8 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center text-lg shrink-0">${m.avatar}</span>
@@ -4940,8 +5050,9 @@
         document.querySelectorAll('.ov-opt').forEach(b => {
           b.classList.toggle('is-active', parseInt(b.dataset.ov, 10) === Net.settings.overrideSec);
         });
-        document.querySelectorAll('.tm-opt').forEach(b => {
-          b.classList.toggle('is-active', (b.dataset.tm === '1') === !!Net.settings.teamMode);
+        const curRule = Net.settings.bossMode ? 'boss' : (Net.settings.teamMode ? 'team' : 'ffa');
+        document.querySelectorAll('.rm-opt').forEach(b => {
+          b.classList.toggle('is-active', b.dataset.rm === curRule);
         });
 
         const canStart = (Net.members.length + effectiveAi) >= 2;
@@ -5209,20 +5320,57 @@
 
       State.mode = 'solo';
       State.teamMode = !!LobbyCfg.soloTeamMode;
+      State.bossMode = !!LobbyCfg.soloBossMode;
       State.isAuthoritative = true;
       State.players = [];
       State.hpTrails = {};
       const hp = 50;
 
+      if (State.bossMode) {
+        const hunterCount = Math.max(1, Math.min(5, LobbyCfg.soloPlayerIsBoss ? LobbyCfg.soloCount - 1 : LobbyCfg.soloCount - 1));
+        const bossHp = Math.max(120, Math.min(220, hunterCount * 40));
+        if (LobbyCfg.soloPlayerIsBoss) {
+          State.players.push({
+            id: 0, name: getMyDisplayName(), avatar: Profile.avatar, isAI: false, isBoss: true, trait: 'human', tag: 'BOSS',
+            team: 'boss', hp: bossHp, maxHp: bossHp, alive: true, hand: [], curseUsed: false, elimOrder: 0
+          });
+          for (let i = 1; i <= hunterCount; i++) {
+            const prof = AI_PROFILES[(i - 1) % AI_PROFILES.length];
+            State.players.push({
+              id: i, name: prof.name, avatar: prof.avatar, isAI: true, isBoss: false, trait: prof.trait, tag: prof.tag,
+              team: 'hunter', hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
+            });
+          }
+        } else {
+          State.players.push({
+            id: 0, name: getMyDisplayName(), avatar: Profile.avatar, isAI: false, isBoss: false, trait: 'human', tag: 'YOU',
+            team: 'hunter', hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
+          });
+          for (let i = 1; i < hunterCount; i++) {
+            const prof = AI_PROFILES[(i - 1) % AI_PROFILES.length];
+            State.players.push({
+              id: i, name: prof.name, avatar: prof.avatar, isAI: true, isBoss: false, trait: prof.trait, tag: prof.tag,
+              team: 'hunter', hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
+            });
+          }
+          State.players.push({
+            id: State.players.length, name: '魔王オーバーロード', avatar: '👿', isAI: true, isBoss: true, trait: 'berserk', tag: 'BOSS',
+            team: 'boss', hp: bossHp, maxHp: bossHp, alive: true, hand: [], curseUsed: false, elimOrder: 0
+          });
+        }
+        beginAuthoritativeMatch(6);
+        return;
+      }
+
       State.players.push({
-        id: 0, name: getMyDisplayName(), avatar: Profile.avatar, isAI: false, trait: 'human', tag: 'YOU',
+        id: 0, name: getMyDisplayName(), avatar: Profile.avatar, isAI: false, isBoss: false, trait: 'human', tag: 'YOU',
         team: State.teamMode ? 'red' : null,
         hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
       });
       for (let i = 1; i < LobbyCfg.soloCount; i++) {
         const prof = AI_PROFILES[(i - 1) % AI_PROFILES.length];
         State.players.push({
-          id: i, name: prof.name, avatar: prof.avatar, isAI: true, trait: prof.trait, tag: prof.tag,
+          id: i, name: prof.name, avatar: prof.avatar, isAI: true, isBoss: false, trait: prof.trait, tag: prof.tag,
           team: State.teamMode ? (i % 2 === 0 ? 'red' : 'blue') : null,
           hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
         });
@@ -5259,19 +5407,22 @@
 
       State.mode = 'online';
       State.teamMode = !!Net.settings.teamMode;
+      State.bossMode = !!Net.settings.bossMode;
       State.isAuthoritative = true;
       State.players = [];
       State.hpTrails = {};
       Net.myPlayerId = 0;
       const hp = Net.settings.startHp || 50;
+      const bossPeerId = State.bossMode ? (Net.settings.bossPeerId || (Net.members[0] && Net.members[0].peerId) || '') : '';
 
       // 人間メンバー配置
       Net.members.forEach((m, idx) => {
+        const isMBoss = State.bossMode && m.peerId === bossPeerId;
         State.players.push({
-          id: idx, name: m.name, avatar: m.avatar, isAI: false, trait: 'human',
+          id: idx, name: m.name, avatar: m.avatar, isAI: false, isBoss: isMBoss, trait: 'human',
           originalClientId: m.isHost ? '' : m.peerId,
-          tag: m.isHost ? 'HOST' : `P${idx + 1}`,
-          team: State.teamMode ? getMemberTeam(m.peerId, idx) : null,
+          tag: isMBoss ? 'BOSS' : (m.isHost ? 'HOST' : `P${idx + 1}`),
+          team: State.bossMode ? (isMBoss ? 'boss' : 'hunter') : (State.teamMode ? getMemberTeam(m.peerId, idx) : null),
           hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
         });
         if (!m.isHost && Net.conns.has(m.peerId)) {
@@ -5280,14 +5431,23 @@
       });
 
       // 指定人数ぶんAI補充
+      const maxSlots = State.bossMode ? 6 : MAX_PLAYERS;
       const addAiCount = getEffectiveAiCount();
-      for (let aiIdx = 0; aiIdx < addAiCount && State.players.length < MAX_PLAYERS; aiIdx++) {
+      for (let aiIdx = 0; aiIdx < addAiCount && State.players.length < maxSlots; aiIdx++) {
         const slotIdx = State.players.length;
         const prof = AI_PROFILES[aiIdx % AI_PROFILES.length];
         State.players.push({
-          id: slotIdx, name: prof.name, avatar: prof.avatar, isAI: true, trait: prof.trait, tag: prof.tag,
-          team: State.teamMode ? (slotIdx % 2 === 0 ? 'red' : 'blue') : null,
+          id: slotIdx, name: prof.name, avatar: prof.avatar, isAI: true, isBoss: false, trait: prof.trait, tag: prof.tag,
+          team: State.bossMode ? 'hunter' : (State.teamMode ? (slotIdx % 2 === 0 ? 'red' : 'blue') : null),
           hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
+        });
+      }
+
+      if (State.bossMode) {
+        const hunterCount = Math.max(1, State.players.filter(p => !p.isBoss).length);
+        const bossHp = Math.max(120, Math.min(220, hunterCount * 40));
+        State.players.forEach(p => {
+          if (p.isBoss) { p.hp = bossHp; p.maxHp = bossHp; }
         });
       }
 
@@ -5647,16 +5807,17 @@
     // ---------- 11. ⚡ 割り込みフェーズ（Solo & Online同時対応！） ----------
     function getEligibleOverrideHumanIds() {
       return State.players
-        .filter(p => !p.isAI && ((p.alive && p.hand.some(c => c.type === 'override')) || (!p.alive && !p.curseUsed)))
+        .filter(p => !p.isAI && canPlayerOverrideNow(p) && ((p.alive && p.hand.some(c => c.type === 'override')) || (!p.alive && !p.curseUsed)))
         .map(p => p.id);
     }
 
-    // 割込カードを持たない生存者（呪い不可）を自動でパス済みにする
+    // 割込カードを持たない生存者（呪い不可）またはボス戦ルール上割り込めない人を自動でパス済みにする
     function autoPassIneligibleHumans() {
       State.players.forEach(p => {
         if (p.isAI) return;
-        const canOvr = p.alive && p.hand.some(c => c.type === 'override');
-        const canCurse = !p.alive && !p.curseUsed;
+        const allowed = canPlayerOverrideNow(p);
+        const canOvr = allowed && p.alive && p.hand.some(c => c.type === 'override');
+        const canCurse = allowed && !p.alive && !p.curseUsed;
         if (!canOvr && !canCurse) {
           State.passedOverrideIds.add(p.id);
         }
@@ -5821,7 +5982,7 @@
     }
 
     function scheduleAIOverrides(sid) {
-      const aiPlayers = State.players.filter(p => p.isAI && (p.alive || !p.curseUsed));
+      const aiPlayers = State.players.filter(p => p.isAI && canPlayerOverrideNow(p) && (p.alive || !p.curseUsed));
       const shuffled = [...aiPlayers].sort(() => Math.random() - 0.5);
 
       shuffled.forEach((ai, idx) => {
@@ -5845,6 +6006,7 @@
 
     function applyOverrideCard(actor, card, newTargetId = null) {
       if (!State.stack || State.phase !== 'override') return;
+      if (!canPlayerOverrideNow(actor)) return;
       actor.hand = actor.hand.filter(c => c.uid !== card.uid);
       if (actor.id === State.viewingPlayerIdx) {
         State.selectedCardUid = null;
@@ -5866,6 +6028,15 @@
         case 'mul2':
           State.stack.dmg = Math.min(999, State.stack.dmg * 2);
           effText = `→ ${State.stack.dmg} ダメ！`;
+          break;
+        case 'mul25':
+          State.stack.dmg = Math.min(999, Math.ceil(State.stack.dmg * 2.5));
+          effText = `→ ${State.stack.dmg} ダメ！(2.5倍)`;
+          break;
+        case 'doom14':
+          State.stack.dmg = Math.min(999, State.stack.dmg + 14);
+          State.stack.pierce = true;
+          effText = `→ ${State.stack.dmg} ダメ＆盾破壊！`;
           break;
         case 'mul3':
           State.stack.dmg = Math.min(999, State.stack.dmg * 3);
@@ -7146,7 +7317,9 @@
 
         const el = document.createElement('div');
         el.onclick = () => onOpponentCardTap(p.id);
-        const teamBorder = State.teamMode ? (p.team === 'red' ? teamBorderRed : teamBorderBlue) : '';
+        const teamBorder = State.bossMode
+          ? (p.isBoss ? 'border-l-4 !border-l-amber-400' : 'border-l-4 !border-l-emerald-400')
+          : (State.teamMode ? (p.team === 'red' ? teamBorderRed : teamBorderBlue) : '');
         el.className = `rival ${teamBorder} ${
           !p.alive
             ? 'dead-card-overlay opacity-75'
@@ -7175,7 +7348,7 @@
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-1">
                 <span class="text-[11px] font-black truncate ${p.alive ? 'text-white' : 'text-rose-200/75 line-through'}">${escapeHtml(p.name)}</span>
-                <span class="flex items-center gap-0.5 shrink-0">${State.teamMode ? teamBadgeHtml(p.team, true) : ''}${!p.alive ? '<span class="text-[9px] font-black text-rose-400">脱落</span>' : ''}</span>
+                <span class="flex items-center gap-0.5 shrink-0">${(State.teamMode || State.bossMode) ? teamBadgeHtml(p.team, true) : ''}${!p.alive ? '<span class="text-[9px] font-black text-rose-400">脱落</span>' : ''}</span>
               </div>
               <div class="flex items-center justify-between gap-1.5 mt-1">
                 <div class="hp-track flex-1 h-1.5">
@@ -7431,9 +7604,11 @@
         selfBox.classList.toggle('dead-card-overlay', !p.alive);
         selfBox.classList.toggle('is-self-targeted', isTargetedMe);
         selfBox.classList.toggle('is-self-lethal', isLethalMe);
-        selfBox.classList.toggle('border-l-4', !!(State.teamMode && p.team));
+        selfBox.classList.toggle('border-l-4', !!((State.teamMode || State.bossMode) && p.team));
         selfBox.classList.toggle('!border-l-rose-400', !!(State.teamMode && p.team === 'red'));
         selfBox.classList.toggle('!border-l-sky-400', !!(State.teamMode && p.team === 'blue'));
+        selfBox.classList.toggle('!border-l-amber-400', !!(State.bossMode && p.isBoss));
+        selfBox.classList.toggle('!border-l-emerald-400', !!(State.bossMode && !p.isBoss));
       }
       if (deadBanner) {
         deadBanner.classList.toggle('hidden', p.alive);
@@ -7446,9 +7621,11 @@
       }
       if (selfAvatar) {
         selfAvatar.textContent = p.alive ? p.avatar : '💀';
-        const teamAvatarCls = State.teamMode && p.team
-          ? (p.team === 'red' ? 'from-rose-500 to-red-800 border-rose-300/80' : 'from-sky-500 to-blue-800 border-sky-300/80')
-          : 'from-cyan-500 to-blue-700 border-white/25';
+        const teamAvatarCls = State.bossMode
+          ? (p.isBoss ? 'from-amber-500 to-purple-800 border-amber-300/90' : 'from-emerald-500 to-teal-800 border-emerald-300/80')
+          : (State.teamMode && p.team
+            ? (p.team === 'red' ? 'from-rose-500 to-red-800 border-rose-300/80' : 'from-sky-500 to-blue-800 border-sky-300/80')
+            : 'from-cyan-500 to-blue-700 border-white/25');
         selfAvatar.className = p.alive
           ? `w-9 h-9 rounded-xl bg-gradient-to-br ${teamAvatarCls} flex items-center justify-center text-lg border shadow-[0_6px_14px_-6px_rgba(6,182,212,0.8)] shrink-0`
           : 'w-9 h-9 rounded-xl bg-gradient-to-br from-rose-900 to-slate-950 flex items-center justify-center text-lg border border-rose-500/80 shadow shrink-0';
@@ -7457,11 +7634,15 @@
       const isLeader = getLeaderId() === p.id && p.alive;
       const selfNameEl = document.getElementById('selfName');
       if (selfNameEl) {
-        const selfTeamPill = State.teamMode && p.team
-          ? (p.team === 'red'
-            ? ' <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-rose-500/30 border border-rose-400/80 text-rose-100 text-[9.5px] font-black align-middle">🔴赤チーム</span>'
-            : ' <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-sky-500/30 border border-sky-400/80 text-sky-100 text-[9.5px] font-black align-middle">🔵青チーム</span>')
-          : '';
+        const selfTeamPill = State.bossMode
+          ? (p.isBoss
+            ? ' <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-amber-500/30 border border-amber-400/85 text-amber-100 text-[9.5px] font-black align-middle">👑BOSS</span>'
+            : ' <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/30 border border-emerald-400/80 text-emerald-100 text-[9.5px] font-black align-middle">🛡️討伐隊</span>')
+          : (State.teamMode && p.team
+            ? (p.team === 'red'
+              ? ' <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-rose-500/30 border border-rose-400/80 text-rose-100 text-[9.5px] font-black align-middle">🔴赤チーム</span>'
+              : ' <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-sky-500/30 border border-sky-400/80 text-sky-100 text-[9.5px] font-black align-middle">🔵青チーム</span>')
+            : '');
         selfNameEl.innerHTML = `${escapeHtml(p.name)}${selfTeamPill}${isLeader ? ' 👑' : ''}${!p.alive ? ' (脱落)' : ''}`;
       }
       document.getElementById('selfHpText').textContent = `${p.hp}/${p.maxHp}`;
@@ -7506,7 +7687,7 @@
         return;
       } else if (State.phase === 'override') {
         const iPassed = State.passedOverrideIds.has(p.id);
-        const hasOvr = p.alive && p.hand.some(c => c.type === 'override');
+        const hasOvr = p.alive && canPlayerOverrideNow(p) && p.hand.some(c => c.type === 'override');
         if (!p.alive && !p.curseUsed) {
           guideText = '👻 呪い介入できます（1回限定）';
           guideCls = 'guide-pill tone-purple';
@@ -7519,6 +7700,8 @@
           guideCls = 'guide-pill tone-amber';
         } else if (iPassed && State.mode === 'online') {
           guideText = 'パス済み — 待機中…';
+        } else if (!canPlayerOverrideNow(p)) {
+          guideText = State.bossMode ? (p.isBoss ? '討伐隊の攻撃（割込不可・自動パス）' : 'ボスの攻撃（割込不可・自動パス）') : '割込カードなし（自動パス）';
         } else {
           guideText = '割込カードなし（自動パス）';
         }
@@ -7654,6 +7837,7 @@
       }
       if (State.phase === 'override') {
         if (State.overrideIntroLock) return false;
+        if (!canPlayerOverrideNow(player)) return false;
         if (card.type !== 'override') return false;
         if (card.op === 'redirect' && State.stack && State.stack.aoe) return false;
         return true;
@@ -7717,7 +7901,7 @@
 
       document.getElementById('resultIcon').textContent = isMyWin ? '👑' : '💀';
       if (res.winTeam) {
-        const teamLabel = res.winTeam === 'red' ? '🔴 赤チーム' : '🔵 青チーム';
+        const teamLabel = res.winTeam === 'boss' ? '👑 ボス' : (res.winTeam === 'hunter' ? '🛡️ 討伐隊' : (res.winTeam === 'red' ? '🔴 赤チーム' : '🔵 青チーム'));
         document.getElementById('resultTitle').textContent = `${teamLabel} 勝利！`;
       } else {
         document.getElementById('resultTitle').textContent = State.mode === 'local'
