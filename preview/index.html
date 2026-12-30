@@ -1367,7 +1367,7 @@
     <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-4 sm:py-6 gap-3 relative">
       <!-- バージョン表示（画面右下） -->
       <div class="version-tag select-none">
-        v3.4-pre
+        v3.5-pre
       </div>
 
       <!-- タイトルロゴ -->
@@ -1391,7 +1391,7 @@
           </div>
           <div class="flex-1 min-w-0">
             <div class="flex items-center justify-between gap-2 mb-1">
-              <label for="profileNameInput" class="eyebrow !text-cyan-300/90">PLAYER LICENSE</label>
+              <label for="profileNameInput" class="eyebrow !text-cyan-300/90">NAME</label>
               <span id="lobbyRankBadge" class="rank-pill">⚡ ROOKIE</span>
             </div>
             <input id="profileNameInput" type="text" maxlength="10" placeholder="あなた" autocomplete="off"
@@ -1404,18 +1404,15 @@
         <div class="seg grid-cols-3" role="tablist" aria-label="対戦モード">
           <button id="tabOnline" onclick="switchLobbyTab('online')" class="seg-btn mode-tile is-active" style="--accent:#c4b5fd" role="tab">
             <span class="mode-icon">🌐</span>
-            <span class="mode-label">友達と通信</span>
-            <span class="mode-sub">2〜5人オンライン</span>
+            <span class="mode-label">通信</span>
           </button>
           <button id="tabSolo" onclick="switchLobbyTab('solo')" class="seg-btn mode-tile" style="--accent:#67e8f9" role="tab">
             <span class="mode-icon">🤖</span>
-            <span class="mode-label">1人＋AI</span>
-            <span class="mode-sub">すぐ遊べる</span>
+            <span class="mode-label">AI対戦</span>
           </button>
           <button id="tabLocal" onclick="switchLobbyTab('local')" class="seg-btn mode-tile" style="--accent:#fcd34d" role="tab">
             <span class="mode-icon">📱</span>
             <span class="mode-label">端末回し</span>
-            <span class="mode-sub">1台で交代</span>
           </button>
         </div>
 
@@ -1590,10 +1587,16 @@
               <button onclick="setRoomSetting('overrideSec', 9)" data-ov="9" class="ov-opt seg-btn font-num" style="--accent:#67e8f9">9秒</button>
             </div>
           </div>
-          <label class="flex items-center justify-between text-xs cursor-pointer pt-1 border-t border-white/[0.05]">
-            <span class="font-bold text-slate-300 pt-1.5">空いた枠にAIを入れて盛り上げる</span>
-            <input id="fillAiToggle" type="checkbox" checked onchange="setRoomSetting('fillAi', this.checked)" class="w-4 h-4 mt-1.5 accent-cyan-400">
-          </label>
+          <div class="flex items-center justify-between text-xs gap-2 pt-1 border-t border-white/[0.05]">
+            <span class="font-bold text-slate-300 shrink-0">AI追加人数</span>
+            <div class="seg seg-sm grid-cols-5">
+              <button onclick="setRoomSetting('aiCount', 0)" data-ai="0" class="ai-opt seg-btn font-num" style="--accent:#a78bfa">0</button>
+              <button onclick="setRoomSetting('aiCount', 1)" data-ai="1" class="ai-opt seg-btn font-num is-active" style="--accent:#a78bfa">1</button>
+              <button onclick="setRoomSetting('aiCount', 2)" data-ai="2" class="ai-opt seg-btn font-num" style="--accent:#a78bfa">2</button>
+              <button onclick="setRoomSetting('aiCount', 3)" data-ai="3" class="ai-opt seg-btn font-num" style="--accent:#a78bfa">3</button>
+              <button onclick="setRoomSetting('aiCount', 4)" data-ai="4" class="ai-opt seg-btn font-num" style="--accent:#a78bfa">4</button>
+            </div>
+          </div>
         </div>
 
         <!-- 開始 / 待機アクション -->
@@ -2427,7 +2430,7 @@
       conns: new Map(),    // host用: peerId -> { conn, playerId, name, avatar }
       hostConn: null,      // guest用: DataConnection
       members: [],         // 待合室メンバー一覧 [{ peerId, name, avatar, isHost }]
-      settings: { startHp: 50, overrideSec: 7, fillAi: true },
+      settings: { startHp: 50, overrideSec: 7, fillAi: true, aiCount: 1 },
       clockOffset: 0,      // guest用: serverNow - Date.now()
       lastEmoteAt: 0,
       connectingTimer: null,
@@ -3686,7 +3689,7 @@
         avatar: Profile.avatar,
         isHost: true
       }];
-      Net.settings = { startHp: 50, overrideSec: 7, fillAi: true };
+      Net.settings = { startHp: 50, overrideSec: 7, fillAi: true, aiCount: 1 };
       State.phase = 'room';
       startNetHeartbeat();
       requestScreenWakeLock();
@@ -4712,10 +4715,24 @@
       });
     }
 
+    function getEffectiveAiCount() {
+      const maxAi = Math.max(0, 5 - Net.members.length);
+      const raw = typeof Net.settings.aiCount === 'number'
+        ? Net.settings.aiCount
+        : (Net.settings.fillAi ? maxAi : 0);
+      return Math.max(0, Math.min(raw, maxAi));
+    }
+
     function setRoomSetting(key, value) {
       if (!Net.isHost) return;
       SoundFX.playClick();
-      Net.settings[key] = value;
+      if (key === 'aiCount') {
+        const clamped = Math.max(0, Math.min(4, parseInt(value, 10) || 0));
+        Net.settings.aiCount = clamped;
+        Net.settings.fillAi = clamped > 0;
+      } else {
+        Net.settings[key] = value;
+      }
       broadcastLobby();
       renderRoomLobby();
     }
@@ -4723,7 +4740,9 @@
     function renderRoomLobby() {
       document.getElementById('displayRoomCode').textContent = Net.roomCode || '----';
       document.getElementById('roomRoleLabel').textContent = Net.isHost ? 'HOST LOBBY' : 'GUEST LOBBY';
-      document.getElementById('roomCountBadge').textContent = `${Net.members.length} / 5`;
+      const maxAi = Math.max(0, 5 - Net.members.length);
+      const effectiveAi = getEffectiveAiCount();
+      document.getElementById('roomCountBadge').textContent = `${Net.members.length + effectiveAi} / 5`;
       updateRoomSignalUI();
 
       const recBtn = document.getElementById('hostReconnectBtn');
@@ -4746,11 +4765,12 @@
             <span class="chip ${m.isHost ? 'chip-gold' : 'chip-cyan'}">${m.isHost ? '👑 HOST' : '● READY'}</span>
           `;
         } else {
+          const isAiSlot = (i - Net.members.length) < effectiveAi;
           slot.className = 'flex items-center justify-between px-2.5 py-2 rounded-2xl bg-black/20 border border-dashed border-white/10';
           slot.innerHTML = `
             <div class="flex items-center gap-2.5 min-w-0">
-              <span class="w-9 h-9 rounded-xl border border-dashed border-white/10 flex items-center justify-center text-base text-slate-600 shrink-0">${Net.settings.fillAi ? '🤖' : '＋'}</span>
-              <span class="text-xs font-bold text-slate-500">${Net.settings.fillAi ? 'AI補充予定枠' : '参加待ち…'}</span>
+              <span class="w-9 h-9 rounded-xl border border-dashed border-white/10 flex items-center justify-center text-base text-slate-600 shrink-0">${isAiSlot ? '🤖' : '＋'}</span>
+              <span class="text-xs font-bold ${isAiSlot ? 'text-purple-300' : 'text-slate-500'}">${isAiSlot ? 'AI参加予定枠' : '参加待ち…'}</span>
             </div>
             <span class="text-[10px] text-slate-600 font-num">SLOT ${i + 1}</span>
           `;
@@ -4769,9 +4789,13 @@
         document.querySelectorAll('.ov-opt').forEach(b => {
           b.classList.toggle('is-active', parseInt(b.dataset.ov, 10) === Net.settings.overrideSec);
         });
-        document.getElementById('fillAiToggle').checked = Net.settings.fillAi;
+        document.querySelectorAll('.ai-opt').forEach(b => {
+          const n = parseInt(b.dataset.ai, 10);
+          b.disabled = n > maxAi;
+          b.classList.toggle('is-active', n === effectiveAi);
+        });
 
-        const canStart = Net.members.length >= 2 || Net.settings.fillAi;
+        const canStart = (Net.members.length + effectiveAi) >= 2;
         document.getElementById('hostStartGameBtn').disabled = !canStart;
       }
     }
@@ -5078,21 +5102,18 @@
         }
       });
 
-      // 空枠AI補充
-      if (Net.settings.fillAi) {
-        let aiIdx = 0;
-        while (State.players.length < 5) {
-          const prof = AI_PROFILES[aiIdx % AI_PROFILES.length];
-          State.players.push({
-            id: State.players.length, name: prof.name, avatar: prof.avatar, isAI: true, trait: prof.trait, tag: prof.tag,
-            hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
-          });
-          aiIdx++;
-        }
+      // 指定人数ぶんAI補充
+      const addAiCount = getEffectiveAiCount();
+      for (let aiIdx = 0; aiIdx < addAiCount && State.players.length < 5; aiIdx++) {
+        const prof = AI_PROFILES[aiIdx % AI_PROFILES.length];
+        State.players.push({
+          id: State.players.length, name: prof.name, avatar: prof.avatar, isAI: true, trait: prof.trait, tag: prof.tag,
+          hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
+        });
       }
 
       if (State.players.length < 2) {
-        showToast('最低2人必要です（AI補充をONにしてください）');
+        showToast('最低2人必要です（AI追加人数を増やしてください）');
         return;
       }
 
@@ -5435,6 +5456,18 @@
         .map(p => p.id);
     }
 
+    // 割込カードを持たない生存者（呪い不可）を自動でパス済みにする
+    function autoPassIneligibleHumans() {
+      State.players.forEach(p => {
+        if (p.isAI) return;
+        const canOvr = p.alive && p.hand.some(c => c.type === 'override');
+        const canCurse = !p.alive && !p.curseUsed;
+        if (!canOvr && !canCurse) {
+          State.passedOverrideIds.add(p.id);
+        }
+      });
+    }
+
     function registerOverridePass(playerId) {
       State.passedOverrideIds.add(playerId);
       const eligibles = getEligibleOverrideHumanIds();
@@ -5465,7 +5498,8 @@
       await announcePhaseTransition('PHASE 02 // OVERRIDE', '⚡ 割り込みタイム！', 'from-amber-500 via-orange-600 to-rose-600', 520, sid);
 
       const eligibles = getEligibleOverrideHumanIds();
-      const durationMs = eligibles.length > 0 ? overrideSec * 1000 : 1500;
+      autoPassIneligibleHumans();
+      const durationMs = eligibles.length > 0 ? overrideSec * 1000 : 1200;
       State.overrideMaxMs = durationMs;
       State.overrideEndsAt = Date.now() + durationMs;
 
@@ -5620,8 +5654,11 @@
         hideTargetPicker();
       }
       State.passedOverrideIds.delete(actor.id);
-      // 割り込みが入ったら他全員に再反応チャンスを与える（パスリセット）
-      if (State.mode === 'online') State.passedOverrideIds.clear();
+      // 割り込みが入ったら他全員に再反応チャンスを与える（パスリセット＋割込なしは自動パス維持）
+      if (State.mode === 'online') {
+        State.passedOverrideIds.clear();
+        autoPassIneligibleHumans();
+      }
 
       State.stack.chainCount++;
       if (State.stack.chainCount > State.stats.maxChain) State.stats.maxChain = State.stack.chainCount;
@@ -7220,11 +7257,11 @@
         } else if (iPassed && State.mode === 'online') {
           guideText = 'パス済み — 待機中…';
         } else {
-          guideText = '割込カードなし';
+          guideText = '割込カードなし（自動パス）';
         }
         actArea.innerHTML += `
-          <button onclick="passOverride()" ${iPassed && State.mode === 'online' ? 'disabled' : ''} class="btn-3d action-btn act-pass">
-            ${iPassed && State.mode === 'online' ? '待機…' : 'パス ⏭'}
+          <button onclick="passOverride()" ${(iPassed && State.mode === 'online') || (!hasOvr && p.alive) ? 'disabled' : ''} class="btn-3d action-btn act-pass">
+            ${!hasOvr && p.alive ? '自動パス' : (iPassed && State.mode === 'online' ? '待機…' : 'パス ⏭')}
           </button>
         `;
       } else if (State.phase === 'defense' && State.stack) {
