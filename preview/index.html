@@ -1448,7 +1448,7 @@
     <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-4 sm:py-6 gap-3 relative">
       <!-- バージョン表示（画面右下） -->
       <div class="version-tag select-none">
-        v4.2-pre
+        v4.2
       </div>
       <!-- タイトル画面BGM切替（右上） -->
       <button id="titleBgmBtn" onclick="toggleTitleBgm()" class="icon-btn fixed top-3 right-3 z-20 px-2.5" title="BGM ON/OFF" aria-label="BGM切替">
@@ -2571,7 +2571,7 @@
     };
 
     const LobbyCfg = {
-      tab: 'online',       // 'online' | 'solo' | 'local'
+      tab: 'random',       // 'random' | 'solo' | 'online' | 'local'
       soloCount: 5,
       soloTeamMode: false,
       soloBossMode: false,
@@ -8932,7 +8932,7 @@
       FX.init();
       initProfileUI();
       applyReactionUI();
-      switchLobbyTab('online');
+      switchLobbyTab('random');
 
       // 最初のユーザー操作で音を自動解禁（ready になるまで維持）
       const unlockAudio = () => {
