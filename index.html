@@ -1367,7 +1367,7 @@
     <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-4 sm:py-6 gap-3 relative">
       <!-- バージョン表示（画面右下） -->
       <div class="version-tag select-none">
-        v3.3
+        v3.4-pre
       </div>
 
       <!-- タイトルロゴ -->
@@ -2452,7 +2452,14 @@
       hostWarnedStale: false,
       pendingAction: null,
       actSeq: 0,
-      processedActIds: new Set()
+      processedActIds: new Set(),
+      // Dual-Active Multipath WSS Bus & 接続保護用
+      msgSeq: 0,
+      seenMsgIds: new Set(),
+      connEpoch: 0,
+      reconnectingGuest: false,
+      recoveryTimers: [],
+      guestHostSid: ''
     };
 
     const ReactionCfg = {
@@ -2993,7 +3000,14 @@
       return `${prefix}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
     }
     function getOrCreateGuestClientId(roomCode) {
-      const key = `ovr_gid_${roomCode}`;
+      let tabToken = 't0';
+      try {
+        if (!window.name || !window.name.startsWith('ovr_tab_')) {
+          window.name = 'ovr_tab_' + Math.random().toString(36).slice(2, 10);
+        }
+        tabToken = window.name;
+      } catch {}
+      const key = `ovr_gid_${roomCode}_${tabToken}`;
       try {
         const saved = sessionStorage.getItem(key);
         if (saved && saved.startsWith('g_')) return saved;
@@ -3004,6 +3018,18 @@
         return genRandomClientId('g');
       }
     }
+    function markAndCheckDuplicateMsg(msg) {
+      if (!msg || typeof msg !== 'object') return true;
+      if (msg._mid) {
+        if (Net.seenMsgIds.has(msg._mid)) return true;
+        Net.seenMsgIds.add(msg._mid);
+        if (Net.seenMsgIds.size > 500) {
+          const oldest = Net.seenMsgIds.values().next().value;
+          Net.seenMsgIds.delete(oldest);
+        }
+      }
+      return false;
+    }
     function safeSend(conn, payload) {
       if (!conn || !conn.open) return false;
       try {
@@ -3013,12 +3039,18 @@
         return false;
       }
     }
+    function getActiveWssBrokerCount() {
+      return Net.mqttClients.filter(m => m.connected && m.subscribed && m.client && m.client.connected).length;
+    }
     function refreshRelayReadyFlag() {
-      Net.relayReady = Net.mqttClients.some(m => m.connected && m.subscribed && m.client && m.client.connected);
+      Net.relayReady = getActiveWssBrokerCount() > 0;
       return Net.relayReady;
     }
 
-    function createVirtualRelayConn({ peerId, sendTopic, brokerEntry, extraPayload = {} }) {
+    // Dual-Active Multipath WSS仮想コネクション：
+    // 接続中の全ブローカー(EMQX + HiveMQ)へ同時publishし、受信側で _mid 重複排除することで
+    // 片方のブローカーが瞬断・遅延しても切替遅延0msで通信を継続させる。
+    function createVirtualRelayConn({ peerId, sendTopic, brokerEntry = null, extraPayload = {} }) {
       const listeners = { open: [], data: [], close: [], error: [] };
       const conn = {
         peer: peerId,
@@ -3046,21 +3078,24 @@
         },
         send(msg) {
           if (!conn.open) return false;
-          const b = conn.brokerEntry;
-          if (!b || !b.client || !b.client.connected || !b.subscribed) {
-            // 接続済＆購読済の代替ブローカーへ自動フォールバック
-            const alt = Net.mqttClients.find(m => m.connected && m.subscribed && m.client && m.client.connected);
-            if (!alt) return false;
-            conn.brokerEntry = alt;
-          }
+          const activeBrokers = Net.mqttClients.filter(m => m.client && m.client.connected);
+          if (activeBrokers.length === 0) return false;
+          const midPrefix = Net.isHost ? (Net.hostSessionId || 'h') : (Net.myClientId || 'g');
+          const _mid = `${midPrefix}_${++Net.msgSeq}_${Date.now().toString(36).slice(-3)}`;
+          let payload;
           try {
-            const payload = JSON.stringify({ ...msg, ...extraPayload });
-            const isLight = msg && (msg.type === 'PING' || msg.type === 'PONG' || msg.type === 'EMOTE');
-            conn.brokerEntry.client.publish(conn.sendTopic, payload, { qos: isLight ? 0 : 1, retain: false });
-            return true;
+            payload = JSON.stringify({ ...msg, ...extraPayload, _tp: 'wss', _mid });
           } catch {
             return false;
           }
+          let sentCount = 0;
+          activeBrokers.forEach(m => {
+            try {
+              m.client.publish(conn.sendTopic, payload, { qos: 0, retain: false });
+              sentCount++;
+            } catch {}
+          });
+          return sentCount > 0;
         },
         close() {
           if (!conn.open) return;
@@ -3114,19 +3149,24 @@
       if (!Net.hostConn) return;
       clearPendingGuestAction();
       const actId = `a_${Net.myClientId || 'g'}_${++Net.actSeq}`;
-      const fullPayload = { ...payload, actId };
+      const baseSeq = State.lastSyncSeq;
+      const fullPayload = { ...payload, actId, _from: Net.myClientId, clientId: Net.myClientId, _connEpoch: Net.connEpoch };
       safeSend(Net.hostConn, fullPayload);
       let retries = 0;
       const maxRetries = 6;
       const timer = setInterval(() => {
-        if (!Net.active || Net.isHost || !Net.hostConn || !Net.hostConn.open) {
+        if (!Net.active || Net.isHost || !Net.hostConn) {
           clearPendingGuestAction();
           return;
         }
         retries++;
+        if (retries === 3 && State.lastSyncSeq === baseSeq) {
+          // 停滞ウォッチドッグ：ACKもSYNCも進んでいなければ強制再同期を併送
+          safeSend(Net.hostConn, { type: 'SYNC_REQ', _from: Net.myClientId });
+        }
         if (retries > maxRetries) {
           clearPendingGuestAction();
-          safeSend(Net.hostConn, { type: 'SYNC_REQ' });
+          safeSend(Net.hostConn, { type: 'SYNC_REQ', _from: Net.myClientId });
           showToast('🔄 通信を再同期しました');
           return;
         }
@@ -3135,8 +3175,16 @@
       Net.pendingAction = { actId, payload: fullPayload, timer };
     }
 
+    function clearRecoveryTimers() {
+      if (Array.isArray(Net.recoveryTimers)) {
+        Net.recoveryTimers.forEach(t => clearTimeout(t));
+      }
+      Net.recoveryTimers = [];
+    }
+
     function clearNetTimers() {
       clearPendingGuestAction();
+      clearRecoveryTimers();
       clearTimeout(Net.connectingTimer);
       clearTimeout(Net.rebindTimer);
       clearTimeout(Net.joinRetryTimer);
@@ -3151,6 +3199,173 @@
       Net.heartbeatTimer = null;
     }
 
+    function ensureGuestWssAlive() {
+      if (!Net.active || Net.isHost || Net.transport !== 'wss' || !Net.roomCode || !Net.myClientId) return;
+      if (typeof mqtt === 'undefined') return;
+      const myTopic = wssGuestTopic(Net.roomCode, Net.myClientId);
+      const hostTopic = wssHostTopic(Net.roomCode);
+      Net.mqttClients.forEach(m => {
+        if (!m.client) return;
+        if (!m.client.connected) {
+          try { m.client.reconnect(); } catch {}
+        } else if (!m.subscribed) {
+          try {
+            m.client.subscribe(myTopic, { qos: 0 }, (err) => {
+              if (!err && m.client && m.client.connected) {
+                m.connected = true;
+                m.subscribed = true;
+                refreshRelayReadyFlag();
+                Net.signalingState = 'online';
+                updateRoomSignalUI();
+                safeSend(Net.hostConn, { type: 'SYNC_REQ', _from: Net.myClientId });
+              }
+            });
+          } catch {}
+        }
+      });
+      if (!Net.hostConn || !Net.hostConn.open) {
+        Net.hostConn = createVirtualRelayConn({
+          peerId: peerIdFromCode(Net.roomCode),
+          sendTopic: hostTopic,
+          extraPayload: { _from: Net.myClientId }
+        });
+      }
+    }
+
+    function triggerGuestSilentReconnect() {
+      if (!Net.active || Net.isHost || !Net.roomCode || Net.reconnectingGuest) return;
+      Net.reconnectingGuest = true;
+      Net.signalingState = 'reconnecting';
+      updateRoomSignalUI();
+      setTimeout(() => { Net.reconnectingGuest = false; }, 2200);
+
+      if (Net.transport === 'wss' || (typeof mqtt !== 'undefined' && Net.mqttClients.length > 0)) {
+        Net.transport = 'wss';
+        ensureGuestWssAlive();
+        safeSend(Net.hostConn, {
+          type: 'JOIN',
+          clientId: Net.myClientId,
+          name: getMyDisplayName(),
+          avatar: Profile.avatar,
+          _connEpoch: Net.connEpoch
+        });
+        safeSend(Net.hostConn, { type: 'SYNC_REQ', _from: Net.myClientId });
+      } else if (typeof mqtt !== 'undefined') {
+        // P2Pから切断された場合は、勝手にタイトルへ戻さずWSSマルチパスで無停止復帰させる
+        Net.transport = 'wss';
+        Net.connEpoch++;
+        const hostTopic = wssHostTopic(Net.roomCode);
+        const myTopic = wssGuestTopic(Net.roomCode, Net.myClientId || getOrCreateGuestClientId(Net.roomCode));
+        Net.myClientId = Net.myClientId || getOrCreateGuestClientId(Net.roomCode);
+        Net.hostConn = createVirtualRelayConn({
+          peerId: peerIdFromCode(Net.roomCode),
+          sendTopic: hostTopic,
+          extraPayload: { _from: Net.myClientId }
+        });
+        WSS_BROKERS.forEach((url, idx) => {
+          const entry = { idx, url, client: null, connected: false, subscribed: false };
+          Net.mqttClients.push(entry);
+          try {
+            const client = mqtt.connect(url, {
+              clientId: genRandomClientId(`ovr${idx}`),
+              clean: true,
+              keepalive: 25,
+              reconnectPeriod: 1500,
+              connectTimeout: 7000
+            });
+            entry.client = client;
+            client.on('connect', () => {
+              if (!Net.mqttClients.includes(entry)) return;
+              entry.connected = true;
+              client.subscribe(myTopic, { qos: 0 }, (err) => {
+                if (!err && client.connected) {
+                  entry.subscribed = true;
+                  refreshRelayReadyFlag();
+                  Net.signalingState = 'online';
+                  updateRoomSignalUI();
+                  safeSend(Net.hostConn, {
+                    type: 'JOIN',
+                    clientId: Net.myClientId,
+                    name: getMyDisplayName(),
+                    avatar: Profile.avatar,
+                    _connEpoch: Net.connEpoch
+                  });
+                  safeSend(Net.hostConn, { type: 'SYNC_REQ', _from: Net.myClientId });
+                }
+              });
+            });
+            client.on('message', (topic, payloadBuf) => {
+              if (topic !== myTopic) return;
+              let msg = null;
+              try { msg = JSON.parse(payloadBuf.toString()); } catch { return; }
+              if (markAndCheckDuplicateMsg(msg)) return;
+              Net.lastHostSeen = Date.now();
+              Net.hostWarnedStale = false;
+              handleGuestMessage(msg);
+            });
+            const onDown = () => {
+              entry.connected = false;
+              entry.subscribed = false;
+              refreshRelayReadyFlag();
+              if (Net.active) {
+                Net.signalingState = Net.relayReady ? 'online' : 'reconnecting';
+                updateRoomSignalUI();
+              }
+            };
+            client.on('close', onDown);
+            client.on('offline', onDown);
+            client.on('error', onDown);
+          } catch {}
+        });
+      } else if (Net.hostConn && Net.hostConn.open) {
+        safeSend(Net.hostConn, { type: 'SYNC_REQ', _from: Net.myClientId });
+      }
+    }
+
+    function scheduleRecoveryPulses() {
+      if (!Net.active) return;
+      clearRecoveryTimers();
+      requestScreenWakeLock();
+      if (Net.isHost) {
+        const pulse = () => {
+          if (!Net.active || !Net.isHost) return;
+          ensureHostSignalingAlive();
+          if (State.phase === 'room') broadcastLobby();
+          else if (State.mode === 'online') broadcastSync(State.phase === 'gameover' ? State.lastResult : null);
+        };
+        pulse();
+        Net.recoveryTimers.push(setTimeout(pulse, 1000));
+      } else {
+        const delays = [0, 700, 2000];
+        delays.forEach(d => {
+          const t = setTimeout(() => {
+            if (!Net.active || Net.isHost) return;
+            if (Net.transport === 'wss') {
+              ensureGuestWssAlive();
+              safeSend(Net.hostConn, { type: 'PING', t: Date.now(), _from: Net.myClientId });
+              if (State.phase !== 'lobby' && d > 0) {
+                safeSend(Net.hostConn, {
+                  type: 'JOIN',
+                  clientId: Net.myClientId,
+                  name: getMyDisplayName(),
+                  avatar: Profile.avatar,
+                  _connEpoch: Net.connEpoch
+                });
+              }
+              safeSend(Net.hostConn, { type: 'SYNC_REQ', _from: Net.myClientId });
+            } else {
+              if (!Net.hostConn || !Net.hostConn.open) triggerGuestSilentReconnect();
+              else {
+                safeSend(Net.hostConn, { type: 'PING', t: Date.now(), _from: Net.myClientId });
+                safeSend(Net.hostConn, { type: 'SYNC_REQ', _from: Net.myClientId });
+              }
+            }
+          }, d);
+          Net.recoveryTimers.push(t);
+        });
+      }
+    }
+
     function startNetHeartbeat() {
       clearInterval(Net.heartbeatTimer);
       Net.heartbeatTimer = setInterval(() => {
@@ -3163,12 +3378,14 @@
             seq: State.syncSeq,
             phase: State.phase,
             turn: State.turnNumber,
-            matchId: State.matchId
+            matchId: State.matchId,
+            _hostSid: Net.hostSessionId
           };
           Net.conns.forEach(entry => {
             safeSend(entry.conn, payload);
-            // スマホの一時切替で即切断しないよう24秒無応答でクリーン切断（試合中はAI引き継ぎで停止ゼロ）
-            if (entry.conn && entry.conn.transport === 'wss' && now - (entry.conn.lastSeen || now) > 24000) {
+            // WSS・P2Pを問わず22秒完全無応答でクリーン切断（試合中はAI引き継ぎで停止ゼロ、復帰で即席復帰）
+            const lastAt = entry.lastSeen || (entry.conn && entry.conn.lastSeen) || now;
+            if (now - lastAt > 22000) {
               try { entry.conn.close(); } catch {}
             }
           });
@@ -3176,66 +3393,67 @@
           if (Net.peer && !Net.peer.destroyed && Net.peer.disconnected && Net.signalingState !== 'reconnecting') {
             ensureHostSignalingAlive();
           }
-          if (document.visibilityState === 'visible' && !refreshRelayReadyFlag() && Net.mqttClients.length > 0) {
-            Net.mqttClients.forEach(m => {
-              if (!m.connected && m.client) {
-                try { m.client.reconnect(); } catch {}
-              }
-            });
-          }
-        } else if (Net.hostConn && Net.hostConn.open) {
-          if (Net.transport === 'wss' && Net.myClientId && Net.roomCode) {
-            const myTopic = wssGuestTopic(Net.roomCode, Net.myClientId);
+          if (Net.mqttClients.length > 0) {
+            const topic = wssHostTopic(Net.roomCode);
             Net.mqttClients.forEach(m => {
               if (!m.client) return;
               if (!m.client.connected) {
                 try { m.client.reconnect(); } catch {}
               } else if (!m.subscribed) {
                 try {
-                  m.client.subscribe(myTopic, { qos: 1 }, (err) => {
-                    if (!err && m.client.connected) {
+                  m.client.subscribe(topic, { qos: 0 }, (err) => {
+                    if (!err && m.client && m.client.connected) {
                       m.connected = true;
                       m.subscribed = true;
+                      refreshRelayReadyFlag();
                       Net.signalingState = 'online';
                       updateRoomSignalUI();
-                      safeSend(Net.hostConn, { type: 'SYNC_REQ' });
                     }
                   });
                 } catch {}
               }
             });
           }
-          safeSend(Net.hostConn, { type: 'PING', t: now });
-          if (Net.transport === 'wss' && Net.lastHostSeen > 0) {
+        } else {
+          // ゲスト側：WSS・P2P共通の死活監視＆自動再同期
+          if (Net.transport === 'wss') {
+            ensureGuestWssAlive();
+          }
+          if (Net.hostConn && Net.hostConn.open) {
+            safeSend(Net.hostConn, { type: 'PING', t: now, _from: Net.myClientId });
+          }
+          if (Net.lastHostSeen > 0) {
             const silentMs = now - Net.lastHostSeen;
-            if (silentMs > 60000) {
+            if (silentMs > 65000) {
               cleanupPeer();
               abortMatchToTitle();
               showToast('ホストとの接続が切れました');
               return;
             }
-            if (silentMs > 8000) {
-              safeSend(Net.hostConn, { type: 'SYNC_REQ' });
+            if (silentMs > 8500) {
+              triggerGuestSilentReconnect();
+            } else if (silentMs > 4500 && Net.hostConn && Net.hostConn.open) {
+              safeSend(Net.hostConn, { type: 'SYNC_REQ', _from: Net.myClientId });
             }
             if (silentMs > 22000 && !Net.hostWarnedStale) {
               Net.hostWarnedStale = true;
-              showToast('⚠️ ホストの応答待ち（再同期中…）');
-              safeSend(Net.hostConn, { type: 'JOIN', clientId: Net.myClientId, name: getMyDisplayName(), avatar: Profile.avatar });
+              showToast('⚠️ 電波復帰中…自動で再同期しています');
             }
           }
         }
-      }, 2500);
+      }, 2000);
     }
 
     function updateRoomSignalUI() {
       const badge = document.getElementById('roomSignalBadge');
       if (!badge) return;
+      const activeBrokers = getActiveWssBrokerCount();
       if (Net.isHost) {
-        if (Net.relayReady && Net.peerReady) {
-          badge.textContent = '🟢 公開中 (WSS+P2P)';
+        if (activeBrokers >= 2) {
+          badge.textContent = '🟢 公開中 (高速リレー×2)';
           badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 whitespace-nowrap';
-        } else if (Net.relayReady) {
-          badge.textContent = '🟢 公開中 (WSS)';
+        } else if (activeBrokers === 1) {
+          badge.textContent = '🟢 公開中 (高速リレー)';
           badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 whitespace-nowrap';
         } else if (Net.peerReady) {
           badge.textContent = '🟢 公開中 (P2P)';
@@ -3254,7 +3472,9 @@
       }
 
       if (Net.signalingState === 'online') {
-        badge.textContent = Net.transport === 'wss' ? '🟢 接続OK (WSS)' : '🟢 接続OK (P2P)';
+        badge.textContent = Net.transport === 'wss'
+          ? (activeBrokers >= 2 ? '🟢 接続安定 (2系統リレー)' : '🟢 接続OK (リレー)')
+          : '🟢 接続OK (P2P)';
         badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 whitespace-nowrap';
       } else if (Net.signalingState === 'reconnecting' || Net.signalingState === 'connecting') {
         badge.textContent = '🟡 電波復帰中…';
@@ -3304,6 +3524,9 @@
       Net.lastHostSeen = 0;
       Net.hostWarnedStale = false;
       Net.processedActIds.clear();
+      Net.seenMsgIds.clear();
+      Net.reconnectingGuest = false;
+      Net.guestHostSid = '';
     }
 
     function leaveOnlineRoom() {
@@ -3511,6 +3734,7 @@
             let msg = null;
             try { msg = JSON.parse(payloadBuf.toString()); } catch { return; }
             if (!msg || typeof msg !== 'object' || typeof msg._from !== 'string') return;
+            if (markAndCheckDuplicateMsg(msg)) return;
             const guestId = msg._from;
 
             let vconn = Net.wssConns.get(guestId);
@@ -3520,7 +3744,7 @@
                 peerId: guestId,
                 sendTopic: wssGuestTopic(code, guestId),
                 brokerEntry: entry,
-                extraPayload: { _fromHost: Net.hostSessionId }
+                extraPayload: { _fromHost: Net.hostSessionId, _hostSid: Net.hostSessionId }
               });
               Net.wssConns.set(guestId, vconn);
               handleHostIncomingConnection(vconn);
@@ -3649,25 +3873,36 @@
     }
 
     function handleHostIncomingConnection(conn) {
+      conn.lastSeen = Date.now();
       conn.on('open', () => {
-        try { conn.send({ type: 'HELLO' }); } catch {}
+        conn.lastSeen = Date.now();
+        try { conn.send({ type: 'HELLO', _hostSid: Net.hostSessionId }); } catch {}
       });
 
       conn.on('data', (msg) => {
         if (!msg || typeof msg !== 'object') return;
-        if (conn.transport === 'wss') conn.lastSeen = Date.now();
+        const now = Date.now();
+        conn.lastSeen = now;
+        const inferredKey = String(msg._from || msg.clientId || conn._guestKey || conn.peer || '').trim();
+        if (inferredKey && !conn._guestKey) conn._guestKey = inferredKey;
+        const knownEntry = inferredKey ? Net.conns.get(inferredKey) : null;
+        if (knownEntry && knownEntry.conn === conn) {
+          knownEntry.lastSeen = now;
+        }
 
         if (msg.type === 'PING') {
-          safeSend(conn, { type: 'PONG', t: msg.t || Date.now() });
+          safeSend(conn, { type: 'PONG', t: msg.t || now, _hostSid: Net.hostSessionId });
           return;
         }
         if (msg.type === 'SYNC_REQ') {
           if (State.phase === 'room') {
-            safeSend(conn, { type: 'LOBBY', members: Net.members, settings: Net.settings });
+            safeSend(conn, { type: 'LOBBY', members: Net.members, settings: Net.settings, _hostSid: Net.hostSessionId });
           } else if (State.mode === 'online') {
             const reqKey = conn._guestKey || conn.peer;
             const reqEntry = Net.conns.get(reqKey);
             if (reqEntry && reqEntry.playerId >= 0) {
+              reqEntry.lastSeen = now;
+              if (!reqEntry.conn || !reqEntry.conn.open) reqEntry.conn = conn;
               sendSyncToEntry(reqEntry, State.phase === 'gameover' ? State.lastResult : null);
             } else {
               broadcastSync(State.phase === 'gameover' ? State.lastResult : null);
@@ -3684,34 +3919,52 @@
         if (msg.type === 'JOIN') {
           const cleanName = String(msg.name || 'ゲスト').trim().slice(0, 10) || 'ゲスト';
           const cleanAvatar = AVATAR_POOL.includes(msg.avatar) ? msg.avatar : '👾';
-          // WSSとP2Pでconn.peerが別々になるため、ゲスト固有のclientIdで同一人物判定する（増殖防止）
-          const guestKey = String(msg.clientId || conn.peer || '').trim() || conn.peer;
+          // WSSとP2Pでconn.peerが別々になるため、ゲスト固有のclientIdで同一人物判定する（増殖・上書き防止）
+          const guestKey = String(msg.clientId || msg._from || conn.peer || '').trim() || conn.peer;
           conn._guestKey = guestKey;
+          const incomingEpoch = Number(msg._connEpoch || 0);
+          const incomingTp = msg._tp || conn.transport || 'peerjs';
+
+          // 既存正規接続の保護判定（遅延して届いた古い副トランスポートのJOINが正規接続を上書き殺害するのを完全防止）
+          const existingEntry = Net.conns.get(guestKey);
+          if (existingEntry && existingEntry.conn && existingEntry.conn !== conn) {
+            const prevConn = existingEntry.conn;
+            const prevTp = prevConn.transport || 'peerjs';
+            const prevAlive = prevConn.open && (now - (existingEntry.lastSeen || prevConn.lastSeen || 0) < 8000);
+            const curEpoch = Number(existingEntry.connEpoch || 0);
+            const isStaleJoin = prevAlive && (
+              incomingEpoch < curEpoch ||
+              (incomingEpoch === curEpoch && prevTp === 'wss' && incomingTp !== 'wss')
+            );
+            if (isStaleJoin) {
+              setTimeout(() => { try { conn.close(); } catch {} }, 80);
+              return;
+            }
+          }
 
           if (State.phase === 'room') {
-            // ゲストからのJOIN再送／別トランスポート競合に対する冪等応答（重複登録を完全防止）
             if (Net.members.some(m => m.peerId === guestKey)) {
-              const existingEntry = Net.conns.get(guestKey);
-              if (existingEntry && (!existingEntry.conn || !existingEntry.conn.open)) {
-                existingEntry.conn = conn;
+              if (existingEntry) {
+                if (!existingEntry.conn || !existingEntry.conn.open || incomingEpoch >= Number(existingEntry.connEpoch || 0)) {
+                  existingEntry.conn = conn;
+                  existingEntry.connEpoch = incomingEpoch;
+                }
+                existingEntry.lastSeen = now;
               }
-              try {
-                conn.send({ type: 'LOBBY', members: Net.members, settings: Net.settings });
-              } catch {}
-              // 既存接続が生きていて別接続から来た重複JOINなら、副接続側を静かに閉じる
+              safeSend(conn, { type: 'LOBBY', members: Net.members, settings: Net.settings, _hostSid: Net.hostSessionId });
               if (existingEntry && existingEntry.conn && existingEntry.conn !== conn && existingEntry.conn.open) {
                 setTimeout(() => { try { conn.close(); } catch {} }, 120);
               }
               return;
             }
             if (Net.members.length >= 5) {
-              try { conn.send({ type: 'ERR', msg: '部屋が満員です（最大5人）' }); } catch {}
+              safeSend(conn, { type: 'ERR', msg: '部屋が満員です（最大5人）' });
               setTimeout(() => { try { conn.close(); } catch {} }, 350);
               return;
             }
             const member = { peerId: guestKey, name: cleanName, avatar: cleanAvatar, isHost: false };
             Net.members.push(member);
-            Net.conns.set(guestKey, { conn, playerId: -1, name: cleanName, avatar: cleanAvatar });
+            Net.conns.set(guestKey, { conn, playerId: -1, name: cleanName, avatar: cleanAvatar, lastSeen: now, connEpoch: incomingEpoch });
             SoundFX.playClick();
             showToast(`${cleanAvatar} ${cleanName} が参加しました！`);
             broadcastLobby();
@@ -3720,9 +3973,11 @@
           }
 
           // 試合中／リザルト中の再合流（切断された人間の席を復帰させる）
-          if (Net.conns.has(guestKey)) {
-            Net.conns.get(guestKey).conn = conn;
-            broadcastSync(State.phase === 'gameover' ? State.lastResult : null);
+          if (existingEntry) {
+            existingEntry.conn = conn;
+            existingEntry.connEpoch = Math.max(incomingEpoch, Number(existingEntry.connEpoch || 0));
+            existingEntry.lastSeen = now;
+            sendSyncToEntry(existingEntry, State.phase === 'gameover' ? State.lastResult : null);
             return;
           }
           const seat = State.players.find(p => p.disconnectedHuman && p.originalClientId && p.originalClientId === guestKey)
@@ -3734,7 +3989,8 @@
             seat.originalClientId = guestKey;
             seat.name = cleanName;
             seat.avatar = cleanAvatar;
-            Net.conns.set(guestKey, { conn, playerId: seat.id, name: cleanName, avatar: cleanAvatar });
+            const restoredEntry = { conn, playerId: seat.id, name: cleanName, avatar: cleanAvatar, lastSeen: now, connEpoch: incomingEpoch };
+            Net.conns.set(guestKey, restoredEntry);
             if (!Net.members.some(m => m.peerId === guestKey)) {
               Net.members.push({ peerId: guestKey, name: cleanName, avatar: cleanAvatar, isHost: false });
             }
@@ -3745,7 +4001,7 @@
             return;
           }
 
-          try { conn.send({ type: 'ERR', msg: 'すでにバトルが進行中です。次の試合までお待ちください。' }); } catch {}
+          safeSend(conn, { type: 'ERR', msg: 'すでにバトルが進行中です。次の試合までお待ちください。' });
           setTimeout(() => { try { conn.close(); } catch {} }, 350);
           return;
         }
@@ -3874,17 +4130,21 @@
 
       cleanupPeer();
       Net.joinCancelled = false;
+      Net.connEpoch++;
+      const myEpoch = Net.connEpoch;
       const guestId = getOrCreateGuestClientId(code);
       Net.myClientId = guestId;
 
       const maxAttempts = 14;
       let wssAttempt = 0;
       let settled = false;
+      let peerStarted = false;
+      let everWssConnected = false;
       let peerFailed = (typeof Peer === 'undefined');
       let mqttDone = (typeof mqtt === 'undefined');
       let activePeerConn = null;
 
-      showOnlineNotice(`🔍 部屋【${code}】を検索中…（WSS高速リレー接続中）`, { showCancel: true });
+      showOnlineNotice(`🔍 部屋【${code}】を検索中…（2系統高速リレー接続中）`, { showCancel: true });
       document.getElementById('joinRoomBtn').disabled = true;
 
       const failJoin = (msg) => {
@@ -3895,7 +4155,7 @@
         showOnlineNotice(msg);
       };
 
-      const acceptWinningConnection = (conn, transportName, winningBrokerIdx = -1) => {
+      const acceptWinningConnection = (conn, transportName) => {
         if (settled) return false;
         settled = true;
         clearNetTimers();
@@ -3911,13 +4171,8 @@
         Net.lastHostSeen = Date.now();
         Net.hostWarnedStale = false;
 
-        // 勝者以外のトランスポートを静かに閉じる
+        // WSS勝利時は2系統ブローカー(EMQX+HiveMQ)を両方維持したままP2Pだけ完全に閉じる
         if (transportName === 'wss') {
-          Net.mqttClients = Net.mqttClients.filter(item => {
-            if (item.idx === winningBrokerIdx) return true;
-            try { item.client.end(true); } catch {}
-            return false;
-          });
           try { if (activePeerConn) activePeerConn.close(); } catch {}
           try { if (Net.peer) Net.peer.destroy(); } catch {}
           Net.peer = null;
@@ -3930,7 +4185,7 @@
         return true;
       };
 
-      // --- Transport A: MQTT-over-WSS 高速リレー（4G/5G・異なるWi-Fi間でも100%通過） ---
+      // --- Transport A: Dual-Active MQTT-over-WSS マルチパスリレー（全プレイヤー統一） ---
       const startWssJoin = () => {
         if (typeof mqtt === 'undefined') { mqttDone = true; return; }
         const hostTopic = wssHostTopic(code);
@@ -3944,31 +4199,35 @@
               clientId: genRandomClientId(`ovg${idx}`),
               clean: true,
               keepalive: 25,
-              reconnectPeriod: 2000,
-              connectTimeout: 8000
+              reconnectPeriod: 1500,
+              connectTimeout: 7000
             });
             entry.client = client;
 
             client.on('connect', () => {
               if (!Net.mqttClients.includes(entry)) return;
               entry.connected = true;
-              client.subscribe(myTopic, { qos: 1 }, (err) => {
-                if (!err) {
+              everWssConnected = true;
+              client.subscribe(myTopic, { qos: 0 }, (err) => {
+                if (!err && client.connected) {
                   entry.subscribed = true;
+                  refreshRelayReadyFlag();
                   if (settled && Net.transport === 'wss' && Net.active) {
                     Net.signalingState = 'online';
                     updateRoomSignalUI();
-                    safeSend(Net.hostConn, { type: 'SYNC_REQ' });
+                    safeSend(Net.hostConn, { type: 'SYNC_REQ', _from: guestId });
                     return;
                   }
-                  // 購読完了直後に即座にJOINを一発送信
                   if (!settled && !Net.joinCancelled) {
                     const joinMsg = JSON.stringify({
                       type: 'JOIN',
                       clientId: guestId,
                       name: getMyDisplayName(),
                       avatar: Profile.avatar,
-                      _from: guestId
+                      _from: guestId,
+                      _tp: 'wss',
+                      _connEpoch: myEpoch,
+                      _mid: `${guestId}_j_${++Net.msgSeq}_${Date.now().toString(36).slice(-3)}`
                     });
                     try { client.publish(hostTopic, joinMsg, { qos: 0, retain: false }); } catch {}
                   }
@@ -3980,7 +4239,7 @@
               if (topic !== myTopic) return;
               let msg = null;
               try { msg = JSON.parse(payloadBuf.toString()); } catch { return; }
-              if (!msg || typeof msg !== 'object') return;
+              if (markAndCheckDuplicateMsg(msg)) return;
 
               Net.lastHostSeen = Date.now();
               Net.hostWarnedStale = false;
@@ -3988,14 +4247,14 @@
               if (!settled) {
                 if (msg.type === 'HELLO') return;
                 if (msg.type === 'LOBBY' || msg.type === 'SYNC' || msg.type === 'ERR') {
+                  if (msg._hostSid) Net.guestHostSid = msg._hostSid;
                   const vconn = createVirtualRelayConn({
                     peerId: peerIdFromCode(code),
                     sendTopic: hostTopic,
-                    brokerEntry: entry,
-                    extraPayload: { _from: guestId }
+                    extraPayload: { _from: guestId, _connEpoch: myEpoch }
                   });
-                  acceptWinningConnection(vconn, 'wss', idx);
-                  if (msg.type === 'LOBBY') showToast(`🎉 部屋 ${code} に参加しました！（WSS接続）`);
+                  acceptWinningConnection(vconn, 'wss');
+                  if (msg.type === 'LOBBY') showToast(`🎉 部屋 ${code} に参加しました！`);
                   handleGuestMessage(msg);
                 }
                 return;
@@ -4008,9 +4267,10 @@
             const onDown = () => {
               entry.connected = false;
               entry.subscribed = false;
+              refreshRelayReadyFlag();
               if (!Net.mqttClients.includes(entry)) return;
               if (settled && Net.transport === 'wss' && Net.active) {
-                Net.signalingState = 'reconnecting';
+                Net.signalingState = Net.relayReady ? 'online' : 'reconnecting';
                 updateRoomSignalUI();
               }
             };
@@ -4019,18 +4279,15 @@
             client.on('reconnect', () => {
               if (!Net.mqttClients.includes(entry)) return;
               if (settled && Net.transport === 'wss' && Net.active) {
-                Net.signalingState = 'online';
+                Net.signalingState = Net.relayReady ? 'online' : 'reconnecting';
                 updateRoomSignalUI();
               }
             });
-            client.on('error', () => {
-              entry.connected = false;
-              entry.subscribed = false;
-            });
+            client.on('error', onDown);
           } catch {}
         });
 
-        // 定期的にJOINを再送（1〜2回目はプライマリ優先、3回目以降は接続済の全ブローカーへ送信）
+        // 定期的に接続済の全ブローカーへJOINを同時再送
         clearInterval(Net.joinHandshakeTimer);
         Net.joinHandshakeTimer = setInterval(() => {
           if (settled || Net.joinCancelled) {
@@ -4040,11 +4297,22 @@
           }
           wssAttempt++;
           const ready = Net.mqttClients.filter(m => m.connected && m.subscribed);
+          // 排他的フォールバック：6試行(9秒)経過してもWSSブローカーに1本も繋げない環境のみWSSを止めてP2P単独へ切替
+          if (wssAttempt >= 6 && !everWssConnected && !peerStarted) {
+            peerStarted = true;
+            mqttDone = true;
+            clearInterval(Net.joinHandshakeTimer);
+            Net.joinHandshakeTimer = null;
+            closeAllMqttClients();
+            showOnlineNotice(`🔍 部屋【${code}】をP2P回線で検索中…`, { showCancel: true });
+            startPeerJsJoin();
+            return;
+          }
           if (wssAttempt >= maxAttempts) {
             clearInterval(Net.joinHandshakeTimer);
             Net.joinHandshakeTimer = null;
             mqttDone = true;
-            if (peerFailed) {
+            if (!peerStarted || peerFailed) {
               failJoin(`部屋【${code}】が見つかりませんでした。①ホストが待合室を開いたままか ②4桁コードが合っているか ③双方とも画面右下のバージョンが同じになっているか ご確認ください。`);
             }
             return;
@@ -4055,29 +4323,41 @@
               clientId: guestId,
               name: getMyDisplayName(),
               avatar: Profile.avatar,
-              _from: guestId
+              _from: guestId,
+              _tp: 'wss',
+              _connEpoch: myEpoch,
+              _mid: `${guestId}_j_${++Net.msgSeq}_${Date.now().toString(36).slice(-3)}`
             });
-            const targets = (wssAttempt <= 2) ? [ready[0]] : ready;
-            targets.forEach(t => {
+            ready.forEach(t => {
               try { t.client.publish(hostTopic, joinMsg, { qos: 0, retain: false }); } catch {}
             });
-            showOnlineNotice(`🔍 部屋【${code}】を検索中… (${wssAttempt}/${maxAttempts}) — WSS高速リレー`, { showCancel: true });
+            showOnlineNotice(`🔍 部屋【${code}】を検索中… (${wssAttempt}/${maxAttempts}) — 高速リレー×${ready.length}`, { showCancel: true });
           } else {
             showOnlineNotice(`🔍 リレーサーバーへ接続中… (${wssAttempt}/${maxAttempts})`, { showCancel: true });
           }
         }, 1500);
       };
 
-      // --- Transport B: PeerJS WebRTC（旧版互換・直接P2Pフォールバック） ---
+      // --- Transport B: PeerJS WebRTC（WSS完全遮断環境のみの排他的フォールバック） ---
       const startPeerJsJoin = () => {
         if (typeof Peer === 'undefined') { peerFailed = true; return; }
         let pAttempt = 0;
+
+        const wrapPeerConn = (rawConn) => {
+          const origSend = rawConn.send.bind(rawConn);
+          rawConn.transport = 'peerjs';
+          rawConn.send = (payload) => {
+            if (!payload || typeof payload !== 'object') return origSend(payload);
+            return origSend({ ...payload, _from: guestId, clientId: guestId, _tp: 'peerjs', _connEpoch: myEpoch });
+          };
+          return rawConn;
+        };
 
         const tryConnectPeer = () => {
           if (settled || Net.joinCancelled || !Net.peer || Net.peer.destroyed) return;
           pAttempt++;
           try {
-            const conn = Net.peer.connect(peerIdFromCode(code), { reliable: true, serialization: 'json' });
+            const conn = wrapPeerConn(Net.peer.connect(peerIdFromCode(code), { reliable: true, serialization: 'json' }));
             activePeerConn = conn;
 
             clearTimeout(Net.connectingTimer);
@@ -4102,7 +4382,7 @@
                 return;
               }
               try {
-                conn.send({ type: 'JOIN', clientId: guestId, name: getMyDisplayName(), avatar: Profile.avatar });
+                conn.send({ type: 'JOIN', name: getMyDisplayName(), avatar: Profile.avatar });
               } catch {}
             });
 
@@ -4110,6 +4390,7 @@
               if (!msg || typeof msg !== 'object') return;
               if (!settled) {
                 if (msg.type === 'LOBBY' || msg.type === 'SYNC' || msg.type === 'ERR') {
+                  if (msg._hostSid) Net.guestHostSid = msg._hostSid;
                   acceptWinningConnection(conn, 'peerjs');
                   if (msg.type === 'LOBBY') showToast(`🎉 部屋 ${code} に参加しました！（P2P接続）`);
                   handleGuestMessage(msg);
@@ -4124,10 +4405,10 @@
             });
 
             conn.on('close', () => {
+              // 試合中にP2Pが切れても勝手にタイトルへ戻さず、シームレス自動再接続を試みる
               if (settled && Net.transport === 'peerjs' && Net.active && activePeerConn === conn) {
-                cleanupPeer();
-                abortMatchToTitle();
-                showToast('ホストとの接続が切れました');
+                Net.hostConn = null;
+                triggerGuestSilentReconnect();
               }
             });
           } catch {
@@ -4178,18 +4459,26 @@
         }
       };
 
-      startWssJoin();
-      // WSSとP2Pの同時JOIN競合を防ぐため、3.5秒経っても未接続ならPeerJSをフォールバック起動する
-      clearTimeout(Net.joinPeerDelayTimer);
-      Net.joinPeerDelayTimer = setTimeout(() => {
-        if (!settled && !Net.joinCancelled) startPeerJsJoin();
-      }, 3500);
+      if (typeof mqtt !== 'undefined') {
+        startWssJoin();
+      } else {
+        peerStarted = true;
+        startPeerJsJoin();
+      }
     }
 
     function handleGuestMessage(msg) {
       if (!msg || typeof msg !== 'object') return;
+      if (msg._hostSid) {
+        if (Net.guestHostSid && Net.guestHostSid !== msg._hostSid) return;
+        Net.guestHostSid = msg._hostSid;
+      }
       Net.lastHostSeen = Date.now();
       Net.hostWarnedStale = false;
+      if (Net.signalingState !== 'online') {
+        Net.signalingState = 'online';
+        updateRoomSignalUI();
+      }
 
       if (msg.type === 'HELLO' || msg.type === 'PONG') return;
       if (msg.type === 'ACK') {
@@ -4253,6 +4542,17 @@
           return; // 古い遅延SYNCを破棄して画面巻き戻りを防止
         }
         const prevPhase = State.phase;
+        const prevTurn = State.turnNumber;
+        // 同一syncSeqの重複SYNCでターゲット選択状態を壊さない
+        if (
+          msg.matchId === State.matchId &&
+          typeof msg.syncSeq === 'number' &&
+          msg.syncSeq === State.lastSyncSeq &&
+          prevPhase === msg.phase &&
+          State.selectedCardUid !== null
+        ) {
+          return;
+        }
         if (typeof msg.syncSeq === 'number') {
           State.lastSyncSeq = msg.syncSeq;
         }
@@ -4279,6 +4579,21 @@
         State.pendingActionLock = false;
         if (State.phase !== prevPhase) {
           clearPendingGuestAction();
+        }
+
+        // フェーズ進行時の残留ルーレット／暗転オーバーレイを確実に掃除
+        if (State.phase === 'override' || State.phase === 'defense' || (State.phase === 'main' && prevTurn !== msg.turnNumber)) {
+          const rBox = document.getElementById('rouletteBox');
+          if (rBox && !rBox.classList.contains('hidden')) {
+            rBox._seq = (rBox._seq || 0) + 1;
+            clearTimeout(rBox._t);
+            rBox.classList.add('hidden');
+          }
+          const imp = document.getElementById('impactDarken');
+          if (imp) {
+            clearTimeout(imp._t);
+            imp.classList.remove('is-active');
+          }
         }
 
         if (State.phase !== 'main' && State.phase !== 'override') {
@@ -4501,27 +4816,19 @@
       copyInviteLink();
     }
 
-    // アプリ切替・復帰・回線復活時にホスト公開＆WakeLockを自動回復（pagehideでは退室させない！）
+    // アプリ切替・復帰・回線復活時に3連段階リカバリパルスで確実に復帰（pagehideでは退室させない！）
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && Net.active) {
-        requestScreenWakeLock();
-        if (Net.isHost) {
-          ensureHostSignalingAlive();
-          if (State.phase === 'room') broadcastLobby();
-          else if (State.mode === 'online') broadcastSync(State.phase === 'gameover' ? State.lastResult : null);
-        } else if (Net.hostConn && Net.hostConn.open) {
-          safeSend(Net.hostConn, { type: 'PING', t: Date.now() });
-          safeSend(Net.hostConn, { type: 'SYNC_REQ' });
-        }
+        scheduleRecoveryPulses();
       }
     });
     window.addEventListener('focus', () => {
-      if (Net.active && Net.isHost) ensureHostSignalingAlive();
+      if (Net.active) scheduleRecoveryPulses();
     });
     window.addEventListener('online', () => {
-      if (Net.active && Net.isHost) {
+      if (Net.active) {
         Net.rebindAttempts = 0;
-        ensureHostSignalingAlive();
+        scheduleRecoveryPulses();
       }
     });
 
