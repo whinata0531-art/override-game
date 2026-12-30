@@ -5459,8 +5459,8 @@
           const maxHand = 10;
           while (drawn < maxChain && actor.hand.length < maxHand) {
             const ok = await runAuthoritativeRoulette(`連続ドロー判定 (${card.drawChance}%)`, card.drawChance, sid, {
-          subDesc: `${actor.name} 連続ドロー（${drawn + 1}枚目）`,
-          subDescHtml: `<span class="text-emerald-300">${escapeHtml(actor.name)}</span> 連続ドロー（${drawn + 1}枚目）`,
+          subDesc: `${actor.avatar} ${actor.name} 連続ドロー（${drawn + 1}枚目）`,
+          subDescHtml: `<span class="text-emerald-300">${escapeHtml(actor.avatar)}${escapeHtml(actor.name)}</span> 連続ドロー（${drawn + 1}枚目）`,
           okText: '連続ドロー!!',
           ngText: '終了'
         });
@@ -6048,8 +6048,8 @@
         const refLethal = (attacker && attacker.hp <= st.dmg) || target.hp <= st.dmg;
         const refOk = def.reflect >= 100 ? true : await runAuthoritativeRoulette(`反射判定：${target.name} (${def.reflect}%)`, def.reflect, sid, {
           isLethal: refLethal,
-          subDesc: `${target.name} → ${attacker.name} 反射（${st.dmg}）`,
-          subDescHtml: `<span class="text-sky-400">${escapeHtml(target.name)}</span> → <span class="text-rose-400">${escapeHtml(attacker.name)}</span> 反射（${st.dmg}）`,
+          subDesc: `${target.avatar} ${target.name} → ${attacker.avatar} ${attacker.name} 反射（${st.dmg}）`,
+          subDescHtml: `<span class="text-sky-400">${escapeHtml(target.avatar)}${escapeHtml(target.name)}</span> → <span class="text-rose-400">${escapeHtml(attacker.avatar)}${escapeHtml(attacker.name)}</span> 反射（${st.dmg}）`,
           okText: '反射成功!!',
           ngText: '反射失敗…'
         });
@@ -6085,8 +6085,8 @@
       if (def && def.dodge) {
         const dodgeOk = await runAuthoritativeRoulette(`回避判定：${target.name} (${def.dodge}%)`, def.dodge, sid, {
           isLethal: target.hp <= st.dmg,
-          subDesc: `${target.name} 回避判定（${st.dmg}ダメ）`,
-          subDescHtml: `<span class="text-sky-400">${escapeHtml(target.name)}</span> 回避判定（${st.dmg}ダメ）`,
+          subDesc: `${target.avatar} ${target.name} 回避判定（${st.dmg}ダメ）`,
+          subDescHtml: `<span class="text-sky-400">${escapeHtml(target.avatar)}${escapeHtml(target.name)}</span> 回避判定（${st.dmg}ダメ）`,
           okText: '回避成功!!',
           ngText: '回避失敗…'
         });
@@ -6164,10 +6164,13 @@
       // 1) 命中判定（全体攻撃も1回判定）
       if (st.acc < 100) {
         const hitLabelTarget = st.aoe ? '全員' : (targetCheck ? targetCheck.name : '相手');
+        const hitTargetHtml = st.aoe
+          ? '全員'
+          : `${escapeHtml(targetCheck ? targetCheck.avatar : '')}${escapeHtml(hitLabelTarget)}`;
         const hitOk = await runAuthoritativeRoulette(`命中判定 (${st.acc}%)`, st.acc, sid, {
           isLethal: isLethalTarget,
-          subDesc: `${attacker.name} → ${hitLabelTarget}（${st.dmg}ダメ）`,
-          subDescHtml: `<span class="text-rose-400">${escapeHtml(attacker.name)}</span> → <span class="text-sky-400">${escapeHtml(hitLabelTarget)}</span>（${st.dmg}ダメ）`,
+          subDesc: `${attacker.avatar} ${attacker.name} → ${hitLabelTarget}（${st.dmg}ダメ）`,
+          subDescHtml: `<span class="text-rose-400">${escapeHtml(attacker.avatar)}${escapeHtml(attacker.name)}</span> → <span class="text-sky-400">${hitTargetHtml}</span>（${st.dmg}ダメ）`,
           okText: '命中!!',
           ngText: '外れ…'
         });
