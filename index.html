@@ -2450,14 +2450,41 @@
       { id: 'def_absorb',  type: 'defense',  name: '吸収障壁',   icon: '💚', block: 8, healOnDef: 5, weight: 6, short: '-8＆HP+5', desc: '8軽減＆HP5回復' }
     ].map(c => ({ ...c, color: ROLE_STYLE[c.type].color, glow: ROLE_STYLE[c.type].glow }));
 
-    // ボス専用カード（通常デッキには混入しない）
+    // ボス専用カード（ボスは通常カードを入れず、この専用デッキのみで回る）
     const BOSS_CARD_DB = [
-      { id: 'boss_nova',   type: 'attack',   name: '魔王波動', icon: '☄️', dmg: 12, acc: 90, aoe: true, weight: 10, short: '全体12',     desc: '討伐隊全員に12ダメ' },
-      { id: 'boss_exec',   type: 'attack',   name: '処刑断罪', icon: '🪓', dmg: 22, acc: 85, pierce: true, weight: 8, short: '22貫通', desc: '盾無視の特大22ダメ' },
-      { id: 'boss_siphon', type: 'attack',   name: '魂喰らい', icon: '🩸', dmg: 14, acc: 100, drain: true, weight: 9, short: '14吸収', desc: '必中14ダメ＆吸収' },
-      { id: 'boss_over',   type: 'override', name: '終焉増幅', icon: '👑', op: 'mul25', weight: 10, short: '威力2.5倍', desc: '自分の攻撃を2.5倍！' },
-      { id: 'boss_doom',   type: 'override', name: '絶望追撃', icon: '💀', op: 'doom14', weight: 9, short: '+14盾破壊', desc: '威力+14＆盾破壊' },
-      { id: 'boss_aegis',  type: 'defense',  name: '覇王結界', icon: '🔮', half: true, healOnDef: 8, weight: 8, short: '半減+8回復', desc: '半減＆HP+8回復' }
+      // 攻撃 (attack)
+      { id: 'boss_nova',   type: 'attack',   name: '魔王波動',   icon: '☄️', dmg: 12, acc: 90, aoe: true, weight: 9, short: '全体12',     desc: '討伐隊全員に12ダメ' },
+      { id: 'boss_exec',   type: 'attack',   name: '処刑断罪',   icon: '🪓', dmg: 22, acc: 85, pierce: true, weight: 7, short: '22貫通', desc: '盾無視の特大22ダメ' },
+      { id: 'boss_siphon', type: 'attack',   name: '魂喰らい',   icon: '🩸', dmg: 14, acc: 100, drain: true, weight: 8, short: '14吸収', desc: '必中14ダメ＆吸収' },
+      { id: 'boss_thund',  type: 'attack',   name: '黒雷轟',     icon: '🌩️', dmg: 18, acc: 55, weight: 6, short: '55%黒雷',   desc: '55%で特大18ダメ' },
+      { id: 'boss_meteor', type: 'attack',   name: '災厄隕石',   icon: '🔥', dmg: 14, acc: 75, weight: 6, short: '75%で14',   desc: '75%で14ダメ' },
+      { id: 'boss_slash',  type: 'attack',   name: '獄炎斬',     icon: '⚔️', dmg: 11, acc: 90, weight: 8, short: '命中90%',   desc: '命中90%の重撃' },
+      { id: 'boss_pierce', type: 'attack',   name: '虚無穿ち',   icon: '🔱', dmg: 9,  acc: 95, pierce: true, weight: 6, short: '盾を無視', desc: '盾軽減を無視' },
+
+      // 補助 (support)
+      { id: 'boss_heal',   type: 'support',  name: '魔力再生',   icon: '🧪', heal: 12, weight: 6, short: 'HP+12',     desc: 'HPを12回復' },
+      { id: 'boss_greed',  type: 'support',  name: '深淵の強欲', icon: '🏺', heal: 5, drawChance: 50, weight: 5, short: '+5/50%連引', desc: 'HP+5＆50%連引' },
+      { id: 'boss_steal',  type: 'support',  name: '暗黒略奪',   icon: '🎭', steal: 1, needsTarget: true, weight: 6, short: '1枚奪う', desc: '相手の手札を1枚奪う' },
+      { id: 'boss_reload', type: 'support',  name: '輪廻転生',   icon: '🔄', mulligan: true, heal: 4, weight: 4, short: '全入替+4', desc: '手札全入替＆HP+4' },
+
+      // 割り込み (override)
+      { id: 'boss_over',   type: 'override', name: '終焉増幅',   icon: '👑', op: 'mul25',    weight: 9, short: '威力2.5倍', desc: '威力2.5倍！' },
+      { id: 'boss_doom',   type: 'override', name: '絶望追撃',   icon: '💀', op: 'doom14',   weight: 8, short: '+14盾破壊', desc: '威力+14＆盾破壊' },
+      { id: 'boss_x2',     type: 'override', name: '覇王増幅',   icon: '⚡', op: 'mul2',     weight: 10, short: '威力2倍',   desc: '現在ダメを2倍！' },
+      { id: 'boss_x3',     type: 'override', name: '狂乱暴走',   icon: '🔥', op: 'mul3',     weight: 6, short: '3倍/反動3', desc: 'ダメ3倍(反動3)' },
+      { id: 'boss_gamb',   type: 'override', name: '混沌博打',   icon: '🎲', op: 'gamble4',  weight: 6, short: '50%で4倍',  desc: '4倍！命中50%化' },
+      { id: 'boss_half',   type: 'override', name: '重力減衰',   icon: '❄️', op: 'halfDmg',  weight: 8, short: '威力半減',  desc: '攻撃を半分に阻害' },
+      { id: 'boss_blind',  type: 'override', name: '闇の霧',     icon: '🌫️', op: 'accDown',  weight: 7, short: '命中-30%',  desc: '命中率を30%下げる' },
+      { id: 'boss_sure',   type: 'override', name: '絶対照準',   icon: '🎯', op: 'sureHit',  weight: 6, short: '必中＆+4',  desc: '命中100%＆+4' },
+      { id: 'boss_redir',  type: 'override', name: '因果転嫁',   icon: '👉', op: 'redirect', weight: 6, short: '転嫁する',  desc: '別プレイヤーへ' },
+
+      // 防御 (defense)
+      { id: 'boss_aegis',  type: 'defense',  name: '覇王結界',   icon: '🔮', half: true, healOnDef: 8, weight: 8, short: '半減+8回復', desc: '半減＆HP+8回復' },
+      { id: 'boss_wall',   type: 'defense',  name: '黒鉄の壁',   icon: '🛡️', block: 10, weight: 8, short: '-10軽減',   desc: 'ダメージを10軽減' },
+      { id: 'boss_mir',    type: 'defense',  name: '魔鏡反射',   icon: '🪞', reflect: 55, weight: 7, short: '55%反射', desc: '55%で全反射！' },
+      { id: 'boss_dodge',  type: 'defense',  name: '次元回避',   icon: '💨', dodge: 65, weight: 6, short: '65%回避',   desc: '65%で完全回避' },
+      { id: 'boss_cnt',    type: 'defense',  name: '反逆の波動', icon: '⚡', half: true, counterDmg: 6, weight: 6, short: '半減+反撃6', desc: '半減＆攻撃者に6反撃' },
+      { id: 'boss_abs',    type: 'defense',  name: '深淵吸収',   icon: '💚', block: 8, healOnDef: 5, weight: 6, short: '-8＆HP+5', desc: '8軽減＆HP5回復' }
     ].map(c => ({ ...c, color: ROLE_STYLE[c.type].color, glow: ROLE_STYLE[c.type].glow }));
 
     // ---------- 4. グローバル状態管理 ----------
@@ -2589,7 +2616,7 @@
     }
 
     function weightedPickCard(filterType = null, isBoss = false) {
-      const basePool = isBoss ? [...CARD_DB, ...BOSS_CARD_DB] : CARD_DB;
+      const basePool = isBoss ? BOSS_CARD_DB : CARD_DB;
       const pool = filterType ? basePool.filter(c => c.type === filterType) : basePool;
       const total = pool.reduce((s, c) => s + c.weight, 0);
       let r = Math.random() * total;
@@ -2628,13 +2655,8 @@
     }
 
     function canPlayerOverrideNow(player) {
-      if (!player) return false;
-      if (!State.bossMode || !State.stack) return true;
-      const attacker = State.players[State.stack.attackerId];
-      if (!attacker) return true;
-      // ボス戦: ボスは自分の攻撃コンボのみ／討伐隊は仲間同士の割り込みのみ
-      if (attacker.isBoss) return player.id === attacker.id;
-      return !player.isBoss;
+      // ボス戦でもお互い割り込み可能（攻撃半減などの駆け引きを解放）
+      return !!player;
     }
 
     function getAliveEnemiesOf(player) {
@@ -5556,7 +5578,14 @@
         }
 
         while (!State.players[State.activeTurnIdx].alive) {
-          State.activeTurnIdx = (State.activeTurnIdx + 1) % State.players.length;
+          // ボスはカードの減りが早いので毎ターン（アクション後にも）10枚まで補充
+        if (State.bossMode) {
+          State.players.forEach(pl => {
+            if (pl.alive && pl.isBoss) refillHand(pl);
+          });
+        }
+
+        State.activeTurnIdx = (State.activeTurnIdx + 1) % State.players.length;
         }
 
         const current = State.players[State.activeTurnIdx];
@@ -5650,6 +5679,13 @@
           await sleep(320, sid);
           finishMatch(winAfter.winner, winAfter.winTeam);
           return;
+        }
+
+        // ボスはカードの減りが早いので毎ターン（アクション後にも）10枚まで補充
+        if (State.bossMode) {
+          State.players.forEach(pl => {
+            if (pl.alive && pl.isBoss) refillHand(pl);
+          });
         }
 
         State.activeTurnIdx = (State.activeTurnIdx + 1) % State.players.length;
@@ -7540,6 +7576,8 @@
       const st = State.stack;
       if (State.phase === 'override' && card.type === 'override') {
         if (card.op === 'mul2') return `▶${Math.min(999, st.dmg * 2)}ダメ`;
+        if (card.op === 'mul25') return `▶${Math.min(999, Math.ceil(st.dmg * 2.5))}ダメ`;
+        if (card.op === 'doom14') return `▶${Math.min(999, st.dmg + 14)}&盾破`;
         if (card.op === 'mul3') return `▶${Math.min(999, st.dmg * 3)}ダメ`;
         if (card.op === 'gamble4') return `▶${Math.min(999, st.dmg * 4)}ダメ`;
         if (card.op === 'plus8') return `▶${Math.min(999, st.dmg + 8)}ダメ`;
@@ -7568,6 +7606,8 @@
       if (c.heal) return `+${c.heal}`;
       if (c.draw) return `+${c.draw}枚`;
       if (c.op === 'mul2') return '×2';
+      if (c.op === 'mul25') return '×2.5';
+      if (c.op === 'doom14') return '+14';
       if (c.op === 'mul3') return '×3';
       if (c.op === 'gamble4') return '×4';
       if (c.op === 'plus8') return '+8';
@@ -7788,7 +7828,13 @@
 
       if (spectateBar) spectateBar.classList.add('hidden');
 
-      const isWideHand = p.hand.length > 5;
+      const isBossHand = !!p.isBoss;
+      const isWideHand = !isBossHand && p.hand.length > 5;
+      if (isBossHand) {
+        container.className = 'grid grid-cols-5 gap-1 pt-1.5 pb-0.5 min-h-[112px] sm:min-h-[128px]';
+      } else {
+        container.className = 'flex items-stretch justify-between gap-1.5 sm:gap-2 pt-2.5 pb-0.5 min-h-[112px] sm:min-h-[128px] overflow-x-auto no-scrollbar';
+      }
       const prevUids = State._prevHandUidsByPid && State._prevHandUidsByPid[p.id];
       const nextUids = new Set(p.hand.map(c => c.uid));
       p.hand.forEach(c => {
@@ -7799,12 +7845,16 @@
         const hotClass = usable && (State.phase === 'override' || State.phase === 'defense') ? 'card-hot' : '';
         const justGotCls = (prevUids && !prevUids.has(c.uid)) ? 'card-just-got' : '';
         const preview = usable ? getCardLivePreview(c) : null;
-        const isHolo = HOLO_CARD_IDS.has(c.id);
+        const isHolo = HOLO_CARD_IDS.has(c.id) || (isBossHand && (c.id === 'boss_nova' || c.id === 'boss_exec' || c.id === 'boss_over'));
 
         const el = document.createElement('button');
         el.onclick = () => onCardClick(c.uid);
         el.style.setProperty('--glow', ts.glow);
-        el.className = `game-card ${isHolo ? 'card-holo' : ''} ${justGotCls} ${isWideHand ? 'w-[66px] sm:w-[90px] shrink-0' : 'flex-1 basis-0 min-w-0'} p-1.5 sm:p-2 flex flex-col justify-between items-center text-center border-2 ${ts.top} bg-gradient-to-b ${ts.color} ${
+        el.className = `game-card ${isHolo ? 'card-holo' : ''} ${justGotCls} ${
+          isBossHand
+            ? 'w-full min-w-0 p-1 sm:p-1.5'
+            : (isWideHand ? 'w-[66px] sm:w-[90px] shrink-0 p-1.5 sm:p-2' : 'flex-1 basis-0 min-w-0 p-1.5 sm:p-2')
+        } flex flex-col justify-between items-center text-center border-2 ${ts.top} bg-gradient-to-b ${ts.color} ${
           usable ? `card-usable cursor-pointer ${hotClass}` : 'card-disabled'
         } ${selected ? 'card-selected' : ''}`;
 
