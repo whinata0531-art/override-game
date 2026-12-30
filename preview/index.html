@@ -1154,15 +1154,15 @@
 
     @keyframes cutin-slide {
       0% { transform: translateX(-118%) skewX(-12deg); opacity: 0; }
-      22% { transform: translateX(0%) skewX(-12deg); opacity: 1; }
-      78% { transform: translateX(0%) skewX(-12deg); opacity: 1; }
+      28% { transform: translateX(0%) skewX(-12deg); opacity: 1; }
+      72% { transform: translateX(0%) skewX(-12deg); opacity: 1; }
       100% { transform: translateX(118%) skewX(-12deg); opacity: 0; }
     }
     .cutin-active {
-      animation: cutin-slide 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: cutin-slide 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     .phase-cutin-active {
-      animation: cutin-slide 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: cutin-slide 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     /* ターゲット選択中の相手カード強調 */
@@ -1388,7 +1388,7 @@
     <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-4 sm:py-6 gap-3 relative">
       <!-- バージョン表示（画面右下） -->
       <div class="version-tag select-none">
-        v3.7
+        v3.8-pre
       </div>
 
       <!-- タイトルロゴ -->
@@ -5283,7 +5283,7 @@
           updateIdle(`${current.name} のターン`, '');
           renderAll();
           broadcastSync();
-          await announcePhaseTransition('PHASE 01 // MAIN', `⚔️ ${current.name} のターン`, 'from-cyan-600 via-sky-600 to-blue-700', 880, sid);
+          await announcePhaseTransition('PHASE 01 // MAIN', `⚔️ ${current.name} のターン`, 'from-cyan-600 via-sky-600 to-blue-700', 1700, sid);
         }
 
         if (current.isAI || (State.mode === 'online' && !isPlayerSeatConnected(current))) {
@@ -5420,7 +5420,7 @@
           const maxHand = 10;
           while (drawn < maxChain && actor.hand.length < maxHand) {
             const ok = await runAuthoritativeRoulette(`連続ドロー判定 (${card.drawChance}%)`, card.drawChance, sid, {
-          subDesc: `成功：もう1枚引く（${drawn + 1}枚目）`,
+          subDesc: `🏺 連続ドローなるか！？（${drawn + 1}枚目）`,
           okText: '連続ドロー!!',
           ngText: '終了'
         });
@@ -5546,7 +5546,7 @@
       updateBanner('⚡ 割り込みタイム！', 'text-amber-300');
       renderAll();
       broadcastSync();
-      await announcePhaseTransition('PHASE 02 // OVERRIDE', '⚡ 割り込みタイム！', 'from-amber-500 via-orange-600 to-rose-600', 1050, sid);
+      await announcePhaseTransition('PHASE 02 // OVERRIDE', '⚡ 割り込みタイム！', 'from-amber-500 via-orange-600 to-rose-600', 1750, sid);
 
       State.overrideIntroLock = false;
       const eligibles = getEligibleOverrideHumanIds();
@@ -5882,7 +5882,7 @@
           'PHASE 03 // DEFENSE',
           st.aoe ? '🛡️ 防御フェーズ' : `🛡️ ${defTarget ? defTarget.name : ''} 防御フェーズ`,
           'from-indigo-600 via-purple-600 to-cyan-600',
-          950,
+          1700,
           sid
         );
       }
@@ -6008,7 +6008,7 @@
         const refLethal = (attacker && attacker.hp <= st.dmg) || target.hp <= st.dmg;
         const refOk = def.reflect >= 100 ? true : await runAuthoritativeRoulette(`反射判定：${target.name} (${def.reflect}%)`, def.reflect, sid, {
           isLethal: refLethal,
-          subDesc: `成功：${st.dmg}ダメ全反射！／失敗：被弾`,
+          subDesc: `🪞 ${st.dmg}ダメ 全反射なるか！？`,
           okText: '反射成功!!',
           ngText: '反射失敗…'
         });
@@ -6044,7 +6044,7 @@
       if (def && def.dodge) {
         const dodgeOk = await runAuthoritativeRoulette(`回避判定：${target.name} (${def.dodge}%)`, def.dodge, sid, {
           isLethal: target.hp <= st.dmg,
-          subDesc: `成功：ダメージ0で完全回避！／失敗：${st.dmg}被弾`,
+          subDesc: `💨 完全回避なるか！？`,
           okText: '回避成功!!',
           ngText: '回避失敗…'
         });
@@ -6093,14 +6093,20 @@
       const st = State.stack;
       const attacker = State.players[st.attackerId];
 
-      updateBanner('解決中…', 'text-white');
-      renderAll();
-      broadcastSync();
-      await announcePhaseTransition('PHASE 04 // RESOLVE', '💥 解決！！', 'from-rose-600 via-red-600 to-amber-600', 850, sid);
-
       const hasProb = (st.acc < 100) || (st.aoe
         ? Object.values(st.aoeDefenses || {}).some(d => d && ((d.reflect && d.reflect < 100) || d.dodge))
         : (st.defenseCard && ((st.defenseCard.reflect && st.defenseCard.reflect < 100) || st.defenseCard.dodge)));
+
+      updateBanner(hasProb ? '🎰 抽選中…' : '💥 攻撃発動！', hasProb ? 'text-amber-300' : 'text-rose-300');
+      renderAll();
+      broadcastSync();
+      await announcePhaseTransition(
+        hasProb ? 'PHASE 04 // ROULETTE' : 'PHASE 04 // IMPACT',
+        hasProb ? '🎰 抽選タイム！！' : '💥 攻撃発動！！',
+        hasProb ? 'from-amber-500 via-fuchsia-600 to-purple-700' : 'from-rose-600 via-red-600 to-amber-600',
+        1650,
+        sid
+      );
       const targetCheck = State.players[st.targetId];
       const isLethalTarget = st.aoe
         ? (st.aoeTargetIds || []).some(id => State.players[id] && State.players[id].alive && st.dmg >= State.players[id].hp)
@@ -6117,7 +6123,7 @@
       if (st.acc < 100) {
         const hitOk = await runAuthoritativeRoulette(`命中判定 (${st.acc}%)`, st.acc, sid, {
           isLethal: isLethalTarget,
-          subDesc: `成功：${st.dmg}ダメ直撃！／失敗：ミス`,
+          subDesc: `🎯 ${st.dmg}ダメ 直撃なるか！？`,
           okText: '命中!!',
           ngText: '外れ…'
         });
@@ -6797,7 +6803,7 @@
       void bar.offsetWidth;
       bar.classList.add(fast ? 'phase-cutin-active' : 'cutin-active');
       clearTimeout(layer._t);
-      layer._t = setTimeout(() => layer.classList.add('hidden'), fast ? 1080 : 1240);
+      layer._t = setTimeout(() => layer.classList.add('hidden'), 1700);
     }
 
     function triggerFlash(color) {
@@ -7361,7 +7367,7 @@
           guideText = `${t ? t.name : '相手'} が防御中…`;
         }
       } else if (State.phase === 'resolving') {
-        guideText = '解決中…';
+        guideText = '抽選中…';
         guideCls = 'guide-pill tone-resolve';
       }
 
