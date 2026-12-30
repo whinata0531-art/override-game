@@ -1367,7 +1367,7 @@
     <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-4 sm:py-6 gap-3 relative">
       <!-- バージョン表示（画面右下） -->
       <div class="version-tag select-none">
-        v3.5
+        v3.6-pre
       </div>
 
       <!-- タイトルロゴ -->
@@ -1392,7 +1392,7 @@
           <div class="flex-1 min-w-0">
             <div class="flex items-center justify-between gap-2 mb-1">
               <label for="profileNameInput" class="eyebrow !text-cyan-300/90">NAME</label>
-              <span id="lobbyRankBadge" class="rank-pill">⚡ ROOKIE</span>
+              <span id="lobbyRankBadge" class="hidden rank-pill">⚡ ROOKIE</span>
             </div>
             <input id="profileNameInput" type="text" maxlength="10" placeholder="あなた" autocomplete="off"
               class="field w-full px-3 py-2 font-black text-sm"
@@ -1400,8 +1400,8 @@
           </div>
         </div>
 
-        <!-- モード切替（3択タイル） -->
-        <div class="seg grid-cols-3" role="tablist" aria-label="対戦モード">
+        <!-- モード切替（2択タイル） -->
+        <div class="seg grid-cols-2" role="tablist" aria-label="対戦モード">
           <button id="tabOnline" onclick="switchLobbyTab('online')" class="seg-btn mode-tile is-active" style="--accent:#c4b5fd" role="tab">
             <span class="mode-icon">🌐</span>
             <span class="mode-label">通信</span>
@@ -1410,11 +1410,8 @@
             <span class="mode-icon">🤖</span>
             <span class="mode-label">AI対戦</span>
           </button>
-          <button id="tabLocal" onclick="switchLobbyTab('local')" class="seg-btn mode-tile" style="--accent:#fcd34d" role="tab">
-            <span class="mode-icon">📱</span>
-            <span class="mode-label">端末回し</span>
-          </button>
         </div>
+        <button id="tabLocal" class="hidden" aria-hidden="true" tabindex="-1"></button>
 
         <!-- タブA：1人＋AI戦 -->
         <div id="panelSolo" class="hidden space-y-3">
@@ -1442,20 +1439,16 @@
             💡 LINE/Instagram内ブラウザでは通信が不安定になることがあります。うまく繋がらない場合はSafari/Chrome等の標準ブラウザで開いてみてください。
           </div>
 
-          <div id="onlineStatusNotice" class="hidden notice bg-amber-500/[0.12] border border-amber-400/45 text-amber-200 flex items-center justify-between gap-2">
-            <span id="onlineStatusText" class="flex-1 min-w-0"></span>
-            <button id="cancelJoinBtn" onclick="cancelJoinRoom()" class="hidden btn btn-danger-soft px-2.5 py-1 rounded-lg text-[10px] shrink-0">
-              ✕ 中止
-            </button>
+          <div id="onlineStatusNotice" class="hidden">
+            <span id="onlineStatusText" class="hidden"></span>
+            <button id="cancelJoinBtn" onclick="cancelJoinRoom()" class="hidden">✕ 中止</button>
           </div>
 
           <div class="space-y-3">
             <!-- 部屋を作る -->
             <button id="createRoomBtn" onclick="createOnlineRoom()" class="btn btn-online btn-3d w-full py-3.5 rounded-2xl text-sm tracking-wider">
-              🏠 新しい部屋を作って招待する
+              🏠 部屋を作る
             </button>
-
-            <div class="divider-label"><span>または コードで参加</span></div>
 
             <!-- 部屋に入る -->
             <div class="flex gap-2">
@@ -1472,11 +1465,6 @@
               </button>
             </div>
           </div>
-
-          <p class="text-[10.5px] text-slate-400 text-center leading-relaxed">
-            同じURLを開いた友達と2〜5人でP2P直接対戦できます。<br>
-            ホストが待合室に戻ると自動で繋がります。
-          </p>
         </div>
 
         <!-- タブC：スマホ1台で端末回し -->
@@ -1528,9 +1516,7 @@
             <h2 class="text-lg font-black text-white mt-0.5">オンライン待合室</h2>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button id="hostReconnectBtn" onclick="manualHostReconnect()" class="hidden icon-btn" title="電波・公開状態を更新" aria-label="再接続">
-              🔄
-            </button>
+            <button id="hostReconnectBtn" onclick="manualHostReconnect()" class="hidden" aria-hidden="true" tabindex="-1"></button>
             <button onclick="leaveOnlineRoom()" class="btn btn-danger-soft px-3 py-1.5 rounded-xl text-xs">
               退室
             </button>
@@ -1543,20 +1529,15 @@
           <div id="displayRoomCode" class="font-num font-black text-5xl tracking-[0.3em] pl-[0.3em] text-amber-300 drop-shadow-[0_0_16px_rgba(255,184,0,0.45)]">
             ----
           </div>
-          <div class="grid grid-cols-3 gap-2 pt-0.5">
-            <button onclick="copyInviteLink()" class="btn btn-tint btn-3d py-2 rounded-xl text-[11px]" style="--tint:#67e8f9">
-              🔗 URLコピー
-            </button>
-            <button onclick="copyRoomCode()" class="btn btn-secondary btn-3d py-2 rounded-xl text-[11px]">
+          <div class="grid grid-cols-2 gap-2 pt-0.5">
+            <button onclick="copyRoomCode()" class="btn btn-secondary btn-3d py-2 rounded-xl text-xs">
               🔑 コード
             </button>
-            <button onclick="shareInviteNative()" class="btn btn-tint btn-3d py-2 rounded-xl text-[11px]" style="--tint:#6ee7b7">
+            <button onclick="shareInviteNative()" class="btn btn-tint btn-3d py-2 rounded-xl text-xs" style="--tint:#6ee7b7">
               📤 送る
             </button>
           </div>
-          <div id="hostSwitchReminder" class="hidden text-[10px] text-amber-200/90 font-bold">
-            💡 LINE等で送った後は、この画面に戻ってお待ちください
-          </div>
+          <div id="hostSwitchReminder" class="hidden"></div>
         </div>
 
         <!-- 参加メンバー枠（最大5名） -->
@@ -1585,16 +1566,6 @@
               <button onclick="setRoomSetting('overrideSec', 5)" data-ov="5" class="ov-opt seg-btn font-num" style="--accent:#67e8f9">5秒</button>
               <button onclick="setRoomSetting('overrideSec', 7)" data-ov="7" class="ov-opt seg-btn font-num is-active" style="--accent:#67e8f9">7秒</button>
               <button onclick="setRoomSetting('overrideSec', 9)" data-ov="9" class="ov-opt seg-btn font-num" style="--accent:#67e8f9">9秒</button>
-            </div>
-          </div>
-          <div class="flex items-center justify-between text-xs gap-2 pt-1 border-t border-white/[0.05]">
-            <span class="font-bold text-slate-300 shrink-0">AI追加人数</span>
-            <div class="seg seg-sm grid-cols-5">
-              <button onclick="setRoomSetting('aiCount', 0)" data-ai="0" class="ai-opt seg-btn font-num" style="--accent:#a78bfa">0</button>
-              <button onclick="setRoomSetting('aiCount', 1)" data-ai="1" class="ai-opt seg-btn font-num is-active" style="--accent:#a78bfa">1</button>
-              <button onclick="setRoomSetting('aiCount', 2)" data-ai="2" class="ai-opt seg-btn font-num" style="--accent:#a78bfa">2</button>
-              <button onclick="setRoomSetting('aiCount', 3)" data-ai="3" class="ai-opt seg-btn font-num" style="--accent:#a78bfa">3</button>
-              <button onclick="setRoomSetting('aiCount', 4)" data-ai="4" class="ai-opt seg-btn font-num" style="--accent:#a78bfa">4</button>
             </div>
           </div>
         </div>
@@ -1631,12 +1602,6 @@
           <button onclick="openRulesModal('cards')" class="icon-btn is-gold" title="全カード図鑑・排出率" aria-label="カード図鑑">
             🃏<span class="hidden sm:inline icon-label">図鑑</span>
           </button>
-          <button onclick="openRulesModal('rules')" class="icon-btn" title="ルール" aria-label="ルール">
-            📖
-          </button>
-          <button onclick="openLogDrawer()" class="icon-btn" title="履歴ログ" aria-label="履歴ログ">
-            📜
-          </button>
           <button id="soundToggleBtn" onclick="toggleSound()" class="icon-btn" title="サウンド切替" aria-label="サウンド切替">
             🔊
           </button>
@@ -1645,19 +1610,6 @@
           </button>
         </div>
       </header>
-
-      <!-- 4ステップ進行インジケーター -->
-      <div id="phaseLampBar" class="phase-track shrink-0">
-        <div id="lampMain" class="phase-step step-main"><span class="font-num text-[9px] opacity-65">01</span>攻撃</div>
-        <div id="lampOverride" class="phase-step step-override"><span class="font-num text-[9px] opacity-65">02</span>割込</div>
-        <div id="lampDefense" class="phase-step step-defense"><span class="font-num text-[9px] opacity-65">03</span>防御</div>
-        <div id="lampResolve" class="phase-step step-resolve"><span class="font-num text-[9px] opacity-65">04</span>解決</div>
-      </div>
-
-      <!-- ライバルエリア（均一高さ・遅延HPバー・ダイレクトタップ指定） -->
-      <div id="opponentsGrid" class="shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1">
-        <!-- JS動的生成 -->
-      </div>
 
       <!-- 中央：STACK ARENA（ゲームの主役・視覚的焦点） -->
       <div id="arenaPanel" class="flex-1 min-h-[168px] relative glass-panel panel-spec-top rounded-[20px] border-2 border-slate-700/70 flex flex-col justify-between overflow-hidden transition-all duration-200">
@@ -1736,10 +1688,10 @@
         <!-- 飛び出しカード演出ステージ（中央DMG数値を隠さない右上ミニ配置） -->
         <div id="cardStageOverlay" class="hidden absolute top-1.5 right-1.5 pointer-events-none z-30 flex items-start justify-end max-w-[52%] sm:max-w-[44%]"></div>
 
-        <!-- 盤面右端の連鎖スタック（連鎖中だけ表示・誰が何をやったか重ねて可視化） -->
-        <div id="playedCardsTrail" class="hidden absolute right-1.5 top-8 bottom-7 pointer-events-none z-20 flex flex-col justify-center items-end gap-0 max-w-[116px] sm:max-w-[144px] overflow-hidden"></div>
+        <!-- 連鎖ログストリップ（他の文字・数値と被らない専用下段レーン） -->
+        <div id="playedCardsTrail" class="hidden shrink-0 w-full px-2.5 py-1.5 bg-black/45 border-t border-white/[0.08] flex items-center gap-1 overflow-x-auto no-scrollbar z-20"></div>
 
-        <!-- 確率ルーレットオーバーレイ（プロ仕様ジャッジメントゲージ） -->
+        <!-- 確率ルーレットオーバーレイ -->
         <div id="rouletteBox" class="hidden absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-1.5 z-40 border-2 border-amber-400/85 shadow-2xl px-3 transition-all duration-150">
           <div id="rouletteChanceBadge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300 text-amber-200 text-[10px] font-black tracking-[0.18em] animate-pulse">⚡ CHANCE UP</div>
           <div class="flex items-center justify-between w-11/12 max-w-xs gap-2">
@@ -1756,12 +1708,11 @@
           </div>
           <div id="rouletteResultText" class="font-num font-black text-xl text-white">・・・</div>
         </div>
+      </div>
 
-        <!-- アリーナ下段：1行ライブティッカー（タップでログ全体表示） -->
-        <button onclick="openLogDrawer()" class="shrink-0 w-full text-left flex items-center justify-between gap-2 text-[10px] text-slate-400 bg-black/35 px-3 py-1 border-t border-white/[0.06] hover:bg-black/50 transition-colors z-10">
-          <span id="battleLogTicker" class="truncate">⚡ OVERRIDE 起動完了</span>
-          <span class="text-[9px] text-slate-500 font-bold shrink-0">履歴 ▸</span>
-        </button>
+      <!-- ライバルエリア（手札のすぐ上に配置し、親指でタップしやすく対象選択） -->
+      <div id="opponentsGrid" class="shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1">
+        <!-- JS動的生成 -->
       </div>
 
       <!-- スタンプリアクションバー（控えめ表示） -->
@@ -1779,13 +1730,10 @@
         <!-- 自分のスタンプ吹き出し -->
         <div id="selfEmoteAnchor" class="pointer-events-none absolute -top-7 left-3 z-40"></div>
 
-        <!-- ターゲット選択バー（展開時は手札上部にスリム表示） -->
-        <div id="targetPickerBar" class="hidden bg-amber-950/60 border border-amber-400/70 rounded-xl px-2 py-1.5 flex flex-wrap items-center justify-between gap-1.5 shadow-[0_8px_20px_-10px_rgba(255,184,0,0.6)]">
-          <span id="targetPickerPrompt" class="text-[11px] font-black text-amber-300">🎯 対象を選ぶ</span>
-          <div class="flex flex-wrap items-center gap-1">
-            <div id="targetPickerButtons" class="flex flex-wrap gap-1"></div>
-            <button onclick="cancelTargetSelection()" class="icon-btn !h-7 !min-w-7 text-[11px]" title="選択をキャンセル" aria-label="選択をキャンセル">✕</button>
-          </div>
+        <!-- ターゲット選択バー（非表示：下の相手プロフィール直接タップに統一） -->
+        <div id="targetPickerBar" class="hidden" aria-hidden="true">
+          <span id="targetPickerPrompt" class="hidden"></span>
+          <div id="targetPickerButtons" class="hidden"></div>
         </div>
 
         <!-- 自分の脱落状態バナー -->
@@ -2891,19 +2839,9 @@
 
     // ---------- 7. オンライン部屋機能（PeerJS WebRTC P2P / 切断・バックグラウンド耐性強化） ----------
     function showOnlineNotice(msg, opts = {}) {
+      // 通知バー非表示要望のため、常に非表示を維持
       const el = document.getElementById('onlineStatusNotice');
-      const textEl = document.getElementById('onlineStatusText');
-      const cancelBtn = document.getElementById('cancelJoinBtn');
-      if (!el) return;
-      if (!msg) {
-        el.classList.add('hidden');
-        if (cancelBtn) cancelBtn.classList.add('hidden');
-      } else {
-        if (textEl) textEl.textContent = msg;
-        else el.textContent = msg;
-        if (cancelBtn) cancelBtn.classList.toggle('hidden', !opts.showCancel);
-        el.classList.remove('hidden');
-      }
+      if (el) el.classList.add('hidden');
     }
 
     function toAsciiDigits(str) {
@@ -3546,7 +3484,6 @@
       setTimeout(() => {
         cleanupPeer();
         abortMatchToTitle();
-        showToast('部屋から退室しました');
       }, 40);
     }
 
@@ -3969,7 +3906,6 @@
             Net.members.push(member);
             Net.conns.set(guestKey, { conn, playerId: -1, name: cleanName, avatar: cleanAvatar, lastSeen: now, connEpoch: incomingEpoch });
             SoundFX.playClick();
-            showToast(`${cleanAvatar} ${cleanName} が参加しました！`);
             broadcastLobby();
             renderRoomLobby();
             return;
@@ -4089,7 +4025,6 @@
         if (State.phase === 'room') {
           broadcastLobby();
           renderRoomLobby();
-          showToast(`${entry.name} が退室しました`);
         } else if (entry.playerId >= 0 && State.players[entry.playerId]) {
           const p = State.players[entry.playerId];
           p.originalName = entry.name;
@@ -4257,7 +4192,7 @@
                     extraPayload: { _from: guestId, _connEpoch: myEpoch }
                   });
                   acceptWinningConnection(vconn, 'wss');
-                  if (msg.type === 'LOBBY') showToast(`🎉 部屋 ${code} に参加しました！`);
+                  if (msg.type === 'LOBBY') { /* 参加トーストは出さない */ }
                   handleGuestMessage(msg);
                 }
                 return;
@@ -4395,7 +4330,7 @@
                 if (msg.type === 'LOBBY' || msg.type === 'SYNC' || msg.type === 'ERR') {
                   if (msg._hostSid) Net.guestHostSid = msg._hostSid;
                   acceptWinningConnection(conn, 'peerjs');
-                  if (msg.type === 'LOBBY') showToast(`🎉 部屋 ${code} に参加しました！（P2P接続）`);
+                  if (msg.type === 'LOBBY') { /* 参加トーストは出さない */ }
                   handleGuestMessage(msg);
                 }
                 return;
@@ -4737,6 +4672,19 @@
       renderRoomLobby();
     }
 
+    function addAiSlot() {
+      if (!Net.isHost) return;
+      const maxAi = Math.max(0, 5 - Net.members.length);
+      const next = Math.min(maxAi, getEffectiveAiCount() + 1);
+      setRoomSetting('aiCount', next);
+    }
+
+    function removeAiSlot() {
+      if (!Net.isHost) return;
+      const next = Math.max(0, getEffectiveAiCount() - 1);
+      setRoomSetting('aiCount', next);
+    }
+
     function renderRoomLobby() {
       document.getElementById('displayRoomCode').textContent = Net.roomCode || '----';
       document.getElementById('roomRoleLabel').textContent = Net.isHost ? 'HOST LOBBY' : 'GUEST LOBBY';
@@ -4746,9 +4694,9 @@
       updateRoomSignalUI();
 
       const recBtn = document.getElementById('hostReconnectBtn');
-      if (recBtn) recBtn.classList.toggle('hidden', !Net.isHost);
+      if (recBtn) recBtn.classList.add('hidden');
       const reminder = document.getElementById('hostSwitchReminder');
-      if (reminder) reminder.classList.toggle('hidden', !Net.isHost);
+      if (reminder) reminder.classList.add('hidden');
 
       const list = document.getElementById('roomMembersList');
       list.innerHTML = '';
@@ -4767,13 +4715,27 @@
         } else {
           const isAiSlot = (i - Net.members.length) < effectiveAi;
           slot.className = 'flex items-center justify-between px-2.5 py-2 rounded-2xl bg-black/20 border border-dashed border-white/10';
-          slot.innerHTML = `
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span class="w-9 h-9 rounded-xl border border-dashed border-white/10 flex items-center justify-center text-base text-slate-600 shrink-0">${isAiSlot ? '🤖' : '＋'}</span>
-              <span class="text-xs font-bold ${isAiSlot ? 'text-purple-300' : 'text-slate-500'}">${isAiSlot ? 'AI参加予定枠' : '参加待ち…'}</span>
-            </div>
-            <span class="text-[10px] text-slate-600 font-num">SLOT ${i + 1}</span>
-          `;
+          if (Net.isHost) {
+            slot.innerHTML = `
+              <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button" onclick="${isAiSlot ? 'removeAiSlot()' : 'addAiSlot()'}"
+                  class="w-9 h-9 rounded-xl border ${isAiSlot ? 'border-purple-400/50 bg-purple-500/15 text-purple-200' : 'border-white/25 bg-white/[0.05] text-cyan-300 hover:bg-cyan-500/15'} flex items-center justify-center text-base font-black shrink-0 btn-3d"
+                  title="${isAiSlot ? 'タップでAIを削除' : 'タップでAIを追加'}">${isAiSlot ? '🤖' : '＋'}</button>
+                <span class="text-xs font-bold ${isAiSlot ? 'text-purple-300' : 'text-slate-500'}">${isAiSlot ? 'AI（タップで解除）' : '参加待ち…（＋でAI）'}</span>
+              </div>
+              ${isAiSlot
+                ? `<button type="button" onclick="removeAiSlot()" class="text-[11px] font-black text-rose-300 px-2 py-0.5 rounded-lg bg-rose-500/15 border border-rose-400/30">✕</button>`
+                : `<span class="text-[10px] text-slate-600 font-num">SLOT ${i + 1}</span>`}
+            `;
+          } else {
+            slot.innerHTML = `
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-xl border border-dashed border-white/10 flex items-center justify-center text-base text-slate-600 shrink-0">${isAiSlot ? '🤖' : '＋'}</span>
+                <span class="text-xs font-bold ${isAiSlot ? 'text-purple-300' : 'text-slate-500'}">${isAiSlot ? 'AI参加予定枠' : '参加待ち…'}</span>
+              </div>
+              <span class="text-[10px] text-slate-600 font-num">SLOT ${i + 1}</span>
+            `;
+          }
         }
         list.appendChild(slot);
       }
@@ -4788,11 +4750,6 @@
         });
         document.querySelectorAll('.ov-opt').forEach(b => {
           b.classList.toggle('is-active', parseInt(b.dataset.ov, 10) === Net.settings.overrideSec);
-        });
-        document.querySelectorAll('.ai-opt').forEach(b => {
-          const n = parseInt(b.dataset.ai, 10);
-          b.disabled = n > maxAi;
-          b.classList.toggle('is-active', n === effectiveAi);
         });
 
         const canStart = (Net.members.length + effectiveAi) >= 2;
@@ -5181,8 +5138,9 @@
       State.phaseBannerClass = colorClass;
       const el = document.getElementById('phaseBanner');
       if (el) {
+        const showTopBanner = !!State.stack;
         el.textContent = text;
-        el.className = `text-[11px] sm:text-xs font-black tracking-wide truncate ${colorClass}`;
+        el.className = `${showTopBanner ? '' : 'hidden '}text-[11px] sm:text-xs font-black tracking-wide truncate ${colorClass}`;
       }
     }
 
@@ -6652,8 +6610,12 @@
         return;
       }
       if (!State.selectedCardUid) return;
-      const btn = document.querySelector(`#targetPickerButtons button[data-tid="${oppId}"]`);
-      if (btn) btn.click();
+      if (State.pickableTargetIds && State.pickableTargetIds.includes(oppId) && typeof State.pickTargetCb === 'function') {
+        const cb = State.pickTargetCb;
+        State.pickableTargetIds = [];
+        State.pickTargetCb = null;
+        cb(oppId);
+      }
     }
 
     function cancelTargetSelection() {
@@ -6664,33 +6626,19 @@
     }
 
     function openTargetPicker(promptText, candidates, onPick) {
+      // 上のターゲット選択バーは使わず、下の相手プロフィール直接タップで選ぶ
+      State.pickableTargetIds = candidates.map(c => c.id);
+      State.pickTargetCb = onPick;
       const bar = document.getElementById('targetPickerBar');
-      const prompt = document.getElementById('targetPickerPrompt');
-      const btns = document.getElementById('targetPickerButtons');
-      prompt.textContent = promptText;
-      btns.innerHTML = '';
-
-      const viewer = State.players[State.viewingPlayerIdx];
-      const selCard = viewer ? viewer.hand.find(c => c.uid === State.selectedCardUid) : null;
-      const estDmg = State.phase === 'override' && State.stack ? State.stack.dmg : (selCard && selCard.dmg ? selCard.dmg : 0);
-
-      candidates.forEach(c => {
-        const isLethal = estDmg > 0 && estDmg >= c.hp;
-        const b = document.createElement('button');
-        b.dataset.tid = c.id;
-        b.className = isLethal
-          ? 'btn-3d px-3 py-1 rounded-full bg-rose-500 hover:bg-rose-400 text-white font-black text-[11px] shadow-[0_4px_12px_-4px_rgba(244,63,94,0.8)] border border-rose-200'
-          : 'btn-3d px-3 py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] shadow-[0_4px_12px_-4px_rgba(251,191,36,0.8)]';
-        b.textContent = `${c.avatar} ${c.name} (${c.hp})${isLethal ? ' 💀K.O.' : ''}`;
-        b.onclick = () => onPick(c.id);
-        btns.appendChild(b);
-      });
-      bar.classList.remove('hidden');
+      if (bar) bar.classList.add('hidden');
       renderOpponents();
     }
 
     function hideTargetPicker() {
-      document.getElementById('targetPickerBar').classList.add('hidden');
+      State.pickableTargetIds = [];
+      State.pickTargetCb = null;
+      const bar = document.getElementById('targetPickerBar');
+      if (bar) bar.classList.add('hidden');
     }
 
     function promptPassDevice(player, hint, detail, sid) {
@@ -6839,10 +6787,15 @@
       }
       const resyncBtn = document.getElementById('onlineResyncBtn');
       if (resyncBtn) resyncBtn.classList.toggle('hidden', State.mode !== 'online');
-      document.getElementById('battleLogTicker').textContent = State.latestLog;
+      const ticker = document.getElementById('battleLogTicker');
+      if (ticker) ticker.textContent = State.latestLog;
       const pb = document.getElementById('phaseBanner');
-      pb.textContent = State.phaseBannerText || '▶ 進行中';
-      pb.className = `text-[11px] sm:text-xs font-black tracking-wide truncate ${State.phaseBannerClass}`;
+      if (pb) {
+        // 中央のアイドル表示（「誰のターン」等）が出ている時は左上の重複表示を隠す
+        const showTopBanner = !!State.stack;
+        pb.textContent = State.phaseBannerText || '▶ 進行中';
+        pb.className = `${showTopBanner ? '' : 'hidden '}text-[11px] sm:text-xs font-black tracking-wide truncate ${State.phaseBannerClass}`;
+      }
 
       renderPhaseLamps();
       renderOpponents();
@@ -6876,10 +6829,7 @@
       const leaderId = getLeaderId();
 
       // ターゲット選択中の候補ID＆想定ダメージを把握
-      const pickerVisible = !document.getElementById('targetPickerBar').classList.contains('hidden');
-      const pickableIds = pickerVisible
-        ? Array.from(document.querySelectorAll('#targetPickerButtons button')).map(b => parseInt(b.dataset.tid, 10))
-        : [];
+      const pickableIds = Array.isArray(State.pickableTargetIds) ? State.pickableTargetIds : [];
       const selCard = viewing.hand ? viewing.hand.find(c => c.uid === State.selectedCardUid) : null;
       const estDmg = State.phase === 'override' && State.stack ? State.stack.dmg : (selCard && selCard.dmg ? selCard.dmg : 0);
 
@@ -6936,7 +6886,7 @@
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-1">
                 <span class="text-[11px] font-black truncate ${p.alive ? 'text-white' : 'text-rose-200/75 line-through'}">${escapeHtml(p.name)}</span>
-                <span class="text-[9px] font-bold shrink-0 ${p.alive ? 'text-slate-400' : 'text-rose-400 font-black'}">${p.alive ? `🃏${cardCount}` : '脱落'}</span>
+                ${!p.alive ? '<span class="text-[9px] font-black shrink-0 text-rose-400">脱落</span>' : ''}
               </div>
               <div class="flex items-center justify-between gap-1.5 mt-1">
                 <div class="hp-track flex-1 h-1.5">
@@ -7096,15 +7046,11 @@
           const shown = items.slice(-6);
           chainTrail.innerHTML = shown.map((it, idx) => {
             const rs = ROLE_STYLE[it.role] || ROLE_STYLE.override;
-            const z = 10 + idx;
-            const overlap = idx === 0 ? '' : '-mt-0.5';
-            return `
-              <div class="${overlap} w-full flex items-center gap-1 rounded-md border ${rs.top} bg-gradient-to-r ${rs.color} px-1.5 py-0.5 shadow-[0_3px_10px_rgba(0,0,0,0.65)]" style="z-index:${z}">
-                <span class="text-[11px] leading-none shrink-0">${it.icon}</span>
-                <div class="min-w-0 flex-1 leading-tight text-left">
-                  <div class="text-[7.5px] font-bold text-white/85 truncate">${escapeHtml(it.who)}</div>
-                  <div class="text-[9px] font-black text-amber-100 truncate">${escapeHtml(it.act)}</div>
-                </div>
+            const sep = idx === 0 ? '' : '<span class="text-[9px] text-amber-300/75 font-black shrink-0">▶</span>';
+            return `${sep}
+              <div class="shrink-0 inline-flex items-center gap-1 rounded-md border ${rs.top} bg-gradient-to-r ${rs.color} px-1.5 py-0.5 shadow-[0_2px_6px_rgba(0,0,0,0.5)]">
+                <span class="text-[10px] leading-none shrink-0">${it.icon}</span>
+                <span class="text-[9px] font-black text-white whitespace-nowrap">${escapeHtml(it.who)}:${escapeHtml(it.act)}</span>
               </div>
             `;
           }).join('');
