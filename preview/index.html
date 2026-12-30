@@ -1427,7 +1427,7 @@
     <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-4 sm:py-6 gap-3 relative">
       <!-- バージョン表示（画面右下） -->
       <div class="version-tag select-none">
-        v3.8-pre
+        v3.9-pre
       </div>
 
       <!-- タイトルロゴ -->
@@ -1478,13 +1478,24 @@
           <div>
             <div class="flex items-center justify-between mb-1.5 px-0.5">
               <span class="eyebrow">参加人数（自分＋AI）</span>
-              <span id="soloCountLabel" class="text-[11px] font-black text-amber-300">5人カオス乱闘</span>
             </div>
-            <div class="seg grid-cols-4">
-              <button onclick="setSoloCount(2)" data-sc="2" class="sc-btn seg-btn font-num text-xs">2人</button>
-              <button onclick="setSoloCount(3)" data-sc="3" class="sc-btn seg-btn font-num text-xs">3人</button>
-              <button onclick="setSoloCount(4)" data-sc="4" class="sc-btn seg-btn font-num text-xs">4人</button>
-              <button onclick="setSoloCount(5)" data-sc="5" class="sc-btn seg-btn font-num text-xs is-active">5人</button>
+            <div class="seg grid-cols-7">
+              <button onclick="setSoloCount(2)" data-sc="2" class="sc-btn seg-btn font-num text-xs !px-0">2</button>
+              <button onclick="setSoloCount(3)" data-sc="3" class="sc-btn seg-btn font-num text-xs !px-0">3</button>
+              <button onclick="setSoloCount(4)" data-sc="4" class="sc-btn seg-btn font-num text-xs !px-0">4</button>
+              <button onclick="setSoloCount(5)" data-sc="5" class="sc-btn seg-btn font-num text-xs !px-0 is-active">5</button>
+              <button onclick="setSoloCount(6)" data-sc="6" class="sc-btn seg-btn font-num text-xs !px-0">6</button>
+              <button onclick="setSoloCount(7)" data-sc="7" class="sc-btn seg-btn font-num text-xs !px-0">7</button>
+              <button onclick="setSoloCount(8)" data-sc="8" class="sc-btn seg-btn font-num text-xs !px-0">8</button>
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5 px-0.5">
+              <span class="eyebrow">ルール</span>
+            </div>
+            <div class="seg grid-cols-2">
+              <button onclick="setSoloTeamMode(false)" data-stm="0" class="stm-btn seg-btn text-xs is-active">個人戦</button>
+              <button onclick="setSoloTeamMode(true)" data-stm="1" class="stm-btn seg-btn text-xs" style="--accent:#fb7185">🔴 vs 🔵 チーム戦</button>
             </div>
           </div>
 
@@ -1600,18 +1611,25 @@
           <div id="hostSwitchReminder" class="hidden"></div>
         </div>
 
-        <!-- 参加メンバー枠（最大5名） -->
+        <!-- 参加メンバー枠（最大8名） -->
         <div class="space-y-2">
           <div class="flex items-center justify-between px-0.5">
             <span class="eyebrow">参加プレイヤー</span>
-            <span id="roomCountBadge" class="chip chip-cyan font-num">1 / 5</span>
+            <span id="roomCountBadge" class="chip chip-cyan font-num">1 / 8</span>
           </div>
-          <div id="roomMembersList" class="space-y-1.5"></div>
+          <div id="roomMembersList" class="space-y-1.5 max-h-[38dvh] overflow-y-auto thin-scroll pr-0.5"></div>
         </div>
 
         <!-- ホスト専用ルール設定 -->
         <div id="hostSettingsBox" class="hidden well rounded-2xl p-3 space-y-2.5">
           <div class="eyebrow">ルール設定</div>
+          <div class="flex items-center justify-between text-xs gap-2">
+            <span class="font-bold text-slate-300">ルール</span>
+            <div class="seg seg-sm grid-cols-2">
+              <button onclick="setRoomSetting('teamMode', false)" data-tm="0" class="tm-opt seg-btn is-active">個人戦</button>
+              <button onclick="setRoomSetting('teamMode', true)" data-tm="1" class="tm-opt seg-btn" style="--accent:#fb7185">チーム戦</button>
+            </div>
+          </div>
           <div class="flex items-center justify-between text-xs gap-2">
             <span class="font-bold text-slate-300">初期HP</span>
             <div class="seg seg-sm grid-cols-3">
@@ -2001,12 +2019,17 @@
       }
     };
 
+    const MAX_PLAYERS = 8;
     const AVATAR_POOL = ['😎', '😈', '🦊', '🦁', '👾', '🐸', '🐯', '👻', '🤖', '🐙', '🦄', '🐼'];
     const AI_PROFILES = [
       { name: 'AI 狂犬',   avatar: '🐺', trait: 'berserk',   tag: '倍率魔',  lines: ['もっと燃えろォ！', '倍率盛っちゃうよ？', '消し飛べ！！', 'うわやりすぎたw'] },
       { name: 'AI 策士',   avatar: '🦊', trait: 'tactician', tag: '1位狙い', lines: ['1位を潰すのが定石', '悪いが押し付ける', '計算通りだ', '読み切った…！'] },
       { name: 'AI 博打王', avatar: '🤡', trait: 'gambler',   tag: '50%狂',   lines: ['ヒャッハー50%！', '確率なんて関係ねぇ', '外れたら笑え！', '脳汁出るぅ！！'] },
-      { name: 'AI 鉄壁',   avatar: '🐢', trait: 'cautious',  tag: '慎重派',  lines: ['こっちに来るな…', '今は様子見だ', '反射してやる！', '危なかった…'] }
+      { name: 'AI 鉄壁',   avatar: '🐢', trait: 'cautious',  tag: '慎重派',  lines: ['こっちに来るな…', '今は様子見だ', '反射してやる！', '危なかった…'] },
+      { name: 'AI 影刃',   avatar: '🥷', trait: 'berserk',   tag: '奇襲',    lines: ['背後をもらった', '逃がさない', '一閃！', '読まれたか…'] },
+      { name: 'AI 氷結',   avatar: '🦉', trait: 'cautious',  tag: '冷静',    lines: ['落ち着いていく', 'そこは通さない', '予測済みだ', 'まずいな…'] },
+      { name: 'AI 雷帝',   avatar: '🐯', trait: 'gambler',   tag: '豪腕',    lines: ['まとめて吹き飛べ', '勝負だ！', '雷撃いくぞ', 'くっ…！'] },
+      { name: 'AI 妖術',   avatar: '🐙', trait: 'tactician', tag: '攪乱',    lines: ['面白くなってきた', 'そっちに転嫁だ', '計画通り', '油断したな'] }
     ];
 
     // ---------- 1. サウンドエンジン（Tone.js / 外部URLなし） ----------
@@ -2429,8 +2452,9 @@
     const LobbyCfg = {
       tab: 'online',       // 'online' | 'solo' | 'local'
       soloCount: 5,
+      soloTeamMode: false,
       localCount: 3,
-      localNames: ['プレイヤー1', 'プレイヤー2', 'プレイヤー3', 'プレイヤー4', 'プレイヤー5']
+      localNames: ['プレイヤー1', 'プレイヤー2', 'プレイヤー3', 'プレイヤー4', 'プレイヤー5', 'プレイヤー6', 'プレイヤー7', 'プレイヤー8']
     };
 
     const Net = {
@@ -2443,7 +2467,7 @@
       conns: new Map(),    // host用: peerId -> { conn, playerId, name, avatar }
       hostConn: null,      // guest用: DataConnection
       members: [],         // 待合室メンバー一覧 [{ peerId, name, avatar, isHost }]
-      settings: { startHp: 50, overrideSec: 7, fillAi: true, aiCount: 1 },
+      settings: { startHp: 50, overrideSec: 7, fillAi: true, aiCount: 1, teamMode: false, memberTeams: {} },
       clockOffset: 0,      // guest用: serverNow - Date.now()
       lastEmoteAt: 0,
       connectingTimer: null,
@@ -2575,6 +2599,42 @@
       return State.players.filter(p => p.alive);
     }
 
+    function isEnemy(a, b) {
+      if (!a || !b) return false;
+      if (a.id === b.id) return false;
+      if (State.teamMode && a.team && b.team) return a.team !== b.team;
+      return true;
+    }
+
+    function getAliveEnemiesOf(player) {
+      return getAlivePlayers().filter(p => isEnemy(player, p));
+    }
+
+    function teamBadgeHtml(team, compact = false) {
+      if (!team) return '';
+      if (team === 'red') {
+        return `<span class="px-1 rounded text-[8.5px] font-black bg-rose-500/25 border border-rose-400/70 text-rose-200 shrink-0">${compact ? '赤' : '🔴赤'}</span>`;
+      }
+      return `<span class="px-1 rounded text-[8.5px] font-black bg-sky-500/25 border border-sky-400/70 text-sky-200 shrink-0">${compact ? '青' : '🔵青'}</span>`;
+    }
+
+    function checkMatchWinner() {
+      const alive = getAlivePlayers();
+      if (State.teamMode) {
+        const aliveTeams = new Set(alive.map(p => p.team).filter(Boolean));
+        if (aliveTeams.size <= 1) {
+          const winTeam = aliveTeams.values().next().value || (alive[0] && alive[0].team) || 'red';
+          const rep = alive.find(p => p.team === winTeam) || State.players.find(p => p.team === winTeam) || State.players[0];
+          return { winner: rep, winTeam };
+        }
+        return null;
+      }
+      if (alive.length <= 1) {
+        return { winner: alive[0] || State.players[0], winTeam: null };
+      }
+      return null;
+    }
+
     function getLeaderId() {
       const alive = getAlivePlayers();
       if (!alive.length) return -1;
@@ -2681,7 +2741,15 @@
       document.querySelectorAll('.sc-btn').forEach(b => {
         b.classList.toggle('is-active', parseInt(b.dataset.sc, 10) === n);
       });
-      document.getElementById('soloCountLabel').textContent = n === 5 ? '5人カオス乱闘' : n === 2 ? 'ガチ心理1on1' : `${n}人バトル`;
+    }
+
+    function setSoloTeamMode(enabled) {
+      SoundFX.init();
+      SoundFX.playClick();
+      LobbyCfg.soloTeamMode = !!enabled;
+      document.querySelectorAll('.stm-btn').forEach(b => {
+        b.classList.toggle('is-active', (b.dataset.stm === '1') === LobbyCfg.soloTeamMode);
+      });
     }
 
     function setLocalCount(n) {
@@ -3698,7 +3766,7 @@
         avatar: Profile.avatar,
         isHost: true
       }];
-      Net.settings = { startHp: 50, overrideSec: 7, fillAi: true, aiCount: 1 };
+      Net.settings = { startHp: 50, overrideSec: 7, fillAi: true, aiCount: 1, teamMode: false, memberTeams: {} };
       State.phase = 'room';
       startNetHeartbeat();
       requestScreenWakeLock();
@@ -3969,8 +4037,8 @@
               }
               return;
             }
-            if (Net.members.length >= 5) {
-              safeSend(conn, { type: 'ERR', msg: '部屋が満員です（最大5人）' });
+            if (Net.members.length >= MAX_PLAYERS) {
+              safeSend(conn, { type: 'ERR', msg: `部屋が満員です（最大${MAX_PLAYERS}人）` });
               setTimeout(() => { try { conn.close(); } catch {} }, 350);
               return;
             }
@@ -4583,6 +4651,7 @@
         State.phaseBannerClass = msg.phaseBannerClass || 'text-cyan-300';
         State.idleMain = msg.idleMain || '';
         State.idleSub = msg.idleSub || '';
+        State.teamMode = !!msg.teamMode;
         State.overrideEndsAt = msg.overrideEndsAt || 0;
         State.overrideMaxMs = msg.overrideMaxMs || 5000;
         State.overrideIntroLock = !!msg.overrideIntroLock;
@@ -4704,6 +4773,7 @@
         phaseBannerClass: State.phaseBannerClass,
         idleMain: State.idleMain,
         idleSub: State.idleSub,
+        teamMode: !!State.teamMode,
         overrideEndsAt: State.overrideEndsAt,
         overrideMaxMs: State.overrideMaxMs,
         overrideIntroLock: !!State.overrideIntroLock,
