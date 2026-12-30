@@ -4815,18 +4815,33 @@
     }
 
     function getEffectiveAiCount() {
-      const maxAi = Math.max(0, 5 - Net.members.length);
+      const maxAi = Math.max(0, MAX_PLAYERS - Net.members.length);
       const raw = typeof Net.settings.aiCount === 'number'
         ? Net.settings.aiCount
         : (Net.settings.fillAi ? maxAi : 0);
       return Math.max(0, Math.min(raw, maxAi));
     }
 
+    function getMemberTeam(peerId, slotIdx) {
+      if (!Net.settings.memberTeams) Net.settings.memberTeams = {};
+      return Net.settings.memberTeams[peerId] || (slotIdx % 2 === 0 ? 'red' : 'blue');
+    }
+
+    function toggleMemberTeam(peerId, slotIdx) {
+      if (!Net.isHost) return;
+      SoundFX.playClick();
+      if (!Net.settings.memberTeams) Net.settings.memberTeams = {};
+      const cur = getMemberTeam(peerId, slotIdx);
+      Net.settings.memberTeams[peerId] = cur === 'red' ? 'blue' : 'red';
+      broadcastLobby();
+      renderRoomLobby();
+    }
+
     function setRoomSetting(key, value) {
       if (!Net.isHost) return;
       SoundFX.playClick();
       if (key === 'aiCount') {
-        const clamped = Math.max(0, Math.min(4, parseInt(value, 10) || 0));
+        const clamped = Math.max(0, Math.min(MAX_PLAYERS - 1, parseInt(value, 10) || 0));
         Net.settings.aiCount = clamped;
         Net.settings.fillAi = clamped > 0;
       } else {
@@ -4838,7 +4853,7 @@
 
     function addAiSlot() {
       if (!Net.isHost) return;
-      const maxAi = Math.max(0, 5 - Net.members.length);
+      const maxAi = Math.max(0, MAX_PLAYERS - Net.members.length);
       const next = Math.min(maxAi, getEffectiveAiCount() + 1);
       setRoomSetting('aiCount', next);
     }
@@ -4852,9 +4867,10 @@
     function renderRoomLobby() {
       document.getElementById('displayRoomCode').textContent = Net.roomCode || '----';
       document.getElementById('roomRoleLabel').textContent = Net.isHost ? 'HOST LOBBY' : 'GUEST LOBBY';
-      const maxAi = Math.max(0, 5 - Net.members.length);
+      const maxAi = Math.max(0, MAX_PLAYERS - Net.members.length);
       const effectiveAi = getEffectiveAiCount();
-      document.getElementById('roomCountBadge').textContent = `${Net.members.length + effectiveAi} / 5`;
+      const isTeam = !!Net.settings.teamMode;
+      document.getElementById('roomCountBadge').textContent = `${Net.members.length + effectiveAi} / ${MAX_PLAYERS}`;
       updateRoomSignalUI();
 
       const recBtn = document.getElementById('hostReconnectBtn');
@@ -4864,28 +4880,40 @@
 
       const list = document.getElementById('roomMembersList');
       list.innerHTML = '';
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < MAX_PLAYERS; i++) {
         const m = Net.members[i];
         const slot = document.createElement('div');
+        const slotTeam = isTeam ? (m ? getMemberTeam(m.peerId, i) : (i % 2 === 0 ? 'red' : 'blue')) : null;
         if (m) {
-          slot.className = `flex items-center justify-between px-2.5 py-2 rounded-2xl border ${m.isHost ? 'bg-amber-500/[0.07] border-amber-400/30' : 'bg-white/[0.035] border-cyan-400/25'}`;
+          const teamBorder = isTeam ? (slotTeam === 'red' ? 'border-l-4 border-l-rose-400' : 'border-l-4 border-l-sky-400') : '';
+          slot.className = `flex items-center justify-between px-2.5 py-2 rounded-2xl border ${teamBorder} ${m.isHost ? 'bg-amber-500/[0.07] border-amber-400/30' : 'bg-white/[0.035] border-cyan-400/25'}`;
+          const teamBtn = isTeam
+            ? (Net.isHost
+              ? `<button type="button" onclick="toggleMemberTeam('${escapeHtml(m.peerId)}', ${i})" class="chip ${slotTeam === 'red' ? '!bg-rose-500/25 !border-rose-400/70 !text-rose-200' : '!bg-sky-500/25 !border-sky-400/70 !text-sky-200'} btn-3d">${slotTeam === 'red' ? '🔴赤' : '🔵青'}</button>`
+              : teamBadgeHtml(slotTeam))
+            : '';
           slot.innerHTML = `
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span class="w-9 h-9 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center text-xl shrink-0">${m.avatar}</span>
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center text-lg shrink-0">${m.avatar}</span>
               <span class="text-sm font-black text-white truncate">${escapeHtml(m.name)}</span>
             </div>
-            <span class="chip ${m.isHost ? 'chip-gold' : 'chip-cyan'}">${m.isHost ? '👑 HOST' : '● READY'}</span>
+            <div class="flex items-center gap-1 shrink-0">
+              ${teamBtn}
+              <span class="chip ${m.isHost ? 'chip-gold' : 'chip-cyan'}">${m.isHost ? '👑 HOST' : '● READY'}</span>
+            </div>
           `;
         } else {
           const isAiSlot = (i - Net.members.length) < effectiveAi;
-          slot.className = 'flex items-center justify-between px-2.5 py-2 rounded-2xl bg-black/20 border border-dashed border-white/10';
+          const teamBorder = isTeam && isAiSlot ? (slotTeam === 'red' ? 'border-l-4 border-l-rose-400/80' : 'border-l-4 border-l-sky-400/80') : '';
+          slot.className = `flex items-center justify-between px-2.5 py-2 rounded-2xl bg-black/20 border border-dashed border-white/10 ${teamBorder}`;
           if (Net.isHost) {
             slot.innerHTML = `
-              <div class="flex items-center gap-2.5 min-w-0">
+              <div class="flex items-center gap-2 min-w-0">
                 <button type="button" onclick="${isAiSlot ? 'removeAiSlot()' : 'addAiSlot()'}"
-                  class="w-9 h-9 rounded-xl border ${isAiSlot ? 'border-purple-400/50 bg-purple-500/15 text-purple-200' : 'border-white/25 bg-white/[0.05] text-cyan-300 hover:bg-cyan-500/15'} flex items-center justify-center text-base font-black shrink-0 btn-3d"
+                  class="w-8 h-8 rounded-xl border ${isAiSlot ? 'border-purple-400/50 bg-purple-500/15 text-purple-200' : 'border-white/25 bg-white/[0.05] text-cyan-300 hover:bg-cyan-500/15'} flex items-center justify-center text-sm font-black shrink-0 btn-3d"
                   title="${isAiSlot ? 'タップでAIを削除' : 'タップでAIを追加'}">${isAiSlot ? '🤖' : '＋'}</button>
-                <span class="text-xs font-bold ${isAiSlot ? 'text-purple-300' : 'text-slate-500'}">${isAiSlot ? 'AI（タップで解除）' : '参加待ち…（＋でAI）'}</span>
+                <span class="text-xs font-bold ${isAiSlot ? 'text-purple-300' : 'text-slate-500'}">${isAiSlot ? 'AI' : '参加待ち…（＋でAI）'}</span>
+                ${isAiSlot && isTeam ? teamBadgeHtml(slotTeam) : ''}
               </div>
               ${isAiSlot
                 ? `<button type="button" onclick="removeAiSlot()" class="text-[11px] font-black text-rose-300 px-2 py-0.5 rounded-lg bg-rose-500/15 border border-rose-400/30">✕</button>`
@@ -4893,9 +4921,10 @@
             `;
           } else {
             slot.innerHTML = `
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span class="w-9 h-9 rounded-xl border border-dashed border-white/10 flex items-center justify-center text-base text-slate-600 shrink-0">${isAiSlot ? '🤖' : '＋'}</span>
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-8 h-8 rounded-xl border border-dashed border-white/10 flex items-center justify-center text-sm text-slate-600 shrink-0">${isAiSlot ? '🤖' : '＋'}</span>
                 <span class="text-xs font-bold ${isAiSlot ? 'text-purple-300' : 'text-slate-500'}">${isAiSlot ? 'AI参加予定枠' : '参加待ち…'}</span>
+                ${isAiSlot && isTeam ? teamBadgeHtml(slotTeam) : ''}
               </div>
               <span class="text-[10px] text-slate-600 font-num">SLOT ${i + 1}</span>
             `;
@@ -4914,6 +4943,9 @@
         });
         document.querySelectorAll('.ov-opt').forEach(b => {
           b.classList.toggle('is-active', parseInt(b.dataset.ov, 10) === Net.settings.overrideSec);
+        });
+        document.querySelectorAll('.tm-opt').forEach(b => {
+          b.classList.toggle('is-active', (b.dataset.tm === '1') === !!Net.settings.teamMode);
         });
 
         const canStart = (Net.members.length + effectiveAi) >= 2;
@@ -5180,6 +5212,7 @@
       SoundFX.playAttackDeclare();
 
       State.mode = 'solo';
+      State.teamMode = !!LobbyCfg.soloTeamMode;
       State.isAuthoritative = true;
       State.players = [];
       State.hpTrails = {};
@@ -5187,12 +5220,14 @@
 
       State.players.push({
         id: 0, name: getMyDisplayName(), avatar: Profile.avatar, isAI: false, trait: 'human', tag: 'YOU',
+        team: State.teamMode ? 'red' : null,
         hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
       });
       for (let i = 1; i < LobbyCfg.soloCount; i++) {
         const prof = AI_PROFILES[(i - 1) % AI_PROFILES.length];
         State.players.push({
           id: i, name: prof.name, avatar: prof.avatar, isAI: true, trait: prof.trait, tag: prof.tag,
+          team: State.teamMode ? (i % 2 === 0 ? 'red' : 'blue') : null,
           hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
         });
       }
@@ -5227,6 +5262,7 @@
       SoundFX.playAttackDeclare();
 
       State.mode = 'online';
+      State.teamMode = !!Net.settings.teamMode;
       State.isAuthoritative = true;
       State.players = [];
       State.hpTrails = {};
@@ -5239,6 +5275,7 @@
           id: idx, name: m.name, avatar: m.avatar, isAI: false, trait: 'human',
           originalClientId: m.isHost ? '' : m.peerId,
           tag: m.isHost ? 'HOST' : `P${idx + 1}`,
+          team: State.teamMode ? getMemberTeam(m.peerId, idx) : null,
           hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
         });
         if (!m.isHost && Net.conns.has(m.peerId)) {
@@ -5248,10 +5285,12 @@
 
       // 指定人数ぶんAI補充
       const addAiCount = getEffectiveAiCount();
-      for (let aiIdx = 0; aiIdx < addAiCount && State.players.length < 5; aiIdx++) {
+      for (let aiIdx = 0; aiIdx < addAiCount && State.players.length < MAX_PLAYERS; aiIdx++) {
+        const slotIdx = State.players.length;
         const prof = AI_PROFILES[aiIdx % AI_PROFILES.length];
         State.players.push({
-          id: State.players.length, name: prof.name, avatar: prof.avatar, isAI: true, trait: prof.trait, tag: prof.tag,
+          id: slotIdx, name: prof.name, avatar: prof.avatar, isAI: true, trait: prof.trait, tag: prof.tag,
+          team: State.teamMode ? (slotIdx % 2 === 0 ? 'red' : 'blue') : null,
           hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
         });
       }
@@ -5354,9 +5393,9 @@
     // ---------- 10. ホスト権威ゲームループ ----------
     async function runTurnLoop(sid, overrideSec) {
       while (sid === State.sessionId) {
-        const alive = getAlivePlayers();
-        if (alive.length <= 1) {
-          finishMatch(alive[0] || State.players[0]);
+        const winState = checkMatchWinner();
+        if (winState) {
+          finishMatch(winState.winner, winState.winTeam);
           return;
         }
 
@@ -5450,10 +5489,10 @@
           await executeMainAction(current, act.card, act.targetId, overrideSec, sid);
         }
 
-        const aliveAfter = getAlivePlayers();
-        if (aliveAfter.length <= 1) {
+        const winAfter = checkMatchWinner();
+        if (winAfter) {
           await sleep(320, sid);
-          finishMatch(aliveAfter[0] || current);
+          finishMatch(winAfter.winner, winAfter.winTeam);
           return;
         }
 
@@ -5474,8 +5513,8 @@
 
         if (card.steal) {
           targetObj = State.players[targetId];
-          if (!targetObj || !targetObj.alive || targetObj.id === actor.id) {
-            targetObj = getAlivePlayers().find(p => p.id !== actor.id) || null;
+          if (!targetObj || !targetObj.alive || !isEnemy(actor, targetObj)) {
+            targetObj = getAliveEnemiesOf(actor)[0] || null;
           }
           if (targetObj && targetObj.hand && targetObj.hand.length > 0 && actor.hand.length < 10) {
             const pickIdx = Math.floor(Math.random() * targetObj.hand.length);
@@ -5565,10 +5604,10 @@
       // 全体攻撃対応
       const isAoe = !!card.aoe;
       let target = State.players[targetId];
-      if (!isAoe && (!target || !target.alive || target.id === actor.id)) {
-        target = getAlivePlayers().find(p => p.id !== actor.id) || actor;
+      if (!isAoe && (!target || !target.alive || !isEnemy(actor, target))) {
+        target = getAliveEnemiesOf(actor)[0] || actor;
       }
-      const aoeTargetIds = isAoe ? getAlivePlayers().filter(p => p.id !== actor.id).map(p => p.id) : [];
+      const aoeTargetIds = isAoe ? getAliveEnemiesOf(actor).map(p => p.id) : [];
 
       State.stack = {
         attackerId: actor.id,
@@ -6515,7 +6554,7 @@
     function chooseAIMainAction(ai) {
       if (!ai.hand || ai.hand.length === 0) refillHand(ai);
       if (!ai.hand || ai.hand.length === 0) return null;
-      const aliveEnemies = getAlivePlayers().filter(p => p.id !== ai.id);
+      const aliveEnemies = getAliveEnemiesOf(ai);
       if (aliveEnemies.length === 0) return { card: ai.hand[0], targetId: ai.id };
       const leaderId = getLeaderId();
 
@@ -6657,7 +6696,7 @@
           dispatchMainAction(card, player.id);
           return;
         }
-        const enemies = getAlivePlayers().filter(p => p.id !== player.id);
+        const enemies = getAliveEnemiesOf(player);
         if (enemies.length === 1) {
           dispatchMainAction(card, enemies[0].id);
         } else {
@@ -6673,13 +6712,7 @@
           }
         }
       } else if (State.phase === 'override' && State.overrideIntroLock) {
-        guideText = '⚡ 割り込みタイム開始！';
-        guideCls = 'guide-pill tone-amber';
-        actArea.innerHTML += `
-          <button disabled class="btn-3d action-btn act-pass">
-            開始待ち…
-          </button>
-        `;
+        return;
       } else if (State.phase === 'override') {
         if (!player.alive) return;
         if (card.type !== 'override') {
@@ -7092,7 +7125,9 @@
         ? 'shrink-0 grid grid-cols-2 gap-1.5'
         : others.length === 3
           ? 'shrink-0 grid grid-cols-3 gap-1.5'
-          : 'shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-1.5';
+          : others.length === 4
+            ? 'shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-1.5'
+            : 'shrink-0 grid grid-cols-4 gap-1';
 
       grid.innerHTML = '';
       others.forEach(p => {
@@ -7113,7 +7148,8 @@
 
         const el = document.createElement('div');
         el.onclick = () => onOpponentCardTap(p.id);
-        el.className = `rival ${
+        const teamBorder = State.teamMode ? (p.team === 'red' ? 'border-l-[3px] border-l-rose-400' : 'border-l-[3px] border-l-sky-400') : '';
+        el.className = `rival ${teamBorder} ${
           !p.alive
             ? 'dead-card-overlay opacity-75'
             : isPickable
@@ -7141,7 +7177,7 @@
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-1">
                 <span class="text-[11px] font-black truncate ${p.alive ? 'text-white' : 'text-rose-200/75 line-through'}">${escapeHtml(p.name)}</span>
-                ${!p.alive ? '<span class="text-[9px] font-black shrink-0 text-rose-400">脱落</span>' : ''}
+                <span class="flex items-center gap-0.5 shrink-0">${State.teamMode ? teamBadgeHtml(p.team, true) : ''}${!p.alive ? '<span class="text-[9px] font-black text-rose-400">脱落</span>' : ''}</span>
               </div>
               <div class="flex items-center justify-between gap-1.5 mt-1">
                 <div class="hp-track flex-1 h-1.5">
@@ -7415,7 +7451,8 @@
       }
 
       const isLeader = getLeaderId() === p.id && p.alive;
-      document.getElementById('selfName').textContent = `${p.name}${isLeader ? ' 👑' : ''}${!p.alive ? ' (脱落)' : ''}`;
+      const selfTeamTag = State.teamMode && p.team ? (p.team === 'red' ? ' 🔴赤' : ' 🔵青') : '';
+      document.getElementById('selfName').textContent = `${p.name}${selfTeamTag}${isLeader ? ' 👑' : ''}${!p.alive ? ' (脱落)' : ''}`;
       document.getElementById('selfHpText').textContent = `${p.hp}/${p.maxHp}`;
 
       const pct = Math.max(0, (p.hp / p.maxHp) * 100);
@@ -7455,13 +7492,7 @@
           guideText = `${activeP ? activeP.name : '相手'} が選択中…`;
         }
       } else if (State.phase === 'override' && State.overrideIntroLock) {
-        guideText = '⚡ 割り込みタイム開始！';
-        guideCls = 'guide-pill tone-amber';
-        actArea.innerHTML += `
-          <button disabled class="btn-3d action-btn act-pass">
-            開始待ち…
-          </button>
-        `;
+        return;
       } else if (State.phase === 'override') {
         const iPassed = State.passedOverrideIds.has(p.id);
         const hasOvr = p.alive && p.hand.some(c => c.type === 'override');
@@ -7626,11 +7657,17 @@
     }
 
     // ---------- 18. 決着＆リザルト画面 ----------
-    function finishMatch(winner) {
+    function finishMatch(winner, winTeam = null) {
       State.phase = 'gameover';
       clearOverrideTimer();
 
       const ranked = [...State.players].sort((a, b) => {
+        if (winTeam) {
+          const aWin = a.team === winTeam;
+          const bWin = b.team === winTeam;
+          if (aWin && !bWin) return -1;
+          if (!aWin && bWin) return 1;
+        }
         if (a.alive && !b.alive) return -1;
         if (!a.alive && b.alive) return 1;
         return b.elimOrder - a.elimOrder;
@@ -7640,9 +7677,11 @@
         winnerId: winner.id,
         winnerName: winner.name,
         winnerAvatar: winner.avatar,
+        winTeam: winTeam || null,
+        teamMode: !!State.teamMode,
         maxDmg: State.stats.maxDmg,
         maxChain: State.stats.maxChain,
-        ranked: ranked.map(p => ({ id: p.id, name: p.name, avatar: p.avatar, alive: p.alive, hp: p.hp }))
+        ranked: ranked.map(p => ({ id: p.id, name: p.name, avatar: p.avatar, team: p.team || null, alive: p.alive, hp: p.hp }))
       };
 
       broadcastEvent({ kind: 'SFX', sound: 'victory' });
@@ -7654,7 +7693,10 @@
     function showGameResultScreen(res) {
       State.lastResult = res;
       const myId = State.mode === 'online' ? Net.myPlayerId : 0;
-      const isMyWin = State.mode === 'local' ? true : (res.winnerId === myId);
+      const myPlayer = State.players[myId];
+      const isMyWin = res.winTeam
+        ? !!(myPlayer && myPlayer.team === res.winTeam)
+        : (State.mode === 'local' ? true : (res.winnerId === myId));
 
       if (State.mode !== 'local') {
         if (isMyWin) State.record.streak++;
@@ -7663,9 +7705,14 @@
       }
 
       document.getElementById('resultIcon').textContent = isMyWin ? '👑' : '💀';
-      document.getElementById('resultTitle').textContent = State.mode === 'local'
-        ? `${res.winnerAvatar} ${res.winnerName} 優勝!`
-        : (isMyWin ? 'VICTORY!!' : `${res.winnerName} の勝利`);
+      if (res.winTeam) {
+        const teamLabel = res.winTeam === 'red' ? '🔴 赤チーム' : '🔵 青チーム';
+        document.getElementById('resultTitle').textContent = `${teamLabel} 勝利！`;
+      } else {
+        document.getElementById('resultTitle').textContent = State.mode === 'local'
+          ? `${res.winnerAvatar} ${res.winnerName} 優勝!`
+          : (isMyWin ? 'VICTORY!!' : `${res.winnerName} の勝利`);
+      }
 
       let badge = 'オーバーライドの挑戦者';
       if (res.maxDmg >= 48) badge = '💥 数値破壊の魔王（48ダメ超え）';
@@ -7682,6 +7729,7 @@
           <div class="flex items-center gap-2.5 font-black text-white min-w-0">
             <span class="w-6 h-6 rounded-full flex items-center justify-center font-num text-[10px] shrink-0 ${i === 0 ? 'bg-amber-400 text-slate-950' : i === 1 ? 'bg-slate-300 text-slate-900' : i === 2 ? 'bg-orange-700 text-orange-100' : 'bg-white/10 text-slate-400'}">${i + 1}</span>
             <span class="text-base leading-none shrink-0">${p.avatar}</span>
+            ${p.team ? teamBadgeHtml(p.team, true) : ''}
             <span class="truncate">${escapeHtml(p.name)}</span>
           </div>
           <span class="font-num font-bold shrink-0 ${p.alive ? 'text-emerald-400' : 'text-slate-500'}">${p.alive ? `HP ${p.hp}` : 'KO'}</span>
