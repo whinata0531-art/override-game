@@ -1154,15 +1154,15 @@
 
     @keyframes cutin-slide {
       0% { transform: translateX(-118%) skewX(-12deg); opacity: 0; }
-      28% { transform: translateX(0%) skewX(-12deg); opacity: 1; }
-      72% { transform: translateX(0%) skewX(-12deg); opacity: 1; }
+      25% { transform: translateX(0%) skewX(-12deg); opacity: 1; }
+      75% { transform: translateX(0%) skewX(-12deg); opacity: 1; }
       100% { transform: translateX(118%) skewX(-12deg); opacity: 0; }
     }
     .cutin-active {
-      animation: cutin-slide 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: cutin-slide 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     .phase-cutin-active {
-      animation: cutin-slide 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: cutin-slide 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     /* ターゲット選択中の相手カード強調 */
@@ -1715,20 +1715,20 @@
         <div id="cardStageOverlay" class="hidden absolute top-1.5 right-1.5 pointer-events-none z-30 flex items-start justify-end max-w-[52%] sm:max-w-[44%]"></div>
 
         <!-- 確率ルーレットオーバーレイ -->
-        <div id="rouletteBox" class="hidden absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-1.5 z-40 border-2 border-amber-400/85 shadow-2xl px-3 transition-all duration-150">
+        <div id="rouletteBox" class="hidden absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-2 z-40 border-2 border-amber-400/85 shadow-2xl px-3 transition-all duration-150">
           <div id="rouletteChanceBadge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300 text-amber-200 text-[10px] font-black tracking-[0.18em] animate-pulse">⚡ CHANCE UP</div>
-          <div class="flex items-center justify-between w-11/12 max-w-xs gap-2">
-            <div id="rouletteLabel" class="text-xs font-black tracking-[0.06em] text-amber-300 truncate">抽選中...</div>
-            <div id="roulettePctLive" class="font-num font-black text-xs px-1.5 py-0.5 rounded bg-black/60 border border-white/15 text-slate-200 shrink-0">--%</div>
-          </div>
-          <div id="rouletteSubDesc" class="text-[10.5px] font-bold text-cyan-200/95 text-center leading-tight max-w-xs truncate"></div>
-          <div class="w-11/12 max-w-xs h-6 bg-slate-900 rounded-full overflow-visible border border-slate-500/80 relative shadow-[inset_0_2px_8px_rgba(0,0,0,0.85)]">
-            <div class="absolute inset-0 rounded-full overflow-hidden">
-              <div id="rouletteSuccessZone" class="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 opacity-90 shadow-[0_0_16px_rgba(16,185,129,0.5)]"></div>
-              <div class="absolute inset-0 pointer-events-none opacity-30" style="background-image: repeating-linear-gradient(90deg, rgba(255,255,255,0.65) 0px, rgba(255,255,255,0.65) 1px, transparent 1px, transparent 10%);"></div>
+          <span id="rouletteLabel" class="hidden" aria-hidden="true"></span>
+          <div id="rouletteSubDesc" class="text-lg sm:text-2xl font-black tracking-tight text-center leading-tight text-amber-200 drop-shadow-[0_0_16px_rgba(255,184,0,0.8)] max-w-full px-1"></div>
+          <div class="flex items-center gap-2 w-11/12 max-w-xs">
+            <div class="flex-1 h-6 bg-slate-900 rounded-full overflow-visible border border-slate-500/80 relative shadow-[inset_0_2px_8px_rgba(0,0,0,0.85)]">
+              <div class="absolute inset-0 rounded-full overflow-hidden">
+                <div id="rouletteSuccessZone" class="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 opacity-90 shadow-[0_0_16px_rgba(16,185,129,0.5)]"></div>
+                <div class="absolute inset-0 pointer-events-none opacity-30" style="background-image: repeating-linear-gradient(90deg, rgba(255,255,255,0.65) 0px, rgba(255,255,255,0.65) 1px, transparent 1px, transparent 10%);"></div>
+              </div>
+              <div id="rouletteThresholdMarker" class="absolute -top-1 -bottom-1 w-0.5 bg-amber-300 shadow-[0_0_8px_rgba(251,191,36,0.95)] pointer-events-none z-10" style="left:50%"></div>
+              <div id="rouletteNeedle" class="absolute -top-1.5 -bottom-1.5 w-2 rounded-full bg-white shadow-[0_0_14px_#fff,0_0_4px_#00e5ff] z-20" style="left:0%"></div>
             </div>
-            <div id="rouletteThresholdMarker" class="absolute -top-1 -bottom-1 w-0.5 bg-amber-300 shadow-[0_0_8px_rgba(251,191,36,0.95)] pointer-events-none z-10" style="left:50%"></div>
-            <div id="rouletteNeedle" class="absolute -top-1.5 -bottom-1.5 w-2 rounded-full bg-white shadow-[0_0_14px_#fff,0_0_4px_#00e5ff] z-20" style="left:0%"></div>
+            <div id="roulettePctLive" class="font-num font-black text-xs px-1.5 py-1 rounded-lg bg-black/65 border border-amber-300/40 text-amber-200 shrink-0 min-w-[42px] text-center">--%</div>
           </div>
           <div id="rouletteResultText" class="font-num font-black text-xl text-white">・・・</div>
         </div>
@@ -5283,7 +5283,7 @@
           updateIdle(`${current.name} のターン`, '');
           renderAll();
           broadcastSync();
-          await announcePhaseTransition('PHASE 01 // MAIN', `⚔️ ${current.name} のターン`, 'from-cyan-600 via-sky-600 to-blue-700', 1700, sid);
+          await announcePhaseTransition('PHASE 01 // MAIN', `⚔️ ${current.name} のターン`, 'from-cyan-600 via-sky-600 to-blue-700', 1350, sid);
         }
 
         if (current.isAI || (State.mode === 'online' && !isPlayerSeatConnected(current))) {
@@ -5546,7 +5546,7 @@
       updateBanner('⚡ 割り込みタイム！', 'text-amber-300');
       renderAll();
       broadcastSync();
-      await announcePhaseTransition('PHASE 02 // OVERRIDE', '⚡ 割り込みタイム！', 'from-amber-500 via-orange-600 to-rose-600', 1750, sid);
+      await announcePhaseTransition('PHASE 02 // OVERRIDE', '⚡ 割り込みタイム！', 'from-amber-500 via-orange-600 to-rose-600', 1400, sid);
 
       State.overrideIntroLock = false;
       const eligibles = getEligibleOverrideHumanIds();
@@ -5882,7 +5882,7 @@
           'PHASE 03 // DEFENSE',
           st.aoe ? '🛡️ 防御フェーズ' : `🛡️ ${defTarget ? defTarget.name : ''} 防御フェーズ`,
           'from-indigo-600 via-purple-600 to-cyan-600',
-          1700,
+          1350,
           sid
         );
       }
@@ -6104,7 +6104,7 @@
         hasProb ? 'PHASE 04 // ROULETTE' : 'PHASE 04 // IMPACT',
         hasProb ? '🎰 抽選タイム！！' : '💥 攻撃発動！！',
         hasProb ? 'from-amber-500 via-fuchsia-600 to-purple-700' : 'from-rose-600 via-red-600 to-amber-600',
-        1650,
+        1300,
         sid
       );
       const targetCheck = State.players[st.targetId];
@@ -6205,7 +6205,14 @@
 
       lbl.textContent = isLethal ? `💀 ${label}` : isBig ? `🔥 ${label}` : label;
       const subDescEl = document.getElementById('rouletteSubDesc');
-      if (subDescEl) subDescEl.textContent = tm.subDesc || '';
+      if (subDescEl) {
+        subDescEl.textContent = tm.subDesc || label;
+        subDescEl.className = isLethal
+          ? 'text-lg sm:text-2xl font-black tracking-tight text-center leading-tight rainbow-text drop-shadow-[0_0_20px_rgba(255,46,95,0.9)] max-w-full px-1'
+          : isBig
+            ? 'text-lg sm:text-2xl font-black tracking-tight text-center leading-tight text-amber-200 drop-shadow-[0_0_18px_rgba(255,184,0,0.9)] max-w-full px-1'
+            : 'text-base sm:text-xl font-black tracking-tight text-center leading-tight text-white drop-shadow-[0_0_14px_rgba(0,229,255,0.75)] max-w-full px-1';
+      }
       zone.style.width = `${chance}%`;
       if (marker) marker.style.left = `${chance}%`;
       if (pctLive) {
@@ -6803,7 +6810,7 @@
       void bar.offsetWidth;
       bar.classList.add(fast ? 'phase-cutin-active' : 'cutin-active');
       clearTimeout(layer._t);
-      layer._t = setTimeout(() => layer.classList.add('hidden'), 1700);
+      layer._t = setTimeout(() => layer.classList.add('hidden'), 1400);
     }
 
     function triggerFlash(color) {
