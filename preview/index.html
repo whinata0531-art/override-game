@@ -1954,7 +1954,7 @@
       <div class="text-sm font-black text-white" id="confirmModalText">対戦を終了してロビーに戻りますか？</div>
       <div class="grid grid-cols-2 gap-2">
         <button onclick="closeConfirmModal()" class="btn btn-secondary py-2.5 rounded-xl text-xs">続ける</button>
-        <button onclick="confirmBackToLobby()" class="btn btn-3d py-2.5 rounded-xl text-xs text-white bg-gradient-to-b from-rose-500 to-rose-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]">戻る</button>
+        <button onclick="confirmBackToLobby()" class="btn btn-3d py-2.5 rounded-xl text-xs text-white bg-gradient-to-b from-rose-500 to-rose-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]">退出</button>
       </div>
     </div>
   </div>
@@ -2734,7 +2734,7 @@
               try { m.client.reconnect(); } catch {}
             } else if (!m.subscribed) {
               try {
-                m.client.subscribe(myTopic, { qos: 1 }, (err) => {
+                m.client.subscribe(myTopic, { qos: 0 }, (err) => {
                   if (!err && m.client.connected) {
                     m.connected = true;
                     m.subscribed = true;
