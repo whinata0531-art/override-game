@@ -4,6 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#06070d">
+  <meta name="application-name" content="OVERRIDE">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="OVERRIDE">
+  <link rel="icon" type="image/svg+xml" href="../icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
   <title>OVERRIDE — 割り込み数値改変バトル</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -1439,8 +1448,12 @@
     <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-4 sm:py-6 gap-3 relative">
       <!-- バージョン表示（画面右下） -->
       <div class="version-tag select-none">
-        v4.1
+        v4.2-pre
       </div>
+      <!-- タイトル画面BGM切替（右上） -->
+      <button id="titleBgmBtn" onclick="toggleTitleBgm()" class="icon-btn fixed top-3 right-3 z-20 px-2.5" title="BGM ON/OFF" aria-label="BGM切替">
+        🎵<span class="icon-label">BGM</span>
+      </button>
 
       <!-- タイトルロゴ -->
       <header class="text-center space-y-1 w-full max-w-md">
@@ -1539,12 +1552,22 @@
           </div>
 
           <div class="space-y-3">
+            <!-- 合言葉でかんたん接続 -->
+            <div class="flex gap-2">
+              <input id="passphraseInput" type="text" maxlength="16" placeholder="合言葉（例: りんご）" autocomplete="off"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();joinByPassphrase();}"
+                class="field flex-1 min-w-0 px-3 py-2.5 text-center font-black text-sm text-amber-200">
+              <button id="passphraseBtn" onclick="joinByPassphrase()" class="btn btn-primary btn-3d px-4 rounded-xl text-xs shrink-0">
+                🔑 合流
+              </button>
+            </div>
+
             <!-- 部屋を作る -->
             <div class="grid grid-cols-2 gap-2">
-              <button id="createRoomBtn" onclick="createOnlineRoom()" class="btn btn-online btn-3d w-full py-3.5 rounded-2xl text-sm tracking-wider">
+              <button id="createRoomBtn" onclick="createOnlineRoom()" class="btn btn-online btn-3d w-full py-3 rounded-2xl text-xs tracking-wider">
                 🏠 部屋を作る
               </button>
-              <button id="randomMatchBtn" onclick="startRandomMatch()" class="btn btn-primary btn-3d w-full py-3.5 rounded-2xl text-sm tracking-wider">
+              <button id="randomMatchBtn" onclick="startRandomMatch()" class="btn btn-secondary btn-3d w-full py-3 rounded-2xl text-xs tracking-wider">
                 🎲 ランダム
               </button>
             </div>
@@ -1592,6 +1615,7 @@
         <!-- 戦績ミニバー & ルール -->
         <div class="flex items-center justify-between gap-2 pt-3 border-t border-white/[0.06]">
           <div class="flex items-center gap-1.5 flex-wrap">
+            <button onclick="openStatsModal()" class="stat-chip hover:border-cyan-400/60 hover:text-cyan-200 transition-colors cursor-pointer">📊 戦歴</button>
             <span class="stat-chip">🔥 連勝 <b id="lobbyStreak" class="font-num text-amber-400">0</b></span>
             <span class="stat-chip">💥 最高 <b id="lobbyMaxDmg" class="font-num text-rose-400">0</b></span>
           </div>
@@ -1961,6 +1985,45 @@
         <button onclick="closeLogDrawer()" class="icon-btn !rounded-full" aria-label="閉じる">✕</button>
       </div>
       <div id="logDrawerBody" class="overflow-y-auto thin-scroll space-y-1 text-xs text-slate-300 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 戦歴モーダル ==================== -->
+  <div id="statsModal" class="modal-backdrop fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-2 sm:p-4" onclick="if(event.target===this) closeStatsModal()">
+    <div class="sheet w-full max-w-sm glass-panel rounded-[28px] p-4 pt-2.5 sm:pt-4 space-y-3">
+      <div class="sheet-handle"></div>
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-black text-white">📊 戦歴レコード</h3>
+        <button onclick="closeStatsModal()" class="icon-btn !rounded-full" aria-label="閉じる">✕</button>
+      </div>
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="well rounded-2xl py-2.5">
+          <div class="text-[10px] font-bold text-slate-400">対戦数</div>
+          <div id="statMatches" class="font-num font-black text-xl text-white mt-0.5">0</div>
+        </div>
+        <div class="well rounded-2xl py-2.5">
+          <div class="text-[10px] font-bold text-slate-400">勝利数</div>
+          <div id="statWins" class="font-num font-black text-xl text-emerald-400 mt-0.5">0</div>
+        </div>
+        <div class="well rounded-2xl py-2.5">
+          <div class="text-[10px] font-bold text-slate-400">勝率</div>
+          <div id="statWinRate" class="font-num font-black text-xl text-cyan-300 mt-0.5">0%</div>
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="well rounded-2xl py-2.5">
+          <div class="text-[10px] font-bold text-slate-400">現在連勝</div>
+          <div id="statStreak" class="font-num font-black text-xl text-amber-400 mt-0.5">0</div>
+        </div>
+        <div class="well rounded-2xl py-2.5">
+          <div class="text-[10px] font-bold text-slate-400">最高ダメ</div>
+          <div id="statBestDmg" class="font-num font-black text-xl text-rose-400 mt-0.5">0</div>
+        </div>
+        <div class="well rounded-2xl py-2.5">
+          <div class="text-[10px] font-bold text-slate-400">最大連鎖</div>
+          <div id="statBestChain" class="font-num font-black text-xl text-purple-300 mt-0.5">0</div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -2606,7 +2669,10 @@
       stats: { maxDmg: 0, maxChain: 0 },
       record: {
         streak: parseInt(SafeStore.get('ovr_streak', '0'), 10) || 0,
-        bestDmg: parseInt(SafeStore.get('ovr_bestDmg', '0'), 10) || 0
+        bestDmg: parseInt(SafeStore.get('ovr_bestDmg', '0'), 10) || 0,
+        matches: parseInt(SafeStore.get('ovr_matches', '0'), 10) || 0,
+        wins: parseInt(SafeStore.get('ovr_wins', '0'), 10) || 0,
+        bestChain: parseInt(SafeStore.get('ovr_bestChain', '0'), 10) || 0
       },
       // ローカルUI演出用
       hpTrails: {},        // playerId -> percent
@@ -3000,6 +3066,137 @@
       if (name !== 'game') {
         updateAmbientVignette();
       }
+      if (typeof syncTitleBgmState === 'function') syncTitleBgmState(name);
+    }
+
+    // ---------- タイトルBGM（Tone.js シンセ・外部ファイル不要） ----------
+    const TitleBGM = {
+      enabled: SafeStore.get('ovr_bgm', '1') !== '0',
+      playing: false,
+      timer: null,
+      step: 0,
+      synth: null,
+      pad: null,
+      bass: null,
+      onTitle: true
+    };
+
+    function updateTitleBgmBtn() {
+      const btn = document.getElementById('titleBgmBtn');
+      if (!btn) return;
+      const active = TitleBGM.enabled && SoundFX.enabled;
+      btn.classList.toggle('is-muted', !active);
+      btn.title = active ? 'BGM ON（タップでOFF）' : 'BGM OFF（タップでON）';
+    }
+
+    function stopTitleBgm() {
+      if (TitleBGM.timer) { clearInterval(TitleBGM.timer); TitleBGM.timer = null; }
+      TitleBGM.playing = false;
+    }
+
+    async function startTitleBgm() {
+      if (TitleBGM.playing || !TitleBGM.onTitle || !TitleBGM.enabled || !SoundFX.enabled) return;
+      if (typeof Tone === 'undefined') return;
+      try {
+        if (Tone.context && Tone.context.state !== 'running') {
+          await Tone.start().catch(() => {});
+        }
+        if (!Tone.context || Tone.context.state !== 'running') return;
+        if (!TitleBGM.synth) {
+          TitleBGM.synth = new Tone.Synth({
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.015, decay: 0.14, sustain: 0.08, release: 0.25 }
+          }).toDestination();
+          TitleBGM.synth.volume.value = -20;
+          TitleBGM.pad = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'sine' },
+            envelope: { attack: 0.45, decay: 0.3, sustain: 0.5, release: 1.0 }
+          }).toDestination();
+          TitleBGM.pad.volume.value = -26;
+          TitleBGM.bass = new Tone.MonoSynth({
+            oscillator: { type: 'sawtooth' },
+            filter: { type: 'lowpass', frequency: 320 },
+            envelope: { attack: 0.02, decay: 0.2, sustain: 0.3, release: 0.3 }
+          }).toDestination();
+          TitleBGM.bass.volume.value = -24;
+        }
+        const arp = ['A4', 'C5', 'E5', 'G5', 'F4', 'A4', 'C5', 'E5', 'C4', 'E4', 'G4', 'B4', 'G4', 'B4', 'D5', 'F5'];
+        const chords = [
+          ['A3', 'C4', 'E4'],
+          ['F3', 'A3', 'C4'],
+          ['C3', 'E3', 'G3'],
+          ['G3', 'B3', 'D4']
+        ];
+        const bases = ['A2', 'F2', 'C2', 'G2'];
+        TitleBGM.playing = true;
+        TitleBGM.step = 0;
+        TitleBGM.timer = setInterval(() => {
+          if (!TitleBGM.onTitle || !TitleBGM.enabled || !SoundFX.enabled || !TitleBGM.synth) {
+            stopTitleBgm();
+            return;
+          }
+          try {
+            const s = TitleBGM.step % 16;
+            const bar = Math.floor(s / 4);
+            TitleBGM.synth.triggerAttackRelease(arp[s], '8n');
+            if (s % 4 === 0) {
+              TitleBGM.pad.triggerAttackRelease(chords[bar], '1m');
+              TitleBGM.bass.triggerAttackRelease(bases[bar], '2n');
+            }
+            TitleBGM.step++;
+          } catch {}
+        }, 250);
+      } catch {}
+    }
+
+    function syncTitleBgmState(screenName) {
+      TitleBGM.onTitle = (screenName === 'title');
+      if (TitleBGM.onTitle && TitleBGM.enabled && SoundFX.enabled) startTitleBgm();
+      else stopTitleBgm();
+      updateTitleBgmBtn();
+    }
+
+    function toggleTitleBgm() {
+      TitleBGM.enabled = !TitleBGM.enabled;
+      SafeStore.set('ovr_bgm', TitleBGM.enabled ? '1' : '0');
+      if (TitleBGM.enabled) {
+        if (!SoundFX.enabled) {
+          SoundFX.enabled = true;
+          const sBtn = document.getElementById('soundToggleBtn');
+          if (sBtn) { sBtn.textContent = '🔊'; sBtn.classList.remove('is-muted'); }
+        }
+        startTitleBgm();
+      } else {
+        stopTitleBgm();
+      }
+      updateTitleBgmBtn();
+    }
+
+    document.addEventListener('pointerdown', () => {
+      if (TitleBGM.onTitle && TitleBGM.enabled && SoundFX.enabled && !TitleBGM.playing) {
+        startTitleBgm();
+      }
+    }, { passive: true });
+
+    // ---------- 戦歴モーダル ----------
+    function openStatsModal() {
+      SoundFX.init();
+      SoundFX.playClick();
+      const m = State.record.matches || 0;
+      const w = State.record.wins || 0;
+      const rate = m > 0 ? Math.round((w / m) * 100) : 0;
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      set('statMatches', m);
+      set('statWins', w);
+      set('statWinRate', `${rate}%`);
+      set('statStreak', State.record.streak || 0);
+      set('statBestDmg', State.record.bestDmg || 0);
+      set('statBestChain', `${State.record.bestChain || 0}連`);
+      document.getElementById('statsModal')?.classList.remove('hidden');
+    }
+
+    function closeStatsModal() {
+      document.getElementById('statsModal')?.classList.add('hidden');
     }
 
     function openRulesModal(tab = 'rules') {
@@ -3015,11 +3212,21 @@
       document.getElementById('guideTabRules').classList.toggle('is-active', isRules);
       document.getElementById('guideTabCards').classList.toggle('is-active', !isRules);
     }
+    let _dexDeckMode = 'normal';
+    function setEncyclopediaDeck(mode) {
+      _dexDeckMode = mode === 'boss' ? 'boss' : 'normal';
+      const pane = document.getElementById('guidePaneCards');
+      if (pane) pane.dataset.rendered = '';
+      renderCardEncyclopedia();
+    }
+
     function renderCardEncyclopedia() {
       const pane = document.getElementById('guidePaneCards');
       if (!pane || pane.dataset.rendered === '1') return;
       pane.dataset.rendered = '1';
-      const totalWeight = CARD_DB.reduce((s, c) => s + (c.weight || 1), 0);
+      const isBossDeck = _dexDeckMode === 'boss' && typeof BOSS_CARD_DB !== 'undefined';
+      const activeDb = isBossDeck ? BOSS_CARD_DB : CARD_DB;
+      const totalWeight = activeDb.reduce((s, c) => s + (c.weight || 1), 0);
       const groups = [
         { type: 'attack',   title: '⚔️ 攻撃（赤）',   bar: 'bg-rose-500',    color: 'text-rose-300 border-rose-500/35 bg-rose-950/30' },
         { type: 'support',  title: '🧪 補助（緑）',   bar: 'bg-emerald-400', color: 'text-emerald-300 border-emerald-500/35 bg-emerald-950/30' },
@@ -3028,14 +3235,21 @@
       ];
 
       const ratioData = groups.map(g => {
-        const w = CARD_DB.filter(c => c.type === g.type).reduce((s, c) => s + (c.weight || 1), 0);
+        const w = activeDb.filter(c => c.type === g.type).reduce((s, c) => s + (c.weight || 1), 0);
         return { ...g, pct: (w / totalWeight) * 100 };
       });
 
-      const headerHtml = `
+      const deckSwitchHtml = `
+        <div class="seg seg-sm grid-cols-2 mb-1">
+          <button type="button" onclick="setEncyclopediaDeck('normal')" class="seg-btn ${!isBossDeck ? 'is-active' : ''}">📦 通常カード (${CARD_DB.length})</button>
+          <button type="button" onclick="setEncyclopediaDeck('boss')" class="seg-btn ${isBossDeck ? 'is-active' : ''}" style="--accent:#fbbf24">👑 魔王カード (${typeof BOSS_CARD_DB !== 'undefined' ? BOSS_CARD_DB.length : 0})</button>
+        </div>
+      `;
+
+      const headerHtml = deckSwitchHtml + `
         <div class="p-3 rounded-2xl well space-y-1.5">
           <div class="flex items-center justify-between text-[10px] font-black text-slate-300">
-            <span>📦 デッキ排出率（全${CARD_DB.length}種）</span>
+            <span>${isBossDeck ? '👑 魔王デッキ排出率' : '📦 通常デッキ排出率'}（全${activeDb.length}種）</span>
             <span class="text-slate-500">合計 100%</span>
           </div>
           <div class="w-full h-2.5 rounded-full overflow-hidden flex bg-slate-800">
@@ -3048,7 +3262,7 @@
       `;
 
       pane.innerHTML = headerHtml + groups.map(g => {
-        const items = CARD_DB.filter(c => c.type === g.type);
+        const items = activeDb.filter(c => c.type === g.type);
         return `
           <div class="space-y-1 pt-1">
             <div class="text-[11px] font-black ${g.color.split(' ')[0]}">${g.title}</div>
@@ -4073,10 +4287,92 @@
       Net.isPublicMatch = false;
     }
 
-    function startPublicMatchAdvertise() {
+    // 合言葉正規化＆ハッシュ化（同じ合言葉なら友達同士ですぐ合流）
+    function normalizePassphrase(raw) {
+      return String(raw || '').trim().toLowerCase().replace(/\s+/g, '');
+    }
+    function hashPassphrase(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(36);
+    }
+
+    let _mmPassHash = '';
+    async function joinByPassphrase() {
+      SoundFX.init();
+      SoundFX.playClick();
+      if (_mmSearching) return;
+      const input = document.getElementById('passphraseInput');
+      const phrase = normalizePassphrase(input ? input.value : '');
+      if (!phrase) {
+        showToast('合言葉を入力してください');
+        return;
+      }
+      const pHash = hashPassphrase(phrase);
+      if (typeof mqtt === 'undefined') {
+        showToast('通信エラー：再読み込みしてください');
+        return;
+      }
+      _mmSearching = true;
+      const btn = document.getElementById('passphraseBtn');
+      const prevTxt = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '🔍 接続中'; }
+
+      let foundCode = '';
+      const scanClients = [];
+      const donePromise = new Promise(resolve => {
+        const timer = setTimeout(() => resolve(''), 2400);
+        WSS_BROKERS.forEach(url => {
+          try {
+            const c = mqtt.connect(url, { clientId: `ovr_pps_${Math.random().toString(36).slice(2, 10)}`, clean: true, reconnectPeriod: 0, connectTimeout: 4000 });
+            c.on('connect', () => {
+              try { c.subscribe(MM_TOPIC, { qos: 0 }); } catch {}
+            });
+            c.on('message', (topic, buf) => {
+              if (foundCode) return;
+              try {
+                const msg = JSON.parse(buf.toString());
+                if (msg && msg.type === 'PASS_AD' && msg.passHash === pHash && /^\d{4}$/.test(msg.code) && (Date.now() - (msg.ts || 0) < 12000) && (msg.members || 0) < (msg.max || 8)) {
+                  foundCode = msg.code;
+                  clearTimeout(timer);
+                  resolve(foundCode);
+                }
+              } catch {}
+            });
+            c.on('error', () => {});
+            scanClients.push(c);
+          } catch {}
+        });
+      });
+
+      const code = await donePromise;
+      scanClients.forEach(c => { try { c.end(true); } catch {} });
+      if (btn) { btn.disabled = false; btn.textContent = prevTxt; }
+      _mmSearching = false;
+
+      if (code) {
+        const codeInput = document.getElementById('joinCodeInput');
+        if (codeInput) codeInput.value = code;
+        joinOnlineRoom();
+      } else {
+        _mmPassHash = pHash;
+        await createOnlineRoom();
+        setTimeout(() => {
+          if (Net.active && Net.isHost && State.phase === 'room') {
+            startPublicMatchAdvertise(pHash);
+          }
+        }, 400);
+      }
+    }
+
+    function startPublicMatchAdvertise(passHash = '') {
       stopPublicMatchAdvertise();
       if (!Net.isHost || !Net.roomCode || typeof mqtt === 'undefined') return;
       Net.isPublicMatch = true;
+      const adType = passHash ? 'PASS_AD' : 'HOST_AD';
       const publishAd = () => {
         if (!Net.active || !Net.isHost || State.phase !== 'room') {
           stopPublicMatchAdvertise();
@@ -4085,7 +4381,8 @@
         const maxSlots = typeof getMaxPlayersForRoom === 'function' ? getMaxPlayersForRoom() : MAX_PLAYERS;
         if (Net.members.length >= maxSlots) return;
         const payload = JSON.stringify({
-          type: 'HOST_AD',
+          type: adType,
+          passHash: passHash || undefined,
           code: Net.roomCode,
           members: Net.members.length,
           max: maxSlots,
@@ -5203,6 +5500,11 @@
                   title="${isAiSlot ? 'タップでAIを削除' : 'タップでAIを追加'}">${isAiSlot ? '🤖' : '＋'}</button>
                 <span class="text-xs font-bold ${isAiSlot ? 'text-purple-300' : 'text-slate-500'}">${isAiSlot ? 'AI' : '参加待ち…（＋でAI）'}</span>
                 ${isAiSlot && isTeam ? teamBadgeHtml(slotTeam) : ''}
+                ${isAiSlot && isBossRule
+                  ? (Net.isHost
+                    ? `<button type="button" onclick="setRoomBossPeer('__AI__')" class="chip ${(Net.settings.bossPeerId === '__AI__' && (i - Net.members.length) === 0) ? '!bg-amber-500/30 !border-amber-400/80 !text-amber-200' : '!bg-emerald-500/20 !border-emerald-400/60 !text-emerald-200'} btn-3d">${(Net.settings.bossPeerId === '__AI__' && (i - Net.members.length) === 0) ? '👑ボス' : '討伐'}</button>`
+                    : teamBadgeHtml((Net.settings.bossPeerId === '__AI__' && (i - Net.members.length) === 0) ? 'boss' : 'hunter'))
+                  : ''}
               </div>
               ${isAiSlot
                 ? `<button type="button" onclick="removeAiSlot()" class="text-[11px] font-black text-rose-300 px-2 py-0.5 rounded-lg bg-rose-500/15 border border-rose-400/30">✕</button>`
@@ -5616,13 +5918,27 @@
       // 指定人数ぶんAI補充
       const maxSlots = State.bossMode ? 6 : MAX_PLAYERS;
       const addAiCount = getEffectiveAiCount();
+      const bossIsAi = State.bossMode && bossPeerId === '__AI__';
       for (let aiIdx = 0; aiIdx < addAiCount && State.players.length < maxSlots; aiIdx++) {
         const slotIdx = State.players.length;
+        const isAiBoss = bossIsAi && aiIdx === 0;
         const prof = AI_PROFILES[aiIdx % AI_PROFILES.length];
         State.players.push({
-          id: slotIdx, name: prof.name, avatar: prof.avatar, isAI: true, isBoss: false, trait: prof.trait, tag: prof.tag,
-          team: State.bossMode ? 'hunter' : (State.teamMode ? (slotIdx % 2 === 0 ? 'red' : 'blue') : null),
+          id: slotIdx,
+          name: isAiBoss ? '魔王オーバーロード' : prof.name,
+          avatar: isAiBoss ? '👿' : prof.avatar,
+          isAI: true,
+          isBoss: isAiBoss,
+          trait: isAiBoss ? 'berserk' : prof.trait,
+          tag: isAiBoss ? 'BOSS' : prof.tag,
+          team: State.bossMode ? (isAiBoss ? 'boss' : 'hunter') : (State.teamMode ? (slotIdx % 2 === 0 ? 'red' : 'blue') : null),
           hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
+        });
+      }
+      if (bossIsAi && !State.players.some(p => p.isBoss) && State.players.length < maxSlots) {
+        State.players.push({
+          id: State.players.length, name: '魔王オーバーロード', avatar: '👿', isAI: true, isBoss: true, trait: 'berserk', tag: 'BOSS',
+          team: 'boss', hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
         });
       }
 
@@ -6198,7 +6514,17 @@
 
           if (!ai.alive && !ai.curseUsed) {
             if (State.stack.dmg >= 8 && Math.random() < 0.45) {
-              applyCurseOverride(ai, Math.random() < 0.6 ? 'mul2' : 'randomTarget');
+              const tgt = State.players[State.stack.targetId];
+              const isAllyTarget = !!(tgt && (tgt.id === ai.id || isAlly(ai, tgt)));
+              if (isAllyTarget) {
+                // 味方が狙われている時は強化呪い(×1.5)を絶対にせず、敵への転嫁のみ
+                if (!State.stack.aoe && getAliveEnemiesOf(ai).length > 0) {
+                  applyCurseOverride(ai, 'randomTarget');
+                }
+              } else {
+                // 敵が狙われている時は味方に飛ばさないよう×1.5のみ
+                applyCurseOverride(ai, 'mul2');
+              }
             }
             return;
           }
@@ -6353,7 +6679,10 @@
         State.stack.dmg = Math.min(999, Math.ceil(State.stack.dmg * 1.5));
         label = '呪い×1.5';
       } else {
-        const alive = getAlivePlayers().filter(p => p.id !== State.stack.targetId);
+        const enemiesOnly = getAliveEnemiesOf(actor).filter(p => p.id !== State.stack.targetId);
+        const alive = ((State.teamMode || State.bossMode) && enemiesOnly.length > 0)
+          ? enemiesOnly
+          : getAlivePlayers().filter(p => p.id !== State.stack.targetId);
         if (!State.stack.aoe && alive.length > 0) {
           const picked = alive[Math.floor(Math.random() * alive.length)];
           State.stack.targetId = picked.id;
@@ -6972,16 +7301,22 @@
       if (!ovrCards.length || !State.stack) return null;
       const st = State.stack;
       const leaderId = getLeaderId();
-      const others = getAlivePlayers().filter(p => p.id !== ai.id && p.id !== st.targetId);
+      const attacker = State.players[st.attackerId];
+      const target = State.players[st.targetId];
+      const isTeamOrBoss = !!(State.teamMode || State.bossMode);
+      const isAllyTargeted = isTeamOrBoss && !!(target && (target.id === ai.id || isAlly(ai, target) || (st.aoe && (st.aoeTargetIds || []).some(id => id === ai.id || isAlly(ai, State.players[id])))));
+      const isAllyAttacking = isTeamOrBoss && !!(attacker && (attacker.id === ai.id || isAlly(ai, attacker)));
+      const enemyOthers = getAliveEnemiesOf(ai).filter(p => p.id !== st.targetId);
+      const safeOthers = isTeamOrBoss ? enemyOthers : getAlivePlayers().filter(p => p.id !== ai.id && p.id !== st.targetId);
 
-      // 自分が狙われている時は「対象変更」「目くらまし」「÷2減衰」を最優先！
-      if (!st.aoe && st.targetId === ai.id) {
-        const redir = ovrCards.find(c => c.op === 'redirect');
-        if (redir && others.length > 0) {
-          const dest = (leaderId !== -1 && leaderId !== ai.id && leaderId !== st.targetId)
-            ? State.players[leaderId]
-            : others[Math.floor(Math.random() * others.length)];
-          return { card: redir, newTargetId: dest.id };
+      // 自分または味方が狙われている時は「妨害・回避系（敵への対象変更・目くらまし・半減）」のみ！増幅は絶対NG！
+      if (isAllyTargeted || (!st.aoe && st.targetId === ai.id)) {
+        if (!st.aoe) {
+          const redir = ovrCards.find(c => c.op === 'redirect');
+          if (redir && safeOthers.length > 0) {
+            const dest = safeOthers[Math.floor(Math.random() * safeOthers.length)];
+            return { card: redir, newTargetId: dest.id };
+          }
         }
         const blind = ovrCards.find(c => c.op === 'accDown');
         if (blind && st.acc >= 50) return { card: blind, newTargetId: null };
@@ -6990,19 +7325,19 @@
         return null;
       }
 
-      // 他人の大ダメージを面白半分に妨害することも
-      if (st.dmg >= 28 && ai.trait === 'cautious') {
+      // チーム戦・ボス戦で味方が攻撃している時は、味方の邪魔（半減・目くらまし・転嫁）は絶対NG！
+      if (!isAllyAttacking && st.dmg >= 28 && ai.trait === 'cautious' && !isTeamOrBoss) {
         const half = ovrCards.find(c => c.op === 'halfDmg');
         if (half && Math.random() < 0.55) return { card: half, newTargetId: null };
       }
 
-      // 命中が低い攻撃には「必中ロック」を使うことがある
+      // 命中が低い攻撃（敵への攻撃）には「必中ロック」を使うことがある
       if (st.acc <= 65 && st.targetId !== ai.id && Math.random() < 0.55) {
         const sure = ovrCards.find(c => c.op === 'sureHit');
         if (sure) return { card: sure, newTargetId: null };
       }
 
-      let urge = 0.28;
+      let urge = isAllyAttacking ? 0.52 : 0.28;
       if (!st.aoe && st.targetId === leaderId) urge += 0.34;
       if (st.aoe) urge += 0.2;
       if (ai.trait === 'berserk') urge += 0.28;
@@ -7021,7 +7356,7 @@
         return { card: pick, newTargetId: null };
       }
 
-      if (!st.aoe) {
+      if (!st.aoe && !isAllyAttacking && !isTeamOrBoss) {
         const redir = ovrCards.find(c => c.op === 'redirect');
         if (redir && leaderId !== -1 && leaderId !== ai.id && leaderId !== st.targetId && st.dmg >= 12) {
           return { card: redir, newTargetId: leaderId };
@@ -8217,9 +8552,20 @@
         : (State.mode === 'local' ? true : (res.winnerId === myId));
 
       if (State.mode !== 'local') {
-        if (isMyWin) State.record.streak++;
-        else State.record.streak = 0;
+        State.record.matches = (State.record.matches || 0) + 1;
+        if (isMyWin) {
+          State.record.streak++;
+          State.record.wins = (State.record.wins || 0) + 1;
+        } else {
+          State.record.streak = 0;
+        }
+        if ((res.maxChain || 0) > (State.record.bestChain || 0)) {
+          State.record.bestChain = res.maxChain || 0;
+        }
+        SafeStore.set('ovr_matches', State.record.matches);
+        SafeStore.set('ovr_wins', State.record.wins);
         SafeStore.set('ovr_streak', State.record.streak);
+        SafeStore.set('ovr_bestChain', State.record.bestChain);
       }
 
       document.getElementById('resultIcon').textContent = isMyWin ? '👑' : '💀';

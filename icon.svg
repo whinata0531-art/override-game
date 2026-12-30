@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="20%" r="85%">
+      <stop offset="0%" stop-color="#1e1640"/>
+      <stop offset="55%" stop-color="#0b0e1e"/>
+      <stop offset="100%" stop-color="#05060c"/>
+    </radialGradient>
+    <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00e5ff"/>
+      <stop offset="50%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#ff2e5f"/>
+    </linearGradient>
+    <linearGradient id="bladeCyan" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="55%" stop-color="#00e5ff"/>
+      <stop offset="100%" stop-color="#e0f2fe"/>
+    </linearGradient>
+    <linearGradient id="bladeRose" x1="100%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#a855f7"/>
+      <stop offset="55%" stop-color="#ff2e5f"/>
+      <stop offset="100%" stop-color="#ffe4e6"/>
+    </linearGradient>
+    <linearGradient id="goldHilt" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="35%" stop-color="#00e5ff" stop-opacity="0.75"/>
+      <stop offset="70%" stop-color="#a855f7" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#a855f7" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- 背景 -->
+  <rect x="0" y="0" width="512" height="512" rx="108" fill="url(#bgGrad)"/>
+  <rect x="18" y="18" width="476" height="476" rx="92" fill="none" stroke="url(#borderGrad)" stroke-width="10" opacity="0.9"/>
+
+  <!-- クロスソード（小サイズでも潰れない極太シルエット） -->
+  <g filter="url(#glow)">
+    <!-- 左下→右上: シアンブレード -->
+    <polygon points="154,320 364,86 410,92 404,138 190,356" fill="url(#bladeCyan)"/>
+    <!-- 中心エッジライン -->
+    <line x1="176" y1="334" x2="394" y2="108" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+    <!-- 鍔（シアン側） -->
+    <rect x="108" y="294" width="116" height="24" rx="12" transform="rotate(45 166 306)" fill="url(#goldHilt)"/>
+    <!-- グリップ（シアン側） -->
+    <rect x="78" y="370" width="84" height="26" rx="13" transform="rotate(-45 120 383)" fill="#1e293b" stroke="#00e5ff" stroke-width="5"/>
+
+    <!-- 右下→左上: ローズ＆パープルブレード -->
+    <polygon points="358,320 148,86 102,92 108,138 322,356" fill="url(#bladeRose)"/>
+    <!-- 中心エッジライン -->
+    <line x1="336" y1="334" x2="118" y2="108" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+    <!-- 鍔（ローズ側） -->
+    <rect x="288" y="294" width="116" height="24" rx="12" transform="rotate(-45 346 306)" fill="url(#goldHilt)"/>
+    <!-- グリップ（ローズ側） -->
+    <rect x="350" y="370" width="84" height="26" rx="13" transform="rotate(45 392 383)" fill="#1e293b" stroke="#ff2e5f" stroke-width="5"/>
+  </g>
+
+  <!-- 交差ポイントのエネルギーコア -->
+  <circle cx="256" cy="236" r="68" fill="url(#coreGlow)"/>
+  <polygon points="256,184 268,224 308,236 268,248 256,288 244,248 204,236 244,224" fill="#ffffff"/>
+</svg>
