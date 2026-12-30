@@ -372,20 +372,15 @@
       flex-shrink: 0;
     }
     .ui-icon-tile {
-      width: 44px;
-      height: 44px;
-      border-radius: 999px;
+      width: 100%;
+      height: 100%;
       object-fit: cover;
+      object-position: 50% 82%;
+      transform: scale(1.22);
+      transform-origin: 50% 72%;
+      display: block;
       flex-shrink: 0;
-      border: 1px solid rgba(148, 163, 184, 0.3);
       background: #04081c;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-      transition: transform 0.2s var(--ease-out), box-shadow 0.2s ease, border-color 0.2s ease;
-    }
-    .mode-tile.is-active .ui-icon-tile {
-      transform: scale(1.08);
-      border-color: color-mix(in srgb, var(--accent) 85%, #fff);
-      box-shadow: 0 0 16px -2px var(--accent), 0 6px 16px rgba(0, 0, 0, 0.65);
     }
     .ui-icon-xs, .ui-icon-sm, .ui-icon-md {
       border-radius: 999px;
@@ -574,13 +569,30 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
+      justify-content: center;
+      gap: 4px;
       padding: 0.55rem 0.25rem 0.5rem;
     }
-    .mode-tile .mode-icon { display: inline-flex; align-items: center; justify-content: center; line-height: 1; transition: transform 0.2s var(--ease-out); }
-    .mode-tile .mode-label { font-size: 12px; font-weight: 900; line-height: 1.2; margin-top: 2px; }
-    .mode-tile .mode-sub { font-size: 9.5px; font-weight: 700; opacity: 0.7; line-height: 1.2; }
-    .mode-tile.is-active .mode-icon { transform: scale(1.06); }
+    .mode-tile .mode-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 46px;
+      height: 46px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #04081c;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      line-height: 1;
+      transition: transform 0.2s var(--ease-out), box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .mode-tile .mode-label { font-size: 12px; font-weight: 900; line-height: 1.2; margin-top: 1px; }
+    .mode-tile.is-active .mode-icon {
+      transform: scale(1.06);
+      border-color: color-mix(in srgb, var(--accent) 85%, #fff);
+      box-shadow: 0 0 16px -2px var(--accent), 0 6px 16px rgba(0, 0, 0, 0.65);
+    }
 
     /* =========================================================
        入力
@@ -625,16 +637,40 @@
 
     /* アバター */
     .avatar-btn {
-      width: 52px;
-      height: 52px;
-      border-radius: 16px;
+      width: 56px;
+      height: 56px;
+      border-radius: 999px;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 28px;
-      background: radial-gradient(circle at 30% 25%, rgba(103, 232, 249, 0.35), transparent 60%), linear-gradient(135deg, rgba(6, 182, 212, 0.28), rgba(79, 70, 229, 0.4));
-      border: 1px solid rgba(103, 232, 249, 0.45);
-      box-shadow: 0 8px 20px -10px rgba(6, 182, 212, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      overflow: hidden;
+      padding: 0;
+      background: #04081c;
+      border: 2px solid rgba(103, 232, 249, 0.55);
+      box-shadow: 0 8px 20px -8px rgba(6, 182, 212, 0.8), 0 0 0 2px rgba(124, 58, 237, 0.25);
+    }
+    .player-avatar-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 999px;
+      display: block;
+    }
+    .avatar-grid-item {
+      aspect-ratio: 1 / 1;
+      border-radius: 999px;
+      padding: 2px;
+      overflow: hidden;
+      border: 2px solid rgba(148, 163, 184, 0.25);
+      background: #04081c;
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .avatar-grid-item:hover { transform: scale(1.06); border-color: rgba(103, 232, 249, 0.7); }
+    .avatar-grid-item.is-selected {
+      border-color: #67e8f9;
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.65), 0 0 0 2px rgba(255, 255, 255, 0.55);
+      transform: scale(1.06);
     }
     .avatar-badge {
       position: absolute;
@@ -1572,17 +1608,17 @@
       <!-- ロビーカード -->
       <div class="w-full max-w-md glass-panel panel-blur panel-spec-top rounded-[28px] p-4 sm:p-5 space-y-4">
 
-        <!-- 自分のプロフィール（PLAYER LICENSE仕様） -->
+        <!-- 自分のプロフィール -->
         <div class="license-card flex items-center gap-3">
           <div class="relative shrink-0">
-            <button id="myAvatarCycleBtn" onclick="cycleProfileAvatar()" class="avatar-btn btn-3d" title="タップでアイコン変更" aria-label="アイコンを変更">
-              😎
+            <button id="myAvatarCycleBtn" onclick="openAvatarPicker()" class="avatar-btn btn-3d" title="タップでアイコン選択" aria-label="アイコンを選択">
+              <img src="../assets/avatars/ninja.png" alt="アバター" class="player-avatar-img" decoding="async">
             </button>
-            <span class="avatar-badge" aria-hidden="true">↻</span>
+            <span class="avatar-badge" aria-hidden="true">✎</span>
           </div>
           <div class="flex-1 min-w-0">
             <div class="flex items-center justify-between gap-2 mb-1">
-              <label for="profileNameInput" class="eyebrow !text-cyan-300/90">PLAYER LICENSE</label>
+              <label for="profileNameInput" class="eyebrow !text-cyan-300/90">NAME</label>
               <span id="lobbyRankBadge" class="rank-pill">⚡ ROOKIE</span>
             </div>
             <input id="profileNameInput" type="text" maxlength="10" placeholder="あなた" autocomplete="off"
@@ -1594,19 +1630,16 @@
         <!-- モード切替（3択タイル） -->
         <div class="seg grid-cols-3" role="tablist" aria-label="対戦モード">
           <button id="tabOnline" onclick="switchLobbyTab('online')" class="seg-btn mode-tile is-active" style="--accent:#c4b5fd" role="tab">
-            <span class="mode-icon"><img src="../assets/icons/online_room.png" alt="" class="ui-icon-tile" decoding="async"></span>
-            <span class="mode-label">友達と通信</span>
-            <span class="mode-sub">2〜5人オンライン</span>
+            <span class="mode-icon"><img src="../assets/icons/online_room.png" alt="通信" class="ui-icon-tile" decoding="async"></span>
+            <span class="mode-label">通信</span>
           </button>
           <button id="tabSolo" onclick="switchLobbyTab('solo')" class="seg-btn mode-tile" style="--accent:#67e8f9" role="tab">
-            <span class="mode-icon"><img src="../assets/icons/ai.png" alt="" class="ui-icon-tile" decoding="async"></span>
-            <span class="mode-label">1人＋AI</span>
-            <span class="mode-sub">すぐ遊べる</span>
+            <span class="mode-icon"><img src="../assets/icons/ai.png" alt="AI対戦" class="ui-icon-tile" decoding="async"></span>
+            <span class="mode-label">AI対戦</span>
           </button>
           <button id="tabLocal" onclick="switchLobbyTab('local')" class="seg-btn mode-tile" style="--accent:#fcd34d" role="tab">
-            <span class="mode-icon"><img src="../assets/icons/pass_play.png" alt="" class="ui-icon-tile" decoding="async"></span>
+            <span class="mode-icon"><img src="../assets/icons/pass_play.png" alt="端末回し" class="ui-icon-tile" decoding="async"></span>
             <span class="mode-label">端末回し</span>
-            <span class="mode-sub">1台で交代</span>
           </button>
         </div>
 
@@ -1781,10 +1814,16 @@
               <button onclick="setRoomSetting('overrideSec', 9)" data-ov="9" class="ov-opt seg-btn font-num" style="--accent:#67e8f9">9秒</button>
             </div>
           </div>
-          <label class="flex items-center justify-between text-xs cursor-pointer pt-1 border-t border-white/[0.05]">
-            <span class="font-bold text-slate-300 pt-1.5">空いた枠にAIを入れて盛り上げる</span>
-            <input id="fillAiToggle" type="checkbox" checked onchange="setRoomSetting('fillAi', this.checked)" class="w-4 h-4 mt-1.5 accent-cyan-400">
-          </label>
+          <div class="flex items-center justify-between text-xs gap-2 pt-1 border-t border-white/[0.05]">
+            <span class="font-bold text-slate-300 shrink-0">AI追加人数</span>
+            <div class="seg seg-sm grid-cols-5">
+              <button onclick="setRoomSetting('aiCount', 0)" data-ai="0" class="ai-opt seg-btn font-num" style="--accent:#a78bfa">0</button>
+              <button onclick="setRoomSetting('aiCount', 1)" data-ai="1" class="ai-opt seg-btn font-num is-active" style="--accent:#a78bfa">1</button>
+              <button onclick="setRoomSetting('aiCount', 2)" data-ai="2" class="ai-opt seg-btn font-num" style="--accent:#a78bfa">2</button>
+              <button onclick="setRoomSetting('aiCount', 3)" data-ai="3" class="ai-opt seg-btn font-num" style="--accent:#a78bfa">3</button>
+              <button onclick="setRoomSetting('aiCount', 4)" data-ai="4" class="ai-opt seg-btn font-num" style="--accent:#a78bfa">4</button>
+            </div>
+          </div>
         </div>
 
         <!-- 開始 / 待機アクション -->
@@ -2066,6 +2105,18 @@
 
   </div>
 
+  <!-- ==================== アバター選択モーダル（全16種） ==================== -->
+  <div id="avatarPickerModal" class="modal-backdrop fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-2 sm:p-4" onclick="if(event.target===this) closeAvatarPicker()">
+    <div class="sheet w-full max-w-sm glass-panel rounded-[28px] p-4 pt-2.5 sm:pt-4 space-y-3">
+      <div class="sheet-handle"></div>
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-black text-white">アイコンを選択（全16種）</h3>
+        <button onclick="closeAvatarPicker()" class="icon-btn !rounded-full" aria-label="閉じる">✕</button>
+      </div>
+      <div id="avatarPickerGrid" class="grid grid-cols-4 gap-2.5 max-h-[55dvh] overflow-y-auto thin-scroll p-1"></div>
+    </div>
+  </div>
+
   <!-- ==================== 端末回しプライバシー画面 ==================== -->
   <div id="passDeviceModal" class="modal-backdrop fixed inset-0 bg-slate-950/96 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
     <div class="sheet w-full max-w-xs glass-panel rounded-[28px] p-6 text-center space-y-4" style="border-color: rgba(34,211,238,0.5); box-shadow: 0 0 50px -10px rgba(0,229,255,0.35);">
@@ -2177,12 +2228,18 @@
       }
     };
 
-    const AVATAR_POOL = ['😎', '😈', '🦊', '🦁', '👾', '🐸', '🐯', '👻', '🤖', '🐙', '🦄', '🐼'];
+    const AVATAR_POOL = [
+      'alien', 'bakuchi_ou', 'cat_girl', 'dog',
+      'girl', 'hood', 'jellyfish', 'kyouken',
+      'ninja', 'pirate', 'reaper', 'robot',
+      'sakushi', 'samurai', 'teppeki', 'witch'
+    ];
+    const AVATAR_SET = new Set(AVATAR_POOL);
     const AI_PROFILES = [
-      { name: 'AI 狂犬',   avatar: '🐺', trait: 'berserk',   tag: '倍率魔',  lines: ['もっと燃えろォ！', '倍率盛っちゃうよ？', '消し飛べ！！', 'うわやりすぎたw'] },
-      { name: 'AI 策士',   avatar: '🦊', trait: 'tactician', tag: '1位狙い', lines: ['1位を潰すのが定石', '悪いが押し付ける', '計算通りだ', '読み切った…！'] },
-      { name: 'AI 博打王', avatar: '🤡', trait: 'gambler',   tag: '50%狂',   lines: ['ヒャッハー50%！', '確率なんて関係ねぇ', '外れたら笑え！', '脳汁出るぅ！！'] },
-      { name: 'AI 鉄壁',   avatar: '🐢', trait: 'cautious',  tag: '慎重派',  lines: ['こっちに来るな…', '今は様子見だ', '反射してやる！', '危なかった…'] }
+      { name: 'AI 狂犬',   avatar: 'kyouken',    trait: 'berserk',   tag: '倍率魔',  lines: ['もっと燃えろォ！', '倍率盛っちゃうよ？', '消し飛べ！！', 'うわやりすぎたw'] },
+      { name: 'AI 策士',   avatar: 'sakushi',    trait: 'tactician', tag: '1位狙い', lines: ['1位を潰すのが定石', '悪いが押し付ける', '計算通りだ', '読み切った…！'] },
+      { name: 'AI 博打王', avatar: 'bakuchi_ou', trait: 'gambler',   tag: '50%狂',   lines: ['ヒャッハー50%！', '確率なんて関係ねぇ', '外れたら笑え！', '脳汁出るぅ！！'] },
+      { name: 'AI 鉄壁',   avatar: 'teppeki',    trait: 'cautious',  tag: '慎重派',  lines: ['こっちに来るな…', '今は様子見だ', '反射してやる！', '危なかった…'] }
     ];
 
     // ---------- 1. サウンドエンジン（Tone.js / 外部URLなし） ----------
@@ -2638,10 +2695,18 @@
       return `<div class="${frameCls}"><span class="leading-none">${escapeHtml(iconText)}</span></div>`;
     }
 
+    function avatarHtml(av, cls = 'player-avatar-img', alt = '') {
+      if (av && AVATAR_SET.has(av)) {
+        return `<img src="${assetUrl('avatars/' + av + '.png')}" alt="${escapeHtml(alt)}" class="${cls}" decoding="async">`;
+      }
+      return escapeHtml(av || '😎');
+    }
+
     // ---------- 4. グローバル状態管理 ----------
+    const _savedAvatar = SafeStore.get('ovr_avatar', 'ninja');
     const Profile = {
       name: SafeStore.get('ovr_name', ''),
-      avatar: SafeStore.get('ovr_avatar', '😎')
+      avatar: AVATAR_SET.has(_savedAvatar) ? _savedAvatar : 'ninja'
     };
 
     const LobbyCfg = {
@@ -2661,7 +2726,7 @@
       conns: new Map(),    // host用: peerId -> { conn, playerId, name, avatar }
       hostConn: null,      // guest用: DataConnection
       members: [],         // 待合室メンバー一覧 [{ peerId, name, avatar, isHost }]
-      settings: { startHp: 50, overrideSec: 7, fillAi: true },
+      settings: { startHp: 50, overrideSec: 7, fillAi: true, aiCount: 1 },
       clockOffset: 0,      // guest用: serverNow - Date.now()
       lastEmoteAt: 0,
       connectingTimer: null,
@@ -2836,7 +2901,8 @@
     function initProfileUI() {
       const input = document.getElementById('profileNameInput');
       input.value = Profile.name || '';
-      document.getElementById('myAvatarCycleBtn').textContent = Profile.avatar;
+      const avBtn = document.getElementById('myAvatarCycleBtn');
+      if (avBtn) avBtn.innerHTML = avatarHtml(Profile.avatar, 'player-avatar-img', 'アバター');
       document.getElementById('lobbyStreak').textContent = State.record.streak;
       document.getElementById('lobbyMaxDmg').textContent = State.record.bestDmg;
       const rankEl = document.getElementById('lobbyRankBadge');
@@ -2858,13 +2924,38 @@
       }
     }
 
-    function cycleProfileAvatar() {
+    function openAvatarPicker() {
       SoundFX.init();
       SoundFX.playClick();
+      const grid = document.getElementById('avatarPickerGrid');
+      if (grid) {
+        grid.innerHTML = AVATAR_POOL.map(key => `
+          <button type="button" onclick="selectProfileAvatar('${key}')" class="avatar-grid-item ${Profile.avatar === key ? 'is-selected' : ''}" aria-label="${key}">
+            ${avatarHtml(key, 'player-avatar-img', key)}
+          </button>
+        `).join('');
+      }
+      document.getElementById('avatarPickerModal')?.classList.remove('hidden');
+    }
+
+    function closeAvatarPicker() {
+      document.getElementById('avatarPickerModal')?.classList.add('hidden');
+    }
+
+    function selectProfileAvatar(key) {
+      if (!AVATAR_SET.has(key)) return;
+      SoundFX.init();
+      SoundFX.playClick();
+      Profile.avatar = key;
+      SafeStore.set('ovr_avatar', key);
+      const avBtn = document.getElementById('myAvatarCycleBtn');
+      if (avBtn) avBtn.innerHTML = avatarHtml(key, 'player-avatar-img', 'アバター');
+      closeAvatarPicker();
+    }
+
+    function cycleProfileAvatar() {
       const idx = AVATAR_POOL.indexOf(Profile.avatar);
-      Profile.avatar = AVATAR_POOL[(idx + 1) % AVATAR_POOL.length];
-      SafeStore.set('ovr_avatar', Profile.avatar);
-      document.getElementById('myAvatarCycleBtn').textContent = Profile.avatar;
+      selectProfileAvatar(AVATAR_POOL[(idx + 1) % AVATAR_POOL.length]);
     }
 
     function switchLobbyTab(tab) {
@@ -2912,7 +3003,7 @@
         const row = document.createElement('div');
         row.className = 'field flex items-center gap-2 px-2.5 py-1.5 focus-within:border-cyan-400/70';
         row.innerHTML = `
-          <span class="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center text-base shrink-0">${AVATAR_POOL[i % AVATAR_POOL.length]}</span>
+          <span class="w-7 h-7 rounded-full bg-white/5 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">${avatarHtml(AVATAR_POOL[i % AVATAR_POOL.length])}</span>
           <span class="text-[10px] font-num font-black text-slate-500 shrink-0">P${i + 1}</span>
           <input type="text" maxlength="10" value="${escapeHtml(LobbyCfg.localNames[i])}"
             class="flex-1 min-w-0 bg-transparent text-xs font-bold text-white focus:outline-none"
@@ -3923,7 +4014,7 @@
         avatar: Profile.avatar,
         isHost: true
       }];
-      Net.settings = { startHp: 50, overrideSec: 7, fillAi: true };
+      Net.settings = { startHp: 50, overrideSec: 7, fillAi: true, aiCount: 1 };
       State.phase = 'room';
       startNetHeartbeat();
       requestScreenWakeLock();
@@ -4155,7 +4246,7 @@
 
         if (msg.type === 'JOIN') {
           const cleanName = String(msg.name || 'ゲスト').trim().slice(0, 10) || 'ゲスト';
-          const cleanAvatar = AVATAR_POOL.includes(msg.avatar) ? msg.avatar : '👾';
+          const cleanAvatar = AVATAR_SET.has(msg.avatar) ? msg.avatar : (typeof msg.avatar === 'string' && msg.avatar.length <= 4 ? msg.avatar : 'ninja');
           // WSSとP2Pでconn.peerが別々になるため、ゲスト固有のclientIdで同一人物判定する（増殖・上書き防止）
           const guestKey = String(msg.clientId || msg._from || conn.peer || '').trim() || conn.peer;
           conn._guestKey = guestKey;
@@ -4949,10 +5040,24 @@
       });
     }
 
+    function getEffectiveAiCount() {
+      const maxAi = Math.max(0, 5 - Net.members.length);
+      const raw = typeof Net.settings.aiCount === 'number'
+        ? Net.settings.aiCount
+        : (Net.settings.fillAi ? maxAi : 0);
+      return Math.max(0, Math.min(raw, maxAi));
+    }
+
     function setRoomSetting(key, value) {
       if (!Net.isHost) return;
       SoundFX.playClick();
-      Net.settings[key] = value;
+      if (key === 'aiCount') {
+        const clamped = Math.max(0, Math.min(4, parseInt(value, 10) || 0));
+        Net.settings.aiCount = clamped;
+        Net.settings.fillAi = clamped > 0;
+      } else {
+        Net.settings[key] = value;
+      }
       broadcastLobby();
       renderRoomLobby();
     }
@@ -4960,7 +5065,9 @@
     function renderRoomLobby() {
       document.getElementById('displayRoomCode').textContent = Net.roomCode || '----';
       document.getElementById('roomRoleLabel').textContent = Net.isHost ? 'HOST LOBBY' : 'GUEST LOBBY';
-      document.getElementById('roomCountBadge').textContent = `${Net.members.length} / 5`;
+      const maxAi = Math.max(0, 5 - Net.members.length);
+      const effectiveAi = getEffectiveAiCount();
+      document.getElementById('roomCountBadge').textContent = `${Net.members.length + effectiveAi} / 5`;
       updateRoomSignalUI();
 
       const recBtn = document.getElementById('hostReconnectBtn');
@@ -4977,17 +5084,18 @@
           slot.className = `flex items-center justify-between px-2.5 py-2 rounded-2xl border ${m.isHost ? 'bg-amber-500/[0.07] border-amber-400/30' : 'bg-white/[0.035] border-cyan-400/25'}`;
           slot.innerHTML = `
             <div class="flex items-center gap-2.5 min-w-0">
-              <span class="w-9 h-9 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center text-xl shrink-0">${m.avatar}</span>
+              <span class="w-9 h-9 rounded-full bg-white/[0.06] border border-white/15 flex items-center justify-center text-xl shrink-0 overflow-hidden">${avatarHtml(m.avatar)}</span>
               <span class="text-sm font-black text-white truncate">${escapeHtml(m.name)}</span>
             </div>
             <span class="chip ${m.isHost ? 'chip-gold' : 'chip-cyan'}">${m.isHost ? `${uiIconHtml('crown', 'ui-icon-xs')} HOST` : '● READY'}</span>
           `;
         } else {
+          const isAiSlot = (i - Net.members.length) < effectiveAi;
           slot.className = 'flex items-center justify-between px-2.5 py-2 rounded-2xl bg-black/20 border border-dashed border-white/10';
           slot.innerHTML = `
             <div class="flex items-center gap-2.5 min-w-0">
-              <span class="w-9 h-9 rounded-xl border border-dashed border-white/10 flex items-center justify-center text-base text-slate-600 shrink-0 overflow-hidden">${Net.settings.fillAi ? uiIconHtml('ai', 'ui-icon-md') : '＋'}</span>
-              <span class="text-xs font-bold text-slate-500">${Net.settings.fillAi ? 'AI補充予定枠' : '参加待ち…'}</span>
+              <span class="w-9 h-9 rounded-full border border-dashed border-white/15 flex items-center justify-center text-base text-slate-600 shrink-0 overflow-hidden">${isAiSlot ? uiIconHtml('ai', 'ui-icon-md') : '＋'}</span>
+              <span class="text-xs font-bold ${isAiSlot ? 'text-purple-300' : 'text-slate-500'}">${isAiSlot ? 'AI参加予定枠' : '参加待ち…'}</span>
             </div>
             <span class="text-[10px] text-slate-600 font-num">SLOT ${i + 1}</span>
           `;
@@ -5006,9 +5114,13 @@
         document.querySelectorAll('.ov-opt').forEach(b => {
           b.classList.toggle('is-active', parseInt(b.dataset.ov, 10) === Net.settings.overrideSec);
         });
-        document.getElementById('fillAiToggle').checked = Net.settings.fillAi;
+        document.querySelectorAll('.ai-opt').forEach(b => {
+          const n = parseInt(b.dataset.ai, 10);
+          b.disabled = n > maxAi;
+          b.classList.toggle('is-active', n === effectiveAi);
+        });
 
-        const canStart = Net.members.length >= 2 || Net.settings.fillAi;
+        const canStart = (Net.members.length + effectiveAi) >= 2;
         document.getElementById('hostStartGameBtn').disabled = !canStart;
       }
     }
@@ -5199,7 +5311,7 @@
       if (avatarEl) {
         avatarEl.innerHTML = isMe
           ? uiIconHtml('skull', 'death-emblem-img', 'YOU DIED')
-          : `<span class="relative inline-flex items-center justify-center w-full h-full">${escapeHtml((evt && evt.victimAvatar) || '💀')}<img src="${assetUrl('icons/skull.png')}" alt="" class="w-7 h-7 rounded-full border border-rose-400 bg-[#04081c] absolute -bottom-1 -left-1 object-cover" decoding="async"></span>`;
+          : `<span class="relative inline-flex items-center justify-center w-full h-full rounded-full overflow-hidden">${avatarHtml((evt && evt.victimAvatar) || 'skull', 'death-emblem-img')}<img src="${assetUrl('icons/skull.png')}" alt="" class="w-7 h-7 rounded-full border border-rose-400 bg-[#04081c] absolute bottom-0 left-0 object-cover" decoding="async"></span>`;
       }
       if (titleEl) titleEl.textContent = isMe ? 'YOU DIED' : `${(evt && evt.victimName) || 'プレイヤー'} 撃破！！`;
       if (subEl) {
@@ -5319,21 +5431,18 @@
         }
       });
 
-      // 空枠AI補充
-      if (Net.settings.fillAi) {
-        let aiIdx = 0;
-        while (State.players.length < 5) {
-          const prof = AI_PROFILES[aiIdx % AI_PROFILES.length];
-          State.players.push({
-            id: State.players.length, name: prof.name, avatar: prof.avatar, isAI: true, trait: prof.trait, tag: prof.tag,
-            hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
-          });
-          aiIdx++;
-        }
+      // 指定人数ぶんAI補充
+      const addAiCount = getEffectiveAiCount();
+      for (let aiIdx = 0; aiIdx < addAiCount && State.players.length < 5; aiIdx++) {
+        const prof = AI_PROFILES[aiIdx % AI_PROFILES.length];
+        State.players.push({
+          id: State.players.length, name: prof.name, avatar: prof.avatar, isAI: true, trait: prof.trait, tag: prof.tag,
+          hp, maxHp: hp, alive: true, hand: [], curseUsed: false, elimOrder: 0
+        });
       }
 
       if (State.players.length < 2) {
-        showToast('最低2人必要です（AI補充をONにしてください）');
+        showToast('最低2人必要です（AI追加人数を増やしてください）');
         return;
       }
 
@@ -5676,6 +5785,18 @@
         .map(p => p.id);
     }
 
+    // 割込カードを持たない生存者（呪い不可）を自動でパス済みにする
+    function autoPassIneligibleHumans() {
+      State.players.forEach(p => {
+        if (p.isAI) return;
+        const canOvr = p.alive && p.hand.some(c => c.type === 'override');
+        const canCurse = !p.alive && !p.curseUsed;
+        if (!canOvr && !canCurse) {
+          State.passedOverrideIds.add(p.id);
+        }
+      });
+    }
+
     function registerOverridePass(playerId) {
       State.passedOverrideIds.add(playerId);
       const eligibles = getEligibleOverrideHumanIds();
@@ -5706,7 +5827,8 @@
       await announcePhaseTransition('PHASE 02 // OVERRIDE', '⚡ 割り込みタイム！', 'from-amber-500 via-orange-600 to-rose-600', 520, sid);
 
       const eligibles = getEligibleOverrideHumanIds();
-      const durationMs = eligibles.length > 0 ? overrideSec * 1000 : 1500;
+      autoPassIneligibleHumans();
+      const durationMs = eligibles.length > 0 ? overrideSec * 1000 : 1200;
       State.overrideMaxMs = durationMs;
       State.overrideEndsAt = Date.now() + durationMs;
 
@@ -5861,8 +5983,11 @@
         hideTargetPicker();
       }
       State.passedOverrideIds.delete(actor.id);
-      // 割り込みが入ったら他全員に再反応チャンスを与える（パスリセット）
-      if (State.mode === 'online') State.passedOverrideIds.clear();
+      // 割り込みが入ったら他全員に再反応チャンスを与える（パスリセット＋割込なしは自動パス維持）
+      if (State.mode === 'online') {
+        State.passedOverrideIds.clear();
+        autoPassIneligibleHumans();
+      }
 
       State.stack.chainCount++;
       if (State.stack.chainCount > State.stats.maxChain) State.stats.maxChain = State.stack.chainCount;
@@ -6885,7 +7010,7 @@
         b.className = isLethal
           ? 'btn-3d px-3 py-1 rounded-full bg-rose-500 hover:bg-rose-400 text-white font-black text-[11px] shadow-[0_4px_12px_-4px_rgba(244,63,94,0.8)] border border-rose-200'
           : 'btn-3d px-3 py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] shadow-[0_4px_12px_-4px_rgba(251,191,36,0.8)]';
-        b.textContent = `${c.avatar} ${c.name} (${c.hp})${isLethal ? ' 💀K.O.' : ''}`;
+        b.innerHTML = `<span class="inline-flex items-center gap-1"><span class="w-4 h-4 rounded-full overflow-hidden inline-flex items-center justify-center shrink-0">${avatarHtml(c.avatar)}</span><span>${escapeHtml(c.name)} (${c.hp})${isLethal ? ' 💀K.O.' : ''}</span></span>`;
         b.onclick = () => onPick(c.id);
         btns.appendChild(b);
       });
@@ -6900,7 +7025,8 @@
     function promptPassDevice(player, hint, detail, sid) {
       return new Promise((resolve, reject) => {
         const modal = document.getElementById('passDeviceModal');
-        document.getElementById('passAvatar').textContent = player.avatar;
+        const passAv = document.getElementById('passAvatar');
+        if (passAv) passAv.innerHTML = `<span class="w-20 h-20 rounded-full overflow-hidden inline-flex items-center justify-center border-2 border-cyan-400/60 shadow-[0_8px_22px_rgba(0,229,255,0.35)] mx-auto">${avatarHtml(player.avatar)}</span>`;
         document.getElementById('passPhaseHint').textContent = hint;
         document.getElementById('passPlayerName').textContent = `${player.name} の画面`;
         document.getElementById('passDetailMsg').textContent = detail;
@@ -7136,7 +7262,7 @@
           ${isSpectated && !isTarget && !isTurn ? '<div class="rival-tag right-2 bg-cyan-400 text-slate-950">👁 観戦</div>' : ''}
           ${isPassed && p.alive && !isTarget && !isSpectated ? '<div class="absolute top-1 right-1.5 text-[8px] font-black text-slate-500">済</div>' : ''}
           <div class="flex items-center gap-2">
-            <div class="rival-avatar-box w-7 h-7 rounded-lg bg-white/[0.06] border ${p.alive ? 'border-white/10' : 'border-rose-500/70'} flex items-center justify-center text-base leading-none shrink-0 overflow-hidden">${p.alive ? p.avatar : uiIconHtml('skull', 'w-full h-full object-cover')}</div>
+            <div class="rival-avatar-box w-7 h-7 rounded-full bg-white/[0.06] border ${p.alive ? 'border-white/20' : 'border-rose-500/70'} flex items-center justify-center text-base leading-none shrink-0 overflow-hidden">${p.alive ? avatarHtml(p.avatar) : uiIconHtml('skull', 'w-full h-full object-cover')}</div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-1">
                 <span class="text-[11px] font-black truncate ${p.alive ? 'text-white' : 'text-rose-200/75 line-through'}">${escapeHtml(p.name)}</span>
@@ -7401,10 +7527,10 @@
           : 'text-[9.5px] px-1.5 py-0.5 rounded bg-purple-600/85 text-white shrink-0';
       }
       if (selfAvatar) {
-        selfAvatar.innerHTML = p.alive ? escapeHtml(p.avatar) : uiIconHtml('skull', 'w-full h-full object-cover');
+        selfAvatar.innerHTML = p.alive ? avatarHtml(p.avatar) : uiIconHtml('skull', 'w-full h-full object-cover');
         selfAvatar.className = p.alive
-          ? 'w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-700 flex items-center justify-center text-lg border border-white/25 shadow-[0_6px_14px_-6px_rgba(6,182,212,0.8)] shrink-0 overflow-hidden'
-          : 'w-9 h-9 rounded-xl bg-gradient-to-br from-rose-900 to-slate-950 flex items-center justify-center text-lg border border-rose-500/80 shadow shrink-0 overflow-hidden';
+          ? 'w-9 h-9 rounded-full bg-[#04081c] flex items-center justify-center text-lg border border-cyan-300/60 shadow-[0_6px_14px_-6px_rgba(6,182,212,0.8)] shrink-0 overflow-hidden'
+          : 'w-9 h-9 rounded-full bg-gradient-to-br from-rose-900 to-slate-950 flex items-center justify-center text-lg border border-rose-500/80 shadow shrink-0 overflow-hidden';
       }
 
       const isLeader = getLeaderId() === p.id && p.alive;
@@ -7463,11 +7589,11 @@
         } else if (iPassed && State.mode === 'online') {
           guideText = 'パス済み — 待機中…';
         } else {
-          guideText = '割込カードなし';
+          guideText = '割込カードなし（自動パス）';
         }
         actArea.innerHTML += `
-          <button onclick="passOverride()" ${iPassed && State.mode === 'online' ? 'disabled' : ''} class="btn-3d action-btn act-pass">
-            ${iPassed && State.mode === 'online' ? '待機…' : 'パス ⏭'}
+          <button onclick="passOverride()" ${(iPassed && State.mode === 'online') || (!hasOvr && p.alive) ? 'disabled' : ''} class="btn-3d action-btn act-pass">
+            ${!hasOvr && p.alive ? '自動パス' : (iPassed && State.mode === 'online' ? '待機…' : 'パス ⏭')}
           </button>
         `;
       } else if (State.phase === 'defense' && State.stack) {
@@ -7509,7 +7635,7 @@
             spectateBar.innerHTML = `<span class="text-[10px] font-black text-cyan-300 shrink-0 px-1">👁 観戦</span>` +
               aliveTargets.map(x => {
                 const active = x.id === spec.id;
-                return `<button onclick="setSpectatePlayer(${x.id})" class="px-2.5 py-0.5 rounded-full text-[10px] font-black whitespace-nowrap border transition-colors ${active ? 'bg-cyan-500/20 border-cyan-300/80 text-cyan-100' : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-slate-200'}">${x.avatar} ${escapeHtml(x.name)}</button>`;
+                return `<button onclick="setSpectatePlayer(${x.id})" class="px-2.5 py-0.5 rounded-full text-[10px] font-black whitespace-nowrap border inline-flex items-center gap-1 transition-colors ${active ? 'bg-cyan-500/20 border-cyan-300/80 text-cyan-100' : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-slate-200'}"><span class="w-4 h-4 rounded-full overflow-hidden inline-flex items-center justify-center shrink-0">${avatarHtml(x.avatar)}</span><span>${escapeHtml(x.name)}</span></button>`;
               }).join('');
           }
           if (spec && spec.hand && spec.hand.length > 0) {
@@ -7645,7 +7771,7 @@
         ? uiIconHtml('crown', 'result-emblem-img', 'VICTORY')
         : uiIconHtml('skull', 'result-emblem-img is-lose', 'DEFEAT');
       document.getElementById('resultTitle').textContent = State.mode === 'local'
-        ? `${res.winnerAvatar} ${res.winnerName} 優勝!`
+        ? `${res.winnerName} 優勝!`
         : (isMyWin ? 'VICTORY!!' : `${res.winnerName} の勝利`);
 
       let badge = 'オーバーライドの挑戦者';
@@ -7662,7 +7788,7 @@
         <div class="flex items-center justify-between px-3 py-2.5 rounded-2xl border ${i === 0 ? 'bg-amber-500/[0.12] border-amber-400/50' : 'bg-white/[0.03] border-white/[0.07]'}">
           <div class="flex items-center gap-2.5 font-black text-white min-w-0">
             <span class="w-6 h-6 rounded-full flex items-center justify-center font-num text-[10px] shrink-0 ${i === 0 ? 'bg-amber-400 text-slate-950' : i === 1 ? 'bg-slate-300 text-slate-900' : i === 2 ? 'bg-orange-700 text-orange-100' : 'bg-white/10 text-slate-400'}">${i === 0 ? uiIconHtml('crown', 'ui-icon-xs') : (i + 1)}</span>
-            <span class="text-base leading-none shrink-0">${p.avatar}</span>
+            <span class="w-6 h-6 rounded-full bg-white/5 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">${avatarHtml(p.avatar)}</span>
             <span class="truncate">${escapeHtml(p.name)}</span>
           </div>
           <span class="font-num font-bold shrink-0 ${p.alive ? 'text-emerald-400' : 'text-slate-500'}">${p.alive ? `HP ${p.hp}` : 'KO'}</span>
