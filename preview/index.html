@@ -1392,9 +1392,73 @@
     }
     @media (min-width: 640px) { .sheet-handle { display: none; } }
 
-    /* 安全余白対応 */
+    /* 安全余白・iOS PWA（ノッチ / Dynamic Island / ホームバー）完全対応 */
+    :root {
+      --app-h: 100dvh;
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+    }
     .safe-pb {
-      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+      padding-bottom: max(0.5rem, var(--sab));
+    }
+    .safe-pt {
+      padding-top: max(0.5rem, var(--sat));
+    }
+    .safe-screen {
+      min-height: 100svh;
+      min-height: var(--app-h, 100dvh);
+      padding-top: max(0.5rem, var(--sat));
+      padding-bottom: max(0.5rem, var(--sab));
+    }
+    #appShell {
+      min-height: 100svh;
+      min-height: var(--app-h, 100dvh);
+      padding-left: max(0.625rem, var(--sal));
+      padding-right: max(0.625rem, var(--sar));
+    }
+    #gameScreen {
+      height: 100svh;
+      height: var(--app-h, 100dvh);
+      max-height: var(--app-h, 100dvh);
+      padding-top: max(0.375rem, var(--sat));
+      padding-bottom: max(0.5rem, var(--sab));
+    }
+    #titleBgmBtn {
+      top: max(0.75rem, calc(var(--sat) + 0.35rem)) !important;
+      right: max(0.75rem, calc(var(--sar) + 0.35rem)) !important;
+    }
+    #toastMsg {
+      top: max(3.5rem, calc(var(--sat) + 2.75rem)) !important;
+    }
+    #teamChatToast {
+      top: max(3rem, calc(var(--sat) + 2.35rem)) !important;
+    }
+    .modal-backdrop > .sheet {
+      margin-bottom: var(--sab);
+    }
+    /* iPhone PWAでinputタップ時に画面が勝手にズームして比率が崩れるのを防止 */
+    @media (max-width: 640px) {
+      input[type="text"], input[type="search"], textarea {
+        font-size: 16px !important;
+      }
+    }
+    /* PWAスタンドアロンモード時のオーバースクロール＆固定高さ安定化 */
+    @media (display-mode: standalone) {
+      html, body {
+        min-height: var(--app-h, 100dvh);
+        overscroll-behavior-y: none;
+      }
+      #gameScreen {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        max-width: 42rem;
+        margin-inline: auto;
+        padding-left: max(0.625rem, var(--sal));
+        padding-right: max(0.625rem, var(--sar));
+      }
     }
 
     /* ==================== ランダム対戦モード選択タイル ==================== */
@@ -1569,10 +1633,10 @@
   <div id="appShell" class="w-full max-w-2xl flex flex-col min-h-[100dvh] px-2.5 sm:px-4 relative">
 
     <!-- ==================== 1. タイトル＆ロビー画面 ==================== -->
-    <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-4 sm:py-6 gap-3 relative">
+    <section id="titleScreen" class="safe-screen flex-1 flex flex-col items-center justify-center py-4 sm:py-6 gap-3 relative">
       <!-- バージョン表示（画面右下） -->
       <div class="version-tag select-none">
-        v4.3
+        v4.4
       </div>
       <!-- タイトル画面BGM切替（右上） -->
       <button id="titleBgmBtn" onclick="toggleTitleBgm()" class="icon-btn fixed top-3 right-3 z-20 px-2.5" title="BGM ON/OFF" aria-label="BGM切替">
@@ -1783,7 +1847,7 @@
     </section>
 
     <!-- ==================== 2. オンライン待合ロビー画面 ==================== -->
-    <section id="roomLobbyScreen" class="hidden flex-1 flex flex-col items-center justify-center py-3 gap-3">
+    <section id="roomLobbyScreen" class="hidden safe-screen flex-1 flex flex-col items-center justify-center py-3 gap-3">
       <div class="w-full max-w-md glass-panel panel-blur panel-spec-top rounded-[28px] p-3.5 sm:p-5 space-y-3">
         <!-- ヘッダー -->
         <div class="flex items-center justify-between gap-2">
@@ -2093,7 +2157,7 @@
     </section>
 
     <!-- ==================== 4. リザルト画面 ==================== -->
-    <section id="resultScreen" class="hidden flex-1 flex flex-col items-center justify-center py-6 gap-4">
+    <section id="resultScreen" class="hidden safe-screen flex-1 flex flex-col items-center justify-center py-6 gap-4">
       <div class="w-full max-w-md glass-panel panel-blur panel-spec-top rounded-[28px] p-5 sm:p-6 text-center space-y-4 relative overflow-hidden" style="border-color: rgba(255,184,0,0.45); box-shadow: 0 0 70px -10px rgba(255,184,0,0.3), inset 0 1px 0 rgba(255,255,255,0.12);">
         <div class="absolute inset-x-0 top-0 h-32 pointer-events-none bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,184,0,0.2),transparent_70%)]"></div>
         <div id="resultIcon" class="relative text-6xl drop-shadow-[0_8px_20px_rgba(255,184,0,0.45)]">👑</div>
@@ -9831,7 +9895,25 @@
     }
 
     // ---------- 20. 初期化＆招待URL・リロード自動復帰 ----------
+    function syncAppViewportHeight() {
+      try {
+        const h = (window.visualViewport && window.visualViewport.height)
+          ? Math.round(window.visualViewport.height)
+          : window.innerHeight;
+        if (h > 200) {
+          document.documentElement.style.setProperty('--app-h', `${h}px`);
+        }
+      } catch {}
+    }
+    syncAppViewportHeight();
+    window.addEventListener('resize', syncAppViewportHeight);
+    window.addEventListener('orientationchange', () => setTimeout(syncAppViewportHeight, 120));
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncAppViewportHeight);
+    }
+
     window.onload = function () {
+      syncAppViewportHeight();
       FX.init();
       initProfileUI();
       applyReactionUI();
