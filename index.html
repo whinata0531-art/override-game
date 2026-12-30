@@ -1397,6 +1397,130 @@
       padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
     }
 
+    /* ==================== ランダム対戦モード選択タイル ==================== */
+    .mm-mode-card {
+      --mm-accent: #00e5ff;
+      --mm-glow: rgba(0, 229, 255, 0.28);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      gap: 4px;
+      padding: 11px 12px;
+      border-radius: 18px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, transparent 45%),
+        linear-gradient(155deg, rgba(20, 26, 48, 0.92) 0%, rgba(9, 12, 24, 0.96) 100%);
+      border: 1.5px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      transition: transform 0.15s var(--ease-out), border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .mm-mode-card:hover {
+      border-color: rgba(255, 255, 255, 0.28);
+      transform: translateY(-1px);
+    }
+    .mm-mode-card:active {
+      transform: translateY(1px) scale(0.985);
+    }
+    .mm-mode-card.is-active {
+      border-color: var(--mm-accent);
+      background:
+        radial-gradient(120% 95% at 0% 0%, var(--mm-glow), transparent 68%),
+        linear-gradient(155deg, rgba(26, 33, 62, 0.96) 0%, rgba(10, 14, 28, 0.98) 100%);
+      box-shadow:
+        0 0 0 1px var(--mm-accent),
+        0 10px 26px -8px var(--mm-glow),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+    .mm-mode-check {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 900;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: transparent;
+      transition: all 0.16s ease;
+    }
+    .mm-mode-card.is-active .mm-mode-check {
+      background: var(--mm-accent);
+      border-color: #ffffff;
+      color: #05070f;
+      box-shadow: 0 0 10px var(--mm-glow);
+    }
+    @keyframes mmRadarSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .mm-radar-ring {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      border: 2.5px solid rgba(0, 229, 255, 0.25);
+      border-top-color: #00e5ff;
+      animation: mmRadarSpin 0.8s linear infinite;
+    }
+
+    /* ==================== 味方限定・秘密チームチャット ==================== */
+    .team-chat-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: transform 0.14s var(--ease-out), box-shadow 0.18s ease, filter 0.18s ease;
+    }
+    .team-chat-btn:active { transform: scale(0.95); }
+    .team-chat-btn.is-red {
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.28), rgba(159, 18, 57, 0.52));
+      border: 1.5px solid rgba(251, 113, 133, 0.8);
+      color: #ffe4e6;
+      box-shadow: 0 0 16px -4px rgba(244, 63, 94, 0.55);
+    }
+    .team-chat-btn.is-blue {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(30, 64, 175, 0.52));
+      border: 1.5px solid rgba(56, 189, 248, 0.8);
+      color: #e0f2fe;
+      box-shadow: 0 0 16px -4px rgba(56, 189, 248, 0.55);
+    }
+    .team-chat-btn.is-hunter {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(6, 95, 70, 0.52));
+      border: 1.5px solid rgba(52, 211, 153, 0.8);
+      color: #d1fae5;
+      box-shadow: 0 0 16px -4px rgba(16, 185, 129, 0.55);
+    }
+    .team-chat-unread {
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: #ffb800;
+      color: #05070f;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 9.5px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 10px rgba(255, 184, 0, 0.8);
+    }
+
     /* 動きを減らす設定への配慮（装飾アニメのみ停止） */
     @media (prefers-reduced-motion: reduce) {
       .card-hot, .logo-title.rainbow-text, .mode-tile .mode-icon,
@@ -1448,7 +1572,7 @@
     <section id="titleScreen" class="flex-1 flex flex-col items-center justify-center py-4 sm:py-6 gap-3 relative">
       <!-- バージョン表示（画面右下） -->
       <div class="version-tag select-none">
-        v4.2
+        v4.3-pre
       </div>
       <!-- タイトル画面BGM切替（右上） -->
       <button id="titleBgmBtn" onclick="toggleTitleBgm()" class="icon-btn fixed top-3 right-3 z-20 px-2.5" title="BGM ON/OFF" aria-label="BGM切替">
@@ -1502,11 +1626,75 @@
         </div>
         <button id="tabLocal" class="hidden" aria-hidden="true" tabindex="-1"></button>
 
-        <!-- タブ0：ランダム対戦 -->
+        <!-- タブ0：ランダム対戦（モード選択式マッチング） -->
         <div id="panelRandom" class="space-y-3">
-          <button id="randomMatchBtn" onclick="startRandomMatch()" class="btn btn-primary btn-3d w-full py-4 rounded-2xl text-base tracking-wider">
-            ⚔️ 対戦相手を探す
+          <div class="flex items-center justify-between px-0.5">
+            <span class="eyebrow !text-rose-300/90">SELECT BATTLE MODE</span>
+            <span class="text-[10px] font-bold text-slate-400">同じモード同士でマッチング</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="ランダム対戦モード">
+            <button type="button" onclick="selectRandomMatchMode('duel')" data-mm="duel"
+              class="mm-mode-card is-active" style="--mm-accent:#00e5ff; --mm-glow:rgba(0,229,255,0.28);">
+              <span class="mm-mode-check" aria-hidden="true">✓</span>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xl leading-none">⚡</span>
+                <span class="text-sm font-black text-white">タイマン</span>
+              </div>
+              <div class="text-[10.5px] font-bold text-cyan-200/90">1 vs 1 真剣勝負</div>
+              <span class="text-[9.5px] font-num font-black px-1.5 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-400/35 text-cyan-300">定員 2名</span>
+            </button>
+
+            <button type="button" onclick="selectRandomMatchMode('brawl')" data-mm="brawl"
+              class="mm-mode-card" style="--mm-accent:#ff2e5f; --mm-glow:rgba(255,46,95,0.28);">
+              <span class="mm-mode-check" aria-hidden="true">✓</span>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xl leading-none">🔥</span>
+                <span class="text-sm font-black text-white">乱闘</span>
+              </div>
+              <div class="text-[10.5px] font-bold text-rose-200/90">全員敵バトルロイヤル</div>
+              <span class="text-[9.5px] font-num font-black px-1.5 py-0.5 rounded-md bg-rose-500/15 border border-rose-400/35 text-rose-300">最大 8名</span>
+            </button>
+
+            <button type="button" onclick="selectRandomMatchMode('team')" data-mm="team"
+              class="mm-mode-card" style="--mm-accent:#a855f7; --mm-glow:rgba(168,85,247,0.30);">
+              <span class="mm-mode-check" aria-hidden="true">✓</span>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xl leading-none">🚩</span>
+                <span class="text-sm font-black text-white">チーム戦</span>
+              </div>
+              <div class="text-[10.5px] font-bold text-purple-200/90">RED vs BLUE 協力戦</div>
+              <span class="text-[9.5px] font-black px-1.5 py-0.5 rounded-md bg-purple-500/20 border border-purple-400/40 text-purple-200">🔒 仲間チャット付</span>
+            </button>
+
+            <button type="button" onclick="selectRandomMatchMode('boss')" data-mm="boss"
+              class="mm-mode-card" style="--mm-accent:#ffb800; --mm-glow:rgba(255,184,0,0.28);">
+              <span class="mm-mode-check" aria-hidden="true">✓</span>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xl leading-none">👑</span>
+                <span class="text-sm font-black text-white">ボス戦</span>
+              </div>
+              <div class="text-[10.5px] font-bold text-amber-200/90">魔王 1 vs 討伐隊 5</div>
+              <span class="text-[9.5px] font-black px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/40 text-amber-200">最大 6名・専用26種</span>
+            </button>
+          </div>
+
+          <button id="randomMatchBtn" onclick="startRandomMatch()" class="btn btn-primary btn-3d w-full py-3.5 rounded-2xl text-sm sm:text-base tracking-wider">
+            ⚡ タイマンで相手を探す
           </button>
+
+          <div id="randomSearchBox" class="hidden flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-cyan-950/55 border border-cyan-400/45">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="mm-radar-ring shrink-0"></div>
+              <div class="min-w-0">
+                <div id="randomSearchTitle" class="text-xs font-black text-cyan-100 truncate">⚡ タイマンの相手を検索中…</div>
+                <div class="text-[10px] font-bold text-cyan-300/80">見つからなければ新規ルームで待機します</div>
+              </div>
+            </div>
+            <button type="button" onclick="cancelRandomMatch()" class="btn btn-danger-soft px-2.5 py-1 rounded-xl text-[11px] shrink-0">
+              ✕ 中止
+            </button>
+          </div>
         </div>
 
         <!-- タブA：1人＋AI戦 -->
@@ -1619,8 +1807,8 @@
     </section>
 
     <!-- ==================== 2. オンライン待合ロビー画面 ==================== -->
-    <section id="roomLobbyScreen" class="hidden flex-1 flex flex-col items-center justify-center py-6 gap-4">
-      <div class="w-full max-w-md glass-panel panel-blur panel-spec-top rounded-[28px] p-4 sm:p-5 space-y-4">
+    <section id="roomLobbyScreen" class="hidden flex-1 flex flex-col items-center justify-center py-3 gap-3">
+      <div class="w-full max-w-md glass-panel panel-blur panel-spec-top rounded-[28px] p-3.5 sm:p-5 space-y-3">
         <!-- ヘッダー -->
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0">
@@ -1661,13 +1849,28 @@
             <span class="eyebrow">参加プレイヤー</span>
             <span id="roomCountBadge" class="chip chip-cyan font-num">1 / 8</span>
           </div>
-          <div id="roomMembersList" class="space-y-1.5 max-h-[38dvh] overflow-y-auto thin-scroll pr-0.5"></div>
+          <div id="roomMembersList" class="space-y-1"></div>
+        </div>
+
+        <!-- 待合室・味方限定の作戦チャットバー（チーム戦 / ボス戦討伐隊のみ表示） -->
+        <div id="roomTeamChatBar" class="hidden flex items-center justify-between gap-2 px-3 py-2 rounded-2xl border bg-slate-900/75">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-sm shrink-0">🔒</span>
+            <div class="min-w-0">
+              <div id="roomTeamChatLabel" class="text-xs font-black text-white truncate">仲間専用チャット</div>
+              <div id="roomTeamChatPreview" class="text-[10px] font-bold text-slate-400 truncate">敵チームには見えません・作戦を立てよう</div>
+            </div>
+          </div>
+          <button type="button" onclick="openTeamChatModal()" class="btn btn-secondary btn-3d px-3 py-1.5 rounded-xl text-xs shrink-0 flex items-center gap-1.5">
+            <span>💬 作戦</span>
+            <span id="roomTeamChatUnread" class="hidden team-chat-unread">0</span>
+          </button>
         </div>
 
         <!-- ホスト専用ルール設定 -->
         <div id="hostSettingsBox" class="hidden well rounded-2xl p-3 space-y-2.5">
           <div class="eyebrow">ルール設定</div>
-          <div class="flex items-center justify-between text-xs gap-2">
+          <div id="hostRuleModeRow" class="flex items-center justify-between text-xs gap-2">
             <span class="font-bold text-slate-300">ルール</span>
             <div class="seg seg-sm grid-cols-3">
               <button onclick="setRoomRuleMode('ffa')" data-rm="ffa" class="rm-opt seg-btn is-active">個人</button>
@@ -1841,14 +2044,20 @@
         <!-- JS動的生成 -->
       </div>
 
-      <!-- スタンプリアクションバー（控えめ表示） -->
-      <div id="emoteBar" class="shrink-0 flex items-center justify-between gap-1 overflow-x-auto no-scrollbar px-0.5">
-        <button onclick="sendEmote('🔥倍にしろ')" class="emote-chip text-amber-300/90">🔥倍</button>
-        <button onclick="sendEmote('🙏助けて')" class="emote-chip text-cyan-200/90">🙏助けて</button>
-        <button onclick="sendEmote('🤣草')" class="emote-chip text-emerald-300/90">🤣草</button>
-        <button onclick="sendEmote('🪞反射こわ')" class="emote-chip text-sky-300/90">🪞反射こわ</button>
-        <button onclick="sendEmote('😱やばい')" class="emote-chip text-rose-300/90">😱やばい</button>
-        <button onclick="sendEmote('👍神')" class="emote-chip text-purple-300/90">👍神</button>
+      <!-- 味方専用チャットボタン ＋ スタンプリアクションバー -->
+      <div class="shrink-0 flex items-center gap-1.5 px-0.5 min-w-0">
+        <button id="battleTeamChatBtn" type="button" onclick="openTeamChatModal()" class="hidden team-chat-btn is-red shrink-0">
+          <span id="battleTeamChatBtnText">🔒 仲間</span>
+          <span id="battleTeamChatUnread" class="hidden team-chat-unread">0</span>
+        </button>
+        <div id="emoteBar" class="flex-1 min-w-0 flex items-center justify-between gap-1 overflow-x-auto no-scrollbar">
+          <button onclick="sendEmote('🔥倍にしろ')" class="emote-chip text-amber-300/90">🔥倍</button>
+          <button onclick="sendEmote('🙏助けて')" class="emote-chip text-cyan-200/90">🙏助けて</button>
+          <button onclick="sendEmote('🤣草')" class="emote-chip text-emerald-300/90">🤣草</button>
+          <button onclick="sendEmote('🪞反射こわ')" class="emote-chip text-sky-300/90">🪞反射こわ</button>
+          <button onclick="sendEmote('😱やばい')" class="emote-chip text-rose-300/90">😱やばい</button>
+          <button onclick="sendEmote('👍神')" class="emote-chip text-purple-300/90">👍神</button>
+        </div>
       </div>
 
       <!-- 下部：自分ドック＆手札（5枚がスマホ縦画面で一望可能） -->
@@ -1942,7 +2151,7 @@
             🔥 もう1戦すぐやる！
           </button>
           <button id="returnToRoomBtn" onclick="hostReturnToRoomLobby()" class="hidden btn btn-tint btn-3d w-full py-2.5 rounded-xl text-xs" style="--tint:#67e8f9">
-            🏠 同じ部屋コードのまま待合室へ戻る
+            🏠 このメンバーのまま待合室へ戻る
           </button>
           <button onclick="exitFromResult()" class="btn btn-secondary w-full py-2.5 rounded-xl text-xs">
             ロビーへ戻る
@@ -2075,6 +2284,56 @@
         <button onclick="confirmBackToLobby()" class="btn btn-3d py-2.5 rounded-xl text-xs text-white bg-gradient-to-b from-rose-500 to-rose-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]">退出</button>
       </div>
     </div>
+  </div>
+
+  <!-- ==================== 味方限定・秘密チームチャットモーダル ==================== -->
+  <div id="teamChatModal" class="modal-backdrop fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[62] hidden flex items-end sm:items-center justify-center p-2 sm:p-4" onclick="if(event.target===this) closeTeamChatModal()">
+    <div id="teamChatSheet" class="sheet w-full max-w-md glass-panel rounded-[26px] p-3.5 sm:p-4 pt-2.5 sm:pt-4 max-h-[76dvh] flex flex-col gap-2.5 border-2 border-rose-400/55">
+      <div class="sheet-handle shrink-0"></div>
+      <div class="flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-base shrink-0">🔒</span>
+          <div class="min-w-0">
+            <h3 id="teamChatTitle" class="text-sm font-black text-white truncate">赤チーム 作戦チャット</h3>
+            <div class="text-[10px] font-bold text-slate-400">仲間にだけ送信されます（敵チームには見えません）</div>
+          </div>
+        </div>
+        <button type="button" onclick="closeTeamChatModal()" class="icon-btn !rounded-full shrink-0" aria-label="閉じる">✕</button>
+      </div>
+
+      <!-- メッセージ履歴 -->
+      <div id="teamChatList" class="flex-1 min-h-[150px] max-h-[34dvh] overflow-y-auto thin-scroll space-y-1.5 p-2 rounded-2xl bg-black/40 border border-white/[0.07] text-xs">
+        <div class="text-slate-500 text-center py-6 font-bold">🔒 仲間だけに届く秘密チャットです。<br>下のボタンか入力欄で作戦を送ろう！</div>
+      </div>
+
+      <!-- ワンタップ作戦スタンプ -->
+      <div class="grid grid-cols-4 gap-1 shrink-0">
+        <button type="button" onclick="sendQuickTeamChat('🎯 こいつ集中！')" class="px-1.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[10.5px] font-black text-rose-200 truncate">🎯集中！</button>
+        <button type="button" onclick="sendQuickTeamChat('⚡ 倍プッシュ頼む！')" class="px-1.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[10.5px] font-black text-amber-200 truncate">⚡倍頼む</button>
+        <button type="button" onclick="sendQuickTeamChat('💚 回復ほしい！')" class="px-1.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[10.5px] font-black text-emerald-200 truncate">💚回復求</button>
+        <button type="button" onclick="sendQuickTeamChat('🛡️ 防御あるよ！')" class="px-1.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[10.5px] font-black text-cyan-200 truncate">🛡️防御有</button>
+        <button type="button" onclick="sendQuickTeamChat('❄️ 半減・妨害して！')" class="px-1.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[10.5px] font-black text-sky-200 truncate">❄️妨害求</button>
+        <button type="button" onclick="sendQuickTeamChat('🪞 反射に注意！')" class="px-1.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[10.5px] font-black text-purple-200 truncate">🪞反射注意</button>
+        <button type="button" onclick="sendQuickTeamChat('🔥 一気に決めるぞ！')" class="px-1.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[10.5px] font-black text-orange-200 truncate">🔥決める</button>
+        <button type="button" onclick="sendQuickTeamChat('👍 ナイス連携！')" class="px-1.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[10.5px] font-black text-yellow-200 truncate">👍ナイス</button>
+      </div>
+
+      <!-- 自由テキスト入力 -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <input id="teamChatInput" type="text" maxlength="40" placeholder="仲間に作戦を送る（40文字まで）" autocomplete="off"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();submitTeamChatInput();}"
+          class="field flex-1 min-w-0 px-3 py-2 text-xs font-bold text-white">
+        <button type="button" onclick="submitTeamChatInput()" class="btn btn-primary btn-3d px-4 py-2 rounded-xl text-xs shrink-0">
+          送信
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 味方限定チャット着信バナー（タップで開く） -->
+  <div id="teamChatToast" onclick="openTeamChatModal()" class="fixed top-12 left-1/2 -translate-x-1/2 z-[68] max-w-[92vw] px-3.5 py-2 rounded-2xl bg-slate-950/95 border-2 border-rose-400/80 text-white text-xs font-black shadow-[0_12px_30px_-6px_rgba(0,0,0,0.9)] opacity-0 pointer-events-none transition-all duration-200 flex items-center gap-2 cursor-pointer backdrop-blur">
+    <span id="teamChatToastBadge" class="px-1.5 py-0.5 rounded-md bg-rose-500/30 border border-rose-400/70 text-[9.5px] font-black text-rose-100 shrink-0">🔒 味方</span>
+    <span id="teamChatToastText" class="truncate"></span>
   </div>
 
   <!-- トースト通知 -->
@@ -2572,6 +2831,7 @@
 
     const LobbyCfg = {
       tab: 'random',       // 'random' | 'solo' | 'online' | 'local'
+      randomMode: 'duel',  // 'duel' | 'brawl' | 'team' | 'boss'
       soloCount: 5,
       soloTeamMode: false,
       soloBossMode: false,
@@ -2586,13 +2846,15 @@
       roomCode: '',
       roomPassphrase: '',
       isRandomRoom: false,
+      randomMatchMode: 'duel',
+      pendingAdConfig: null,
       peer: null,
       myPeerId: '',
       myPlayerId: -1,
       conns: new Map(),    // host用: peerId -> { conn, playerId, name, avatar }
       hostConn: null,      // guest用: DataConnection
       members: [],         // 待合室メンバー一覧 [{ peerId, name, avatar, isHost }]
-      settings: { startHp: 50, overrideSec: 7, fillAi: true, aiCount: 1, teamMode: false, bossMode: false, bossPeerId: '', memberTeams: {} },
+      settings: { startHp: 50, overrideSec: 7, fillAi: true, aiCount: 1, teamMode: false, bossMode: false, duelMode: false, bossPeerId: '', memberTeams: {} },
       clockOffset: 0,      // guest用: serverNow - Date.now()
       lastEmoteAt: 0,
       connectingTimer: null,
@@ -2983,7 +3245,13 @@
       const btn = document.getElementById('soundToggleBtn');
       btn.textContent = SoundFX.enabled ? '🔊' : '🔇';
       btn.classList.toggle('is-muted', !SoundFX.enabled);
-      if (SoundFX.enabled) SoundFX.init();
+      if (SoundFX.enabled) {
+        SoundFX.init();
+        if (typeof TitleBGM !== 'undefined' && TitleBGM.onTitle && TitleBGM.enabled) startTitleBgm();
+      } else if (typeof stopTitleBgm === 'function') {
+        stopTitleBgm();
+      }
+      if (typeof updateTitleBgmBtn === 'function') updateTitleBgmBtn();
     }
 
     function applyReactionUI() {
@@ -3320,6 +3588,8 @@
       State.sessionId++;
       clearOverrideTimer();
       if (typeof stopPublicMatchAdvertise === 'function') stopPublicMatchAdvertise();
+      clearResumeSession();
+      if (typeof resetTeamChat === 'function') resetTeamChat();
       State.phase = 'lobby';
       State.stack = null;
       showScreen('title');
@@ -3698,7 +3968,7 @@
             const client = mqtt.connect(url, {
               clientId: genRandomClientId(`ovr${idx}`),
               clean: true,
-              keepalive: 25,
+              keepalive: 15,
               reconnectPeriod: 1500,
               connectTimeout: 7000
             });
@@ -3853,6 +4123,32 @@
           }
           if (Net.lastHostSeen > 0) {
             const silentMs = now - Net.lastHostSeen;
+            // 待合室でホストが14秒以上完全無応答（タブ閉じ・強制終了）の場合、先頭ゲストが自動でホストを引き継ぐ
+            if (State.phase === 'room' && silentMs > 14000 && Array.isArray(Net.members) && Net.members.length >= 2) {
+              const nonHostMembers = Net.members.filter(m => !m.isHost);
+              if (nonHostMembers.length > 0 && nonHostMembers[0].peerId === Net.myClientId) {
+                const nextHostKey = Net.myClientId;
+                const newMembers = nonHostMembers.map(m => ({ ...m, isHost: m.peerId === nextHostKey }));
+                const nextSettings = { ...Net.settings };
+                if (nextSettings.bossPeerId && !newMembers.some(m => m.peerId === nextSettings.bossPeerId) && nextSettings.bossPeerId !== '__AI__') {
+                  nextSettings.bossPeerId = nextHostKey;
+                }
+                promoteToNewHost({
+                  phase: 'room',
+                  roomCode: Net.roomCode,
+                  passphrase: Net.roomPassphrase,
+                  isRandom: Net.isRandomRoom,
+                  matchMode: Net.randomMatchMode,
+                  settings: nextSettings,
+                  members: newMembers,
+                  newHostPeerId: nextHostKey,
+                  newHostPlayerId: -1
+                });
+                return;
+              } else if (silentMs > 14500) {
+                Net.guestHostSid = '';
+              }
+            }
             if (silentMs > 65000) {
               cleanupPeer();
               abortMatchToTitle();
@@ -3947,6 +4243,7 @@
       Net.roomCode = '';
       Net.roomPassphrase = '';
       Net.isRandomRoom = false;
+      Net.pendingAdConfig = null;
       Net.transport = '';
       Net.hostSessionId = '';
       Net.myClientId = '';
@@ -3958,6 +4255,7 @@
       Net.seenMsgIds.clear();
       Net.reconnectingGuest = false;
       Net.guestHostSid = '';
+      if (typeof resetTeamChat === 'function') resetTeamChat();
     }
 
     function leaveOnlineRoom() {
@@ -3994,6 +4292,7 @@
               roomCode: Net.roomCode,
               passphrase: Net.roomPassphrase || '',
               isRandom: !!Net.isRandomRoom,
+              matchMode: Net.randomMatchMode || 'brawl',
               settings: nextSettings,
               members: newMembers,
               newHostPeerId: nextHostKey,
@@ -4045,6 +4344,7 @@
         }
       }
       setTimeout(() => {
+        clearResumeSession();
         cleanupPeer();
         abortMatchToTitle();
       }, delayMs);
@@ -4189,13 +4489,29 @@
         avatar: Profile.avatar,
         isHost: true
       }];
-      Net.settings = { startHp: 50, overrideSec: 7, fillAi: true, aiCount: 1, teamMode: false, bossMode: false, bossPeerId: '', memberTeams: {} };
+      const preset = Net.initialRoomSettings || null;
+      Net.initialRoomSettings = null;
+      Net.settings = {
+        startHp: 50,
+        overrideSec: 7,
+        fillAi: preset ? !!preset.fillAi : true,
+        aiCount: preset && typeof preset.aiCount === 'number' ? preset.aiCount : 1,
+        teamMode: preset ? !!preset.teamMode : false,
+        bossMode: preset ? !!preset.bossMode : false,
+        duelMode: preset ? !!preset.duelMode : false,
+        bossPeerId: (preset && preset.bossMode) ? Net.myPeerId : '',
+        memberTeams: {}
+      };
       State.phase = 'room';
       startNetHeartbeat();
       requestScreenWakeLock();
       showScreen('room');
       renderRoomLobby();
-      showToast(`部屋コード ${code} を作成しました！`);
+      if (Net.pendingAdConfig) {
+        const adCfg = Net.pendingAdConfig;
+        Net.pendingAdConfig = null;
+        startPublicMatchAdvertise(adCfg.passHash || '', adCfg.matchMode || '');
+      }
     }
 
     function bindHostWssRelays(code) {
@@ -4210,7 +4526,7 @@
           const client = mqtt.connect(url, {
             clientId: genRandomClientId(`ovh${idx}`),
             clean: true,
-            keepalive: 25,
+            keepalive: 15,
             reconnectPeriod: 2000,
             connectTimeout: 8000
           });
@@ -4344,11 +4660,62 @@
       }
     }
 
-    // ---------- ランダムマッチ（公開部屋スキャン＆自動広告） ----------
+    // ---------- ランダムマッチ（モード選択式・MM_SEEK即時応答＆自動広告） ----------
     const MM_TOPIC = 'override-card-game-2026/mm/lobby';
+    const RANDOM_MODE_META = {
+      duel: {
+        label: '⚡ タイマン（1vs1）',
+        short: '⚡ タイマン',
+        btn: '⚡ タイマンで相手を探す',
+        preset: { duelMode: true, teamMode: false, bossMode: false, aiCount: 0, fillAi: false }
+      },
+      brawl: {
+        label: '🔥 乱闘バトル（最大8人）',
+        short: '🔥 乱闘',
+        btn: '🔥 乱闘で相手を探す',
+        preset: { duelMode: false, teamMode: false, bossMode: false, aiCount: 0, fillAi: false }
+      },
+      team: {
+        label: '🚩 チーム戦（RED vs BLUE）',
+        short: '🚩 チーム戦',
+        btn: '🚩 チーム戦で相手を探す',
+        preset: { duelMode: false, teamMode: true, bossMode: false, aiCount: 0, fillAi: false }
+      },
+      boss: {
+        label: '👑 ボス戦（魔王 vs 討伐隊）',
+        short: '👑 ボス戦',
+        btn: '👑 ボス戦で相手を探す',
+        preset: { duelMode: false, teamMode: false, bossMode: true, aiCount: 0, fillAi: false }
+      }
+    };
+
     let _mmAdTimer = null;
     let _mmAdClients = [];
     let _mmSearching = false;
+    let _mmCancelScan = null;
+
+    function selectRandomMatchMode(mode) {
+      if (_mmSearching) return;
+      SoundFX.init();
+      SoundFX.playClick();
+      const key = RANDOM_MODE_META[mode] ? mode : 'duel';
+      LobbyCfg.randomMode = key;
+      Net.randomMatchMode = key;
+      document.querySelectorAll('.mm-mode-card').forEach(el => {
+        el.classList.toggle('is-active', el.dataset.mm === key);
+      });
+      const btn = document.getElementById('randomMatchBtn');
+      if (btn) btn.textContent = RANDOM_MODE_META[key].btn;
+    }
+
+    function cancelRandomMatch() {
+      SoundFX.playClick();
+      if (_mmCancelScan) {
+        const fn = _mmCancelScan;
+        _mmCancelScan = null;
+        fn();
+      }
+    }
 
     function stopPublicMatchAdvertise() {
       if (_mmAdTimer) { clearInterval(_mmAdTimer); _mmAdTimer = null; }
@@ -4380,6 +4747,7 @@
       const phrase = normalizePassphrase(rawPhrase);
       if (!phrase) {
         showToast('合言葉を入力してください');
+        if (input) input.focus();
         return;
       }
       const pHash = hashPassphrase(phrase);
@@ -4390,17 +4758,23 @@
       _mmSearching = true;
       const btn = document.getElementById('passphraseBtn');
       const prevTxt = btn ? btn.textContent : '';
-      if (btn) { btn.disabled = true; btn.textContent = '🔍 接続中'; }
+      if (btn) { btn.disabled = true; btn.textContent = '🔍 合言葉の部屋を確認中…'; }
 
       let foundCode = '';
       const scanClients = [];
+      const seekPayload = JSON.stringify({ type: 'MM_SEEK', seekKind: 'pass', passHash: pHash, ts: Date.now() });
       const donePromise = new Promise(resolve => {
-        const timer = setTimeout(() => resolve(''), 2400);
+        const timer = setTimeout(() => resolve(''), 2500);
         WSS_BROKERS.forEach(url => {
           try {
             const c = mqtt.connect(url, { clientId: `ovr_pps_${Math.random().toString(36).slice(2, 10)}`, clean: true, reconnectPeriod: 0, connectTimeout: 4000 });
             c.on('connect', () => {
-              try { c.subscribe(MM_TOPIC, { qos: 0 }); } catch {}
+              try {
+                c.subscribe(MM_TOPIC, { qos: 0 }, () => {
+                  // 購読完了と同時に待機ホストへ即時応答をリクエスト（別部屋分裂を防止）
+                  try { c.publish(MM_TOPIC, seekPayload, { qos: 0 }); } catch {}
+                });
+              } catch {}
             });
             c.on('message', (topic, buf) => {
               if (foundCode) return;
@@ -4429,15 +4803,15 @@
         Net.isRandomRoom = false;
         const codeInput = document.getElementById('joinCodeInput');
         if (codeInput) codeInput.value = code;
-        joinOnlineRoom();
+        joinOnlineRoom({ passphrase: rawPhrase, isRandom: false });
       } else {
         _mmPassHash = pHash;
-        await createOnlineRoom(0, { passphrase: rawPhrase, isRandom: false });
-        setTimeout(() => {
-          if (Net.active && Net.isHost && State.phase === 'room') {
-            startPublicMatchAdvertise(pHash);
-          }
-        }, 400);
+        await createOnlineRoom(0, {
+          passphrase: rawPhrase,
+          isRandom: false,
+          adConfig: { passHash: pHash, matchMode: '' },
+          preset: { duelMode: false, teamMode: false, bossMode: false, aiCount: 0, fillAi: false }
+        });
       }
     }
 
@@ -4458,16 +4832,20 @@
       Net.roomCode = roomCode;
       Net.roomPassphrase = passphrase;
       Net.isRandomRoom = isRandom;
+      Net.myPeerId = msg.newHostPeerId || Net.myClientId || genRandomClientId('h');
       Net.hostSessionId = genRandomClientId('h');
       Net.members = newMembers;
       Net.settings = newSettings;
       Net.myPlayerId = myPlayerId;
       Net.signalingState = 'connecting';
+      if (msg.matchMode) Net.randomMatchMode = msg.matchMode;
       State.isAuthoritative = true;
 
-      // 同じ部屋コードで新ホストとして通信バスを再構築
+      // 同じ部屋コードで新ホストとして通信バス＆ハートビートを再構築
       bindHostWssRelays(roomCode);
       bindHostPeer(roomCode, { isInitial: true });
+      startNetHeartbeat();
+      requestScreenWakeLock();
 
       if (msg.phase === 'room' || !msg.fullState) {
         State.phase = 'room';
@@ -4477,17 +4855,9 @@
         if (passphrase && typeof normalizePassphrase === 'function' && typeof hashPassphrase === 'function') {
           const pHash = hashPassphrase(normalizePassphrase(passphrase));
           _mmPassHash = pHash;
-          setTimeout(() => {
-            if (Net.active && Net.isHost && State.phase === 'room') {
-              startPublicMatchAdvertise(pHash);
-            }
-          }, 500);
+          startPublicMatchAdvertise(pHash, '');
         } else if (isRandom) {
-          setTimeout(() => {
-            if (Net.active && Net.isHost && State.phase === 'room') {
-              startPublicMatchAdvertise();
-            }
-          }, 500);
+          startPublicMatchAdvertise('', Net.randomMatchMode || 'brawl');
         }
         showToast('👑 あなたが新しいホストになりました！');
       } else {
@@ -4505,56 +4875,43 @@
         // 前ホストはAI化して試合を止めずに継続
         if (typeof msg.oldHostPlayerId === 'number' && State.players[msg.oldHostPlayerId]) {
           State.players[msg.oldHostPlayerId].isAI = true;
+          State.players[msg.oldHostPlayerId].disconnectedHuman = false;
         }
-        State.stack = fs.stack || null;
+        // フェーズ途中でホストが抜けた場合は現在ターンのメインフェーズからクリーンに再開
+        const migratedMidTurn = (fs.phase && fs.phase !== 'main' && fs.phase !== 'gameover');
+        State.stack = migratedMidTurn ? null : (fs.stack || null);
         State.latestLog = fs.latestLog || State.latestLog;
         State.logHistory = Array.isArray(fs.logHistory) ? [...fs.logHistory] : [];
         State.stats = fs.stats || State.stats;
-        State.passedOverrideIds = new Set(Array.isArray(fs.passedOverrideIds) ? fs.passedOverrideIds : []);
-        State.phase = fs.phase || 'main';
+        State.passedOverrideIds = new Set(migratedMidTurn ? [] : (Array.isArray(fs.passedOverrideIds) ? fs.passedOverrideIds : []));
+        State.phase = fs.phase === 'gameover' ? 'gameover' : 'main';
         showScreen('game');
         renderAll();
-        showToast('👑 あなたが新しいホストになりました！（前ホストはAIが引き継ぎ）');
-        // 試合進行ループを安全に継続
+        // 他のゲストが再JOINした直後に最新SYNCを配り、ターンループを継続
         if (State.phase !== 'gameover' && typeof runTurnLoop === 'function') {
           State.sessionId++;
           const sid = State.sessionId;
           const ovSec = (Net.settings && Net.settings.overrideSec) ? Net.settings.overrideSec : 7;
           setTimeout(() => {
             if (Net.active && Net.isHost && State.sessionId === sid && State.phase !== 'gameover') {
+              broadcastSync();
               runTurnLoop(sid, ovSec);
             }
-          }, 800);
+          }, 950);
         }
       }
     }
 
     async function createRoomWithPassphrase() {
-      SoundFX.init();
-      SoundFX.playClick();
-      const input = document.getElementById('passphraseInput');
-      const rawPhrase = String(input ? input.value : '').trim();
-      const phrase = normalizePassphrase(rawPhrase);
-      if (!phrase) {
-        showToast('先に合言葉を入力してください');
-        if (input) input.focus();
-        return;
-      }
-      const pHash = hashPassphrase(phrase);
-      _mmPassHash = pHash;
-      await createOnlineRoom(0, { passphrase: rawPhrase, isRandom: false });
-      setTimeout(() => {
-        if (Net.active && Net.isHost && State.phase === 'room') {
-          startPublicMatchAdvertise(pHash);
-        }
-      }, 400);
+      return joinByPassphrase();
     }
 
-    function startPublicMatchAdvertise(passHash = '') {
+    function startPublicMatchAdvertise(passHash = '', matchMode = '') {
       stopPublicMatchAdvertise();
       if (!Net.isHost || !Net.roomCode || typeof mqtt === 'undefined') return;
       Net.isPublicMatch = true;
       const adType = passHash ? 'PASS_AD' : 'HOST_AD';
+      const activeMode = matchMode || Net.randomMatchMode || 'brawl';
       const publishAd = () => {
         if (!Net.active || !Net.isHost || State.phase !== 'room') {
           stopPublicMatchAdvertise();
@@ -4565,6 +4922,7 @@
         const payload = JSON.stringify({
           type: adType,
           passHash: passHash || undefined,
+          matchMode: passHash ? undefined : activeMode,
           code: Net.roomCode,
           members: Net.members.length,
           max: maxSlots,
@@ -4579,42 +4937,76 @@
       WSS_BROKERS.forEach(url => {
         try {
           const client = mqtt.connect(url, { clientId: `ovr_mma_${Math.random().toString(36).slice(2, 10)}`, clean: true, reconnectPeriod: 0, connectTimeout: 4500 });
-          client.on('connect', () => { publishAd(); });
+          client.on('connect', () => {
+            try { client.subscribe(MM_TOPIC, { qos: 0 }); } catch {}
+            publishAd();
+          });
+          client.on('message', (topic, buf) => {
+            try {
+              const msg = JSON.parse(buf.toString());
+              if (!msg || msg.type !== 'MM_SEEK') return;
+              if (passHash && msg.seekKind === 'pass' && msg.passHash === passHash) {
+                publishAd();
+              } else if (!passHash && msg.seekKind === 'random' && (msg.matchMode || 'brawl') === activeMode) {
+                publishAd();
+              }
+            } catch {}
+          });
           client.on('error', () => {});
           _mmAdClients.push(client);
         } catch {}
       });
-      _mmAdTimer = setInterval(publishAd, 4500);
+      _mmAdTimer = setInterval(publishAd, 2200);
     }
 
-    async function startRandomMatch() {
+    async function startRandomMatch(explicitMode = '') {
       SoundFX.init();
       SoundFX.playClick();
       if (_mmSearching) return;
+      const modeKey = RANDOM_MODE_META[explicitMode] ? explicitMode : (RANDOM_MODE_META[LobbyCfg.randomMode] ? LobbyCfg.randomMode : 'duel');
+      LobbyCfg.randomMode = modeKey;
+      Net.randomMatchMode = modeKey;
+      const meta = RANDOM_MODE_META[modeKey];
+
       if (typeof mqtt === 'undefined') {
-        createOnlineRoom();
+        createOnlineRoom(0, { passphrase: '', isRandom: true, matchMode: modeKey, preset: meta.preset });
         return;
       }
       _mmSearching = true;
+      let cancelled = false;
       const btn = document.getElementById('randomMatchBtn');
-      const prevTxt = btn ? btn.textContent : '';
-      if (btn) { btn.disabled = true; btn.textContent = '🔍 検索中…'; }
+      const searchBox = document.getElementById('randomSearchBox');
+      const searchTitle = document.getElementById('randomSearchTitle');
+      if (btn) btn.classList.add('hidden');
+      if (searchTitle) searchTitle.textContent = `${meta.short} の対戦相手を検索中…`;
+      if (searchBox) searchBox.classList.remove('hidden');
 
       let foundCode = '';
       const scanClients = [];
+      const seekPayload = JSON.stringify({ type: 'MM_SEEK', seekKind: 'random', matchMode: modeKey, ts: Date.now() });
       const donePromise = new Promise(resolve => {
-        const timer = setTimeout(() => resolve(''), 2600);
+        const timer = setTimeout(() => resolve(''), 2700);
+        _mmCancelScan = () => {
+          cancelled = true;
+          clearTimeout(timer);
+          resolve('');
+        };
         WSS_BROKERS.forEach(url => {
           try {
             const c = mqtt.connect(url, { clientId: `ovr_mms_${Math.random().toString(36).slice(2, 10)}`, clean: true, reconnectPeriod: 0, connectTimeout: 4000 });
             c.on('connect', () => {
-              try { c.subscribe(MM_TOPIC, { qos: 0 }); } catch {}
+              try {
+                c.subscribe(MM_TOPIC, { qos: 0 }, () => {
+                  try { c.publish(MM_TOPIC, seekPayload, { qos: 0 }); } catch {}
+                });
+              } catch {}
             });
             c.on('message', (topic, buf) => {
-              if (foundCode) return;
+              if (foundCode || cancelled) return;
               try {
                 const msg = JSON.parse(buf.toString());
-                if (msg && msg.type === 'HOST_AD' && /^\d{4}$/.test(msg.code) && (Date.now() - (msg.ts || 0) < 12000) && (msg.members || 0) < (msg.max || 8)) {
+                const adMode = msg && (msg.matchMode || 'brawl');
+                if (msg && msg.type === 'HOST_AD' && adMode === modeKey && /^\d{4}$/.test(msg.code) && (Date.now() - (msg.ts || 0) < 12000) && (msg.members || 0) < (msg.max || 8)) {
                   foundCode = msg.code;
                   clearTimeout(timer);
                   resolve(foundCode);
@@ -4628,23 +5020,31 @@
       });
 
       const code = await donePromise;
+      _mmCancelScan = null;
       scanClients.forEach(c => { try { c.end(true); } catch {} });
-      if (btn) { btn.disabled = false; btn.textContent = prevTxt; }
+      if (searchBox) searchBox.classList.add('hidden');
+      if (btn) {
+        btn.classList.remove('hidden');
+        btn.textContent = meta.btn;
+      }
       _mmSearching = false;
+      if (cancelled) return;
 
       if (code) {
         Net.roomPassphrase = '';
         Net.isRandomRoom = true;
+        Net.randomMatchMode = modeKey;
         const input = document.getElementById('joinCodeInput');
         if (input) input.value = code;
-        joinOnlineRoom();
+        joinOnlineRoom({ passphrase: '', isRandom: true, matchMode: modeKey });
       } else {
-        await createOnlineRoom(0, { passphrase: '', isRandom: true });
-        setTimeout(() => {
-          if (Net.active && Net.isHost && State.phase === 'room') {
-            startPublicMatchAdvertise();
-          }
-        }, 400);
+        await createOnlineRoom(0, {
+          passphrase: '',
+          isRandom: true,
+          matchMode: modeKey,
+          adConfig: { passHash: '', matchMode: modeKey },
+          preset: meta.preset
+        });
       }
     }
 
@@ -4658,10 +5058,16 @@
 
       const nextPhrase = (opts && typeof opts.passphrase === 'string') ? opts.passphrase : Net.roomPassphrase;
       const nextRandom = (opts && typeof opts.isRandom === 'boolean') ? opts.isRandom : Net.isRandomRoom;
+      const nextMode = (opts && opts.matchMode) ? opts.matchMode : Net.randomMatchMode;
+      const nextAdCfg = (opts && opts.adConfig) ? opts.adConfig : Net.pendingAdConfig;
+      const nextPreset = (opts && opts.preset) ? opts.preset : Net.initialRoomSettings;
 
       cleanupPeer();
       Net.roomPassphrase = nextPhrase;
       Net.isRandomRoom = nextRandom;
+      if (nextMode) Net.randomMatchMode = nextMode;
+      Net.pendingAdConfig = nextAdCfg || null;
+      Net.initialRoomSettings = nextPreset || null;
       showOnlineNotice('部屋を作成しています…（WSSリレー＋P2P準備中）');
       document.getElementById('createRoomBtn').disabled = true;
 
@@ -4708,7 +5114,7 @@
         }
         if (msg.type === 'SYNC_REQ') {
           if (State.phase === 'room') {
-            safeSend(conn, { type: 'LOBBY', members: Net.members, settings: Net.settings, passphrase: Net.roomPassphrase, isRandom: Net.isRandomRoom, _hostSid: Net.hostSessionId });
+            safeSend(conn, { type: 'LOBBY', members: Net.members, settings: Net.settings, passphrase: Net.roomPassphrase, isRandom: Net.isRandomRoom, matchMode: Net.randomMatchMode, _hostSid: Net.hostSessionId });
           } else if (State.mode === 'online') {
             const reqKey = conn._guestKey || conn.peer;
             const reqEntry = Net.conns.get(reqKey);
@@ -4763,19 +5169,24 @@
                 }
                 existingEntry.lastSeen = now;
               }
-              safeSend(conn, { type: 'LOBBY', members: Net.members, settings: Net.settings, passphrase: Net.roomPassphrase, isRandom: Net.isRandomRoom, _hostSid: Net.hostSessionId });
+              safeSend(conn, { type: 'LOBBY', members: Net.members, settings: Net.settings, passphrase: Net.roomPassphrase, isRandom: Net.isRandomRoom, matchMode: Net.randomMatchMode, _hostSid: Net.hostSessionId });
               if (existingEntry && existingEntry.conn && existingEntry.conn !== conn && existingEntry.conn.open) {
                 setTimeout(() => { try { conn.close(); } catch {} }, 120);
               }
               return;
             }
-            if (Net.members.length >= MAX_PLAYERS) {
-              safeSend(conn, { type: 'ERR', msg: `部屋が満員です（最大${MAX_PLAYERS}人）` });
+            const maxCap = typeof getMaxPlayersForRoom === 'function' ? getMaxPlayersForRoom() : MAX_PLAYERS;
+            if (Net.members.length >= maxCap) {
+              safeSend(conn, { type: 'ERR', msg: `部屋が満員です（最大${maxCap}人）` });
               setTimeout(() => { try { conn.close(); } catch {} }, 350);
               return;
             }
             const member = { peerId: guestKey, name: cleanName, avatar: cleanAvatar, isHost: false };
             Net.members.push(member);
+            // 人間が入ってきたら空き枠を超えないようにAI枠を自動調整
+            if (Net.members.length + (Net.settings.aiCount || 0) > maxCap) {
+              Net.settings.aiCount = Math.max(0, maxCap - Net.members.length);
+            }
             Net.conns.set(guestKey, { conn, playerId: -1, name: cleanName, avatar: cleanAvatar, lastSeen: now, connEpoch: incomingEpoch });
             SoundFX.playClick();
             broadcastLobby();
@@ -4791,10 +5202,13 @@
             sendSyncToEntry(existingEntry, State.phase === 'gameover' ? State.lastResult : null);
             return;
           }
-          const seat = State.players.find(p => p.disconnectedHuman && p.originalClientId && p.originalClientId === guestKey)
+          // ホスト引き継ぎ直後の正規ゲスト再バインド、または切断された人間の席復帰
+          const directSeat = State.players.find(p => p.originalClientId && p.originalClientId === guestKey && p.id !== Net.myPlayerId);
+          const seat = directSeat
             || State.players.find(p => p.disconnectedHuman && p.originalName === cleanName)
             || State.players.find(p => p.disconnectedHuman);
           if (seat) {
+            const wasDisconnected = !!seat.disconnectedHuman;
             seat.isAI = false;
             seat.disconnectedHuman = false;
             seat.originalClientId = guestKey;
@@ -4805,8 +5219,9 @@
             if (!Net.members.some(m => m.peerId === guestKey)) {
               Net.members.push({ peerId: guestKey, name: cleanName, avatar: cleanAvatar, isHost: false });
             }
-            pushLog(`🎉 ${cleanName} が通信復帰しました！`);
-            showToast(`${cleanAvatar} ${cleanName} が復帰しました！`);
+            if (wasDisconnected) {
+              pushLog(`🎉 ${cleanName} が通信復帰しました！`);
+            }
             renderAll();
             broadcastSync(State.phase === 'gameover' ? State.lastResult : null);
             return;
@@ -4814,6 +5229,11 @@
 
           safeSend(conn, { type: 'ERR', msg: 'すでにバトルが進行中です。次の試合までお待ちください。' });
           setTimeout(() => { try { conn.close(); } catch {} }, 350);
+          return;
+        }
+
+        if (msg.type === 'TEAM_CHAT') {
+          routeHostTeamChat(inferredKey, msg.text, false);
           return;
         }
 
@@ -4938,7 +5358,13 @@
         return;
       }
 
+      const savedPassphrase = (opts && typeof opts.passphrase === 'string') ? opts.passphrase : Net.roomPassphrase;
+      const savedRandom = (opts && typeof opts.isRandom === 'boolean') ? opts.isRandom : Net.isRandomRoom;
+      const savedMatchMode = (opts && opts.matchMode) ? opts.matchMode : Net.randomMatchMode;
       cleanupPeer();
+      Net.roomPassphrase = savedPassphrase || '';
+      Net.isRandomRoom = !!savedRandom;
+      if (savedMatchMode) Net.randomMatchMode = savedMatchMode;
       Net.joinCancelled = false;
       Net.connEpoch++;
       const myEpoch = Net.connEpoch;
@@ -5008,7 +5434,7 @@
             const client = mqtt.connect(url, {
               clientId: genRandomClientId(`ovg${idx}`),
               clean: true,
-              keepalive: 25,
+              keepalive: 15,
               reconnectPeriod: 1500,
               connectTimeout: 7000
             });
@@ -5123,7 +5549,7 @@
             Net.joinHandshakeTimer = null;
             mqttDone = true;
             if (!peerStarted || peerFailed) {
-              failJoin(`部屋【${code}】が見つかりませんでした。①ホストが待合室を開いたままか ②4桁コードが合っているか ③双方とも画面右下のバージョンが同じになっているか ご確認ください。`);
+              failJoin('接続先が見つかりませんでした。通信環境をご確認のうえ、もう一度お試しください。');
             }
             return;
           }
@@ -5180,7 +5606,7 @@
                 } else {
                   peerFailed = true;
                   if (mqttDone) {
-                    failJoin(`部屋【${code}】が見つかりませんでした。①ホストが待合室を開いたままか ②4桁コードが合っているか ご確認ください。`);
+                    failJoin('接続先が見つかりませんでした。通信環境をご確認のうえ、もう一度お試しください。');
                   }
                 }
               }
@@ -5346,6 +5772,7 @@
         Net.settings = msg.settings || Net.settings;
         if (typeof msg.passphrase === 'string') Net.roomPassphrase = msg.passphrase;
         if (typeof msg.isRandom === 'boolean') Net.isRandomRoom = msg.isRandom;
+        if (msg.matchMode) Net.randomMatchMode = msg.matchMode;
         Net.signalingState = 'online';
         State.phase = 'room';
         State.stack = null;
@@ -5444,6 +5871,11 @@
         return;
       }
 
+      if (msg.type === 'TEAM_CHAT') {
+        receiveTeamChatMessage(msg);
+        return;
+      }
+
       if (msg.type === 'EVT') {
         playClientVisualEvent(msg);
       }
@@ -5451,7 +5883,7 @@
 
     function broadcastLobby() {
       if (!Net.isHost) return;
-      const payload = { type: 'LOBBY', members: Net.members, settings: Net.settings, passphrase: Net.roomPassphrase, isRandom: Net.isRandomRoom };
+      const payload = { type: 'LOBBY', members: Net.members, settings: Net.settings, passphrase: Net.roomPassphrase, isRandom: Net.isRandomRoom, matchMode: Net.randomMatchMode };
       Net.conns.forEach(entry => {
         safeSend(entry.conn, payload);
       });
@@ -5471,7 +5903,13 @@
       showScreen('room');
       renderRoomLobby();
       broadcastLobby();
-      showToast('待合室に戻りました！');
+      // 待合室に戻った際、空き枠があれば合言葉・ランダム募集を自動再開
+      if (Net.roomPassphrase && typeof normalizePassphrase === 'function' && typeof hashPassphrase === 'function') {
+        const pHash = hashPassphrase(normalizePassphrase(Net.roomPassphrase));
+        startPublicMatchAdvertise(pHash, '');
+      } else if (Net.isRandomRoom) {
+        startPublicMatchAdvertise('', Net.randomMatchMode || 'brawl');
+      }
     }
 
     function broadcastEvent(evt) {
@@ -5538,20 +5976,27 @@
       const base = baseOverride || buildSyncBase(resultObj);
       const viewer = State.players[entry.playerId];
       const canSpectate = !!(viewer && !viewer.alive);
-      const sanitizedPlayers = State.players.map(p => ({
-        id: p.id,
-        name: p.name,
-        avatar: p.avatar,
-        isAI: p.isAI,
-        tag: p.tag,
-        hp: p.hp,
-        maxHp: p.maxHp,
-        alive: p.alive,
-        curseUsed: p.curseUsed,
-        elimOrder: p.elimOrder,
-        handCount: p.hand.length,
-        hand: (p.id === entry.playerId || canSpectate) ? p.hand : [] // 生存中は絶対秘匿。脱落後の観戦者のみ閲覧可
-      }));
+      const isTeamRule = !!(State.teamMode || State.bossMode);
+      const sanitizedPlayers = State.players.map(p => {
+        // 生存中は他人の手札を絶対秘匿。さらにチーム戦・ボス戦では脱落後も「味方の手札のみ」観戦可（敵の手札は秘匿して不正伝達を防止）
+        const canSeeThisHand = (p.id === entry.playerId) || (canSpectate && (!isTeamRule || (viewer && viewer.team && p.team === viewer.team)));
+        return {
+          id: p.id,
+          name: p.name,
+          avatar: p.avatar,
+          isAI: p.isAI,
+          isBoss: !!p.isBoss,
+          team: p.team || null,
+          tag: p.tag,
+          hp: p.hp,
+          maxHp: p.maxHp,
+          alive: p.alive,
+          curseUsed: p.curseUsed,
+          elimOrder: p.elimOrder,
+          handCount: p.hand.length,
+          hand: canSeeThisHand ? p.hand : []
+        };
+      });
       safeSend(entry.conn, { ...base, yourPlayerId: entry.playerId, players: sanitizedPlayers });
     }
 
@@ -5586,8 +6031,9 @@
     }
 
     function getMaxPlayersForRoom() {
-      // ボス戦はボス1人固定＋討伐隊最大5人（計最大6人）
-      return Net.settings.bossMode ? 6 : MAX_PLAYERS;
+      // タイマンは2人固定、ボス戦はボス1人＋討伐隊最大5人（計6人）、その他は最大8人
+      if (Net.settings && Net.settings.duelMode) return 2;
+      return (Net.settings && Net.settings.bossMode) ? 6 : MAX_PLAYERS;
     }
 
     function getEffectiveAiCount() {
@@ -5646,14 +6092,24 @@
       const shareHeading = document.getElementById('roomShareHeading');
       const displayCode = document.getElementById('displayRoomCode');
       const shareActions = document.getElementById('roomShareActions');
+      const ruleModeRow = document.getElementById('hostRuleModeRow');
       if (Net.isRandomRoom) {
-        if (shareHeading) shareHeading.textContent = 'RANDOM MATCH ・ 対戦待ち';
-        if (displayCode) displayCode.textContent = '⚔️ ランダム対戦';
+        const meta = RANDOM_MODE_META[Net.randomMatchMode] || RANDOM_MODE_META.brawl;
+        if (shareHeading) shareHeading.textContent = 'ONLINE MATCHMAKING ・ 対戦待ち';
+        if (displayCode) {
+          displayCode.textContent = meta.label;
+          displayCode.className = 'font-black text-xl sm:text-2xl tracking-wide text-cyan-200 break-all drop-shadow-[0_0_14px_rgba(0,229,255,0.4)]';
+        }
         if (shareActions) shareActions.classList.add('hidden');
+        if (ruleModeRow) ruleModeRow.classList.add('hidden');
       } else {
         if (shareHeading) shareHeading.textContent = '合言葉 ・ 友達に共有';
-        if (displayCode) displayCode.textContent = Net.roomPassphrase || Net.roomCode || '----';
+        if (displayCode) {
+          displayCode.textContent = Net.roomPassphrase || 'ONLINE';
+          displayCode.className = 'font-black text-3xl sm:text-4xl tracking-wider text-amber-300 break-all drop-shadow-[0_0_16px_rgba(255,184,0,0.45)]';
+        }
         if (shareActions) shareActions.classList.remove('hidden');
+        if (ruleModeRow) ruleModeRow.classList.remove('hidden');
       }
       document.getElementById('roomRoleLabel').textContent = Net.isHost ? 'HOST LOBBY' : 'GUEST LOBBY';
       const maxSlots = getMaxPlayersForRoom();
@@ -5683,7 +6139,7 @@
           const teamBorder = isBossRule
             ? (isMBoss ? 'border-l-4 border-l-amber-400' : 'border-l-4 border-l-emerald-400')
             : (isTeam ? (slotTeam === 'red' ? 'border-l-4 border-l-rose-400' : 'border-l-4 border-l-sky-400') : '');
-          slot.className = `flex items-center justify-between px-2.5 py-2 rounded-2xl border ${teamBorder} ${m.isHost ? 'bg-amber-500/[0.07] border-amber-400/30' : 'bg-white/[0.035] border-cyan-400/25'}`;
+          slot.className = `flex items-center justify-between px-2.5 py-1.5 rounded-2xl border ${teamBorder} ${m.isHost ? 'bg-amber-500/[0.07] border-amber-400/30' : 'bg-white/[0.035] border-cyan-400/25'}`;
           const teamBtn = isBossRule
             ? (Net.isHost
               ? `<button type="button" onclick="setRoomBossPeer('${escapeHtml(m.peerId)}')" class="chip ${isMBoss ? '!bg-amber-500/30 !border-amber-400/80 !text-amber-200' : '!bg-emerald-500/20 !border-emerald-400/60 !text-emerald-200'} btn-3d">${isMBoss ? '👑ボス' : '🛡️討伐'}</button>`
@@ -5706,7 +6162,7 @@
         } else {
           const isAiSlot = (i - Net.members.length) < effectiveAi;
           const teamBorder = isTeam && isAiSlot ? (slotTeam === 'red' ? 'border-l-4 border-l-rose-400/80' : 'border-l-4 border-l-sky-400/80') : '';
-          slot.className = `flex items-center justify-between px-2.5 py-2 rounded-2xl bg-black/20 border border-dashed border-white/10 ${teamBorder}`;
+          slot.className = `flex items-center justify-between px-2.5 py-1.5 rounded-2xl bg-black/20 border border-dashed border-white/10 ${teamBorder}`;
           if (Net.isHost) {
             slot.innerHTML = `
               <div class="flex items-center gap-2 min-w-0">
@@ -5758,6 +6214,7 @@
         const canStart = (Net.members.length + effectiveAi) >= 2;
         document.getElementById('hostStartGameBtn').disabled = !canStart;
       }
+      if (typeof updateTeamChatUI === 'function') updateTeamChatUI();
     }
 
     function getInviteUrl() {
@@ -5805,17 +6262,43 @@
     }
 
     // アプリ切替・復帰・回線復活時に3連段階リカバリパルスで確実に復帰（pagehideでは退室させない！）
+    function forceResetStaleWssIfNeeded() {
+      if (!Net.active || Net.isHost || Net.transport !== 'wss') return;
+      const staleMs = Net.lastHostSeen ? (Date.now() - Net.lastHostSeen) : 99999;
+      if (staleMs > 5000 && Array.isArray(Net.mqttClients)) {
+        Net.mqttClients.forEach(entry => {
+          if (entry && entry.client) {
+            try {
+              entry.connected = false;
+              entry.subscribed = false;
+              entry.client.reconnect();
+            } catch {}
+          }
+        });
+      }
+    }
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && Net.active) {
+        forceResetStaleWssIfNeeded();
+        scheduleRecoveryPulses();
+      }
+    });
+    window.addEventListener('pageshow', (e) => {
+      if (Net.active && (e.persisted || document.visibilityState === 'visible')) {
+        forceResetStaleWssIfNeeded();
         scheduleRecoveryPulses();
       }
     });
     window.addEventListener('focus', () => {
-      if (Net.active) scheduleRecoveryPulses();
+      if (Net.active) {
+        forceResetStaleWssIfNeeded();
+        scheduleRecoveryPulses();
+      }
     });
     window.addEventListener('online', () => {
       if (Net.active) {
         Net.rebindAttempts = 0;
+        forceResetStaleWssIfNeeded();
         scheduleRecoveryPulses();
       }
     });
@@ -6017,6 +6500,438 @@
       target._t = setTimeout(() => { target.innerHTML = ''; }, 2150);
     }
 
+    // ---------- 8B. 味方限定・秘密チームチャット（敵にはパケット非送信） ----------
+    const TeamChat = {
+      messages: [],
+      unread: 0,
+      open: false,
+      lastSentAt: 0,
+      activeTeam: null
+    };
+
+    const TEAM_CHAT_META = {
+      red: {
+        name: '🔴 赤チーム 作戦チャット',
+        shortBtn: '🔴 仲間',
+        badge: '🔒 赤チーム',
+        btnCls: 'is-red',
+        sheetBorder: 'border-rose-400/65',
+        barCls: 'border-rose-400/45 bg-rose-950/35',
+        toastBorder: 'border-rose-400/85',
+        toastBadgeCls: 'bg-rose-500/30 border-rose-400/75 text-rose-100',
+        bubbleCls: 'bg-rose-950/95 text-rose-100 border-rose-400'
+      },
+      blue: {
+        name: '🔵 青チーム 作戦チャット',
+        shortBtn: '🔵 仲間',
+        badge: '🔒 青チーム',
+        btnCls: 'is-blue',
+        sheetBorder: 'border-sky-400/65',
+        barCls: 'border-sky-400/45 bg-sky-950/35',
+        toastBorder: 'border-sky-400/85',
+        toastBadgeCls: 'bg-sky-500/30 border-sky-400/75 text-sky-100',
+        bubbleCls: 'bg-sky-950/95 text-sky-100 border-sky-400'
+      },
+      hunter: {
+        name: '🛡️ 討伐隊 作戦チャット',
+        shortBtn: '🛡️ 仲間',
+        badge: '🔒 討伐隊',
+        btnCls: 'is-hunter',
+        sheetBorder: 'border-emerald-400/65',
+        barCls: 'border-emerald-400/45 bg-emerald-950/35',
+        toastBorder: 'border-emerald-400/85',
+        toastBadgeCls: 'bg-emerald-500/30 border-emerald-400/75 text-emerald-100',
+        bubbleCls: 'bg-emerald-950/95 text-emerald-100 border-emerald-400'
+      }
+    };
+
+    function resetTeamChat() {
+      TeamChat.messages = [];
+      TeamChat.unread = 0;
+      TeamChat.open = false;
+      TeamChat.activeTeam = null;
+      const modal = document.getElementById('teamChatModal');
+      if (modal) modal.classList.add('hidden');
+      const toast = document.getElementById('teamChatToast');
+      if (toast) {
+        toast.style.opacity = '0';
+        toast.style.pointerEvents = 'none';
+      }
+      updateTeamChatUI();
+    }
+
+    function getMySecretTeam() {
+      if (State.mode === 'local' && State.phase !== 'room') return null;
+      if (State.phase === 'room') {
+        if (!Net.active) return null;
+        const myKey = Net.isHost ? Net.myPeerId : Net.myClientId;
+        const myIdx = Net.members.findIndex(m => (Net.isHost && m.isHost) || (myKey && m.peerId === myKey));
+        if (myIdx < 0) return null;
+        const me = Net.members[myIdx];
+        if (Net.settings && Net.settings.teamMode) {
+          return getMemberTeam(me.peerId, myIdx);
+        }
+        if (Net.settings && Net.settings.bossMode) {
+          const curBoss = Net.settings.bossPeerId || (Net.members[0] && Net.members[0].peerId) || '';
+          return me.peerId === curBoss ? null : 'hunter';
+        }
+        return null;
+      }
+      if (['main', 'override', 'defense', 'resolving', 'gameover'].includes(State.phase)) {
+        const me = State.players[State.viewingPlayerIdx];
+        if (!me) return null;
+        if (State.teamMode && (me.team === 'red' || me.team === 'blue')) return me.team;
+        if (State.bossMode && !me.isBoss) return 'hunter';
+      }
+      return null;
+    }
+
+    function updateTeamChatUI() {
+      const team = getMySecretTeam();
+      if (TeamChat.activeTeam && TeamChat.activeTeam !== team) {
+        // チーム変更時は別チームの履歴を残さない
+        TeamChat.messages = TeamChat.messages.filter(m => m.team === team);
+        TeamChat.unread = 0;
+        if (!team) closeTeamChatModal();
+      }
+      TeamChat.activeTeam = team;
+
+      const roomBar = document.getElementById('roomTeamChatBar');
+      const battleBtn = document.getElementById('battleTeamChatBtn');
+      if (!team || !TEAM_CHAT_META[team]) {
+        if (roomBar) roomBar.classList.add('hidden');
+        if (battleBtn) battleBtn.classList.add('hidden');
+        return;
+      }
+
+      const meta = TEAM_CHAT_META[team];
+      if (roomBar) {
+        roomBar.className = `flex items-center justify-between gap-2 px-3 py-2 rounded-2xl border ${meta.barCls}`;
+        roomBar.classList.toggle('hidden', State.phase !== 'room');
+        const lbl = document.getElementById('roomTeamChatLabel');
+        if (lbl) lbl.textContent = meta.name;
+        const prev = document.getElementById('roomTeamChatPreview');
+        if (prev) {
+          const last = TeamChat.messages[TeamChat.messages.length - 1];
+          prev.textContent = last ? `${last.senderAvatar} ${last.senderName}: ${last.text}` : '敵チームには見えません・作戦を立てよう';
+        }
+        const badge = document.getElementById('roomTeamChatUnread');
+        if (badge) {
+          badge.textContent = TeamChat.unread > 9 ? '9+' : String(TeamChat.unread);
+          badge.classList.toggle('hidden', TeamChat.unread <= 0);
+        }
+      }
+
+      if (battleBtn) {
+        const showInGame = State.phase !== 'room' && State.phase !== 'lobby';
+        battleBtn.className = `${showInGame ? '' : 'hidden '}team-chat-btn ${meta.btnCls} shrink-0`;
+        const txt = document.getElementById('battleTeamChatBtnText');
+        if (txt) txt.textContent = meta.shortBtn;
+        const badge = document.getElementById('battleTeamChatUnread');
+        if (badge) {
+          badge.textContent = TeamChat.unread > 9 ? '9+' : String(TeamChat.unread);
+          badge.classList.toggle('hidden', TeamChat.unread <= 0);
+        }
+      }
+
+      const titleEl = document.getElementById('teamChatTitle');
+      if (titleEl) titleEl.textContent = meta.name;
+      const sheetEl = document.getElementById('teamChatSheet');
+      if (sheetEl) {
+        sheetEl.className = `sheet w-full max-w-md glass-panel rounded-[26px] p-3.5 sm:p-4 pt-2.5 sm:pt-4 max-h-[76dvh] flex flex-col gap-2.5 border-2 ${meta.sheetBorder}`;
+      }
+      if (TeamChat.open) renderTeamChatMessages();
+    }
+
+    function renderTeamChatMessages() {
+      const box = document.getElementById('teamChatList');
+      if (!box) return;
+      const team = getMySecretTeam();
+      const list = TeamChat.messages.filter(m => m.team === team);
+      if (!list.length) {
+        box.innerHTML = '<div class="text-slate-400 text-center py-6 font-bold text-xs">🔒 仲間だけに届く秘密チャットです。<br>下のスタンプか入力欄で作戦を送ろう！</div>';
+        return;
+      }
+      const myKey = Net.active ? (Net.isHost ? Net.myPeerId : Net.myClientId) : 'solo_me';
+      const myPid = State.phase !== 'room' ? State.viewingPlayerIdx : -99;
+      box.innerHTML = list.map(m => {
+        const isMine = (m.senderKey && myKey && m.senderKey === myKey) || (typeof m.senderPlayerId === 'number' && m.senderPlayerId >= 0 && m.senderPlayerId === myPid);
+        return isMine
+          ? `<div class="flex justify-end">
+               <div class="max-w-[82%] px-3 py-1.5 rounded-2xl rounded-tr-sm bg-cyan-500/25 border border-cyan-300/50 text-white">
+                 <div class="text-[11.5px] font-bold break-words">${escapeHtml(m.text)}</div>
+               </div>
+             </div>`
+          : `<div class="flex items-start gap-1.5">
+               <span class="w-6 h-6 rounded-lg bg-white/10 flex items-center justify-center text-sm shrink-0 mt-0.5">${escapeHtml(m.senderAvatar || '😎')}</span>
+               <div class="max-w-[80%] px-2.5 py-1.5 rounded-2xl rounded-tl-sm bg-white/[0.07] border border-white/15 text-white">
+                 <div class="text-[9.5px] font-black text-slate-300">${escapeHtml(m.senderName || '味方')}</div>
+                 <div class="text-[11.5px] font-bold break-words">${escapeHtml(m.text)}</div>
+               </div>
+             </div>`;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function openTeamChatModal() {
+      const team = getMySecretTeam();
+      if (!team) return;
+      SoundFX.init();
+      SoundFX.playClick();
+      TeamChat.open = true;
+      TeamChat.unread = 0;
+      updateTeamChatUI();
+      renderTeamChatMessages();
+      document.getElementById('teamChatModal')?.classList.remove('hidden');
+    }
+
+    function closeTeamChatModal() {
+      TeamChat.open = false;
+      document.getElementById('teamChatModal')?.classList.add('hidden');
+    }
+
+    function sendQuickTeamChat(text) {
+      sendTeamChat(text);
+    }
+
+    function submitTeamChatInput() {
+      const input = document.getElementById('teamChatInput');
+      if (!input) return;
+      const val = String(input.value || '').trim();
+      if (!val) return;
+      if (sendTeamChat(val)) {
+        input.value = '';
+      }
+    }
+
+    function sendTeamChat(rawText) {
+      SoundFX.init();
+      const team = getMySecretTeam();
+      if (!team) return false;
+      const clean = String(rawText || '').trim().slice(0, 40);
+      if (!clean) return false;
+      const now = Date.now();
+      if (now - TeamChat.lastSentAt < 500) return false;
+      TeamChat.lastSentAt = now;
+
+      if (Net.active) {
+        if (Net.isHost) {
+          routeHostTeamChat(Net.myPeerId, clean, true);
+        } else if (Net.hostConn && Net.hostConn.open) {
+          safeSend(Net.hostConn, { type: 'TEAM_CHAT', text: clean });
+        }
+        return true;
+      }
+
+      // AI対戦（ソロ）でのチーム戦・ボス戦討伐隊：味方AIと作戦連携
+      if (State.mode === 'solo') {
+        const me = State.players[State.viewingPlayerIdx];
+        if (!me) return false;
+        receiveTeamChatMessage({
+          chatId: `sc_${now}_${Math.random().toString(36).slice(2, 6)}`,
+          team,
+          senderName: me.name,
+          senderAvatar: me.avatar,
+          senderPlayerId: me.id,
+          senderKey: 'solo_me',
+          text: clean,
+          ts: now
+        });
+        const allyAis = getAliveAlliesOf(me).filter(a => a.isAI);
+        if (allyAis.length > 0 && Math.random() < 0.75) {
+          const responder = allyAis[Math.floor(Math.random() * allyAis.length)];
+          const reply = /回復/.test(clean) ? '💚 了解、回復チャンスを見る！'
+            : /倍|決める/.test(clean) ? '⚡ 任せろ、割り込み重ねるぞ！'
+            : /妨害|半減/.test(clean) ? '❄️ 了解、敵の攻撃を抑える！'
+            : /集中/.test(clean) ? '🎯 OK、狙いを合わせる！'
+            : '👍 了解、連携していこう！';
+          setTimeout(() => {
+            if (State.phase === 'lobby' || getMySecretTeam() !== team) return;
+            receiveTeamChatMessage({
+              chatId: `sca_${Date.now()}`,
+              team,
+              senderName: responder.name,
+              senderAvatar: responder.avatar,
+              senderPlayerId: responder.id,
+              senderKey: `ai_${responder.id}`,
+              text: reply,
+              ts: Date.now()
+            });
+          }, 650);
+        }
+        return true;
+      }
+      return false;
+    }
+
+    function routeHostTeamChat(senderKey, rawText, isFromHost = false) {
+      if (!Net.active || !Net.isHost) return;
+      const clean = String(rawText || '').trim().slice(0, 40);
+      if (!clean) return;
+
+      let senderTeam = null;
+      let senderName = '味方';
+      let senderAvatar = '😎';
+      let senderPlayerId = -1;
+      let resolvedKey = senderKey || '';
+
+      if (State.phase === 'room') {
+        const idx = isFromHost
+          ? Net.members.findIndex(m => m.isHost)
+          : Net.members.findIndex(m => m.peerId === senderKey);
+        if (idx < 0) return;
+        const member = Net.members[idx];
+        resolvedKey = member.peerId;
+        senderName = member.name;
+        senderAvatar = member.avatar;
+        if (Net.settings && Net.settings.teamMode) {
+          senderTeam = getMemberTeam(member.peerId, idx);
+        } else if (Net.settings && Net.settings.bossMode) {
+          const curBoss = Net.settings.bossPeerId || (Net.members[0] && Net.members[0].peerId) || '';
+          senderTeam = (member.peerId === curBoss) ? null : 'hunter';
+        }
+        if (!senderTeam) return;
+
+        const payload = {
+          type: 'TEAM_CHAT',
+          chatId: `tc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          team: senderTeam,
+          senderName,
+          senderAvatar,
+          senderPlayerId: -1,
+          senderKey: resolvedKey,
+          text: clean,
+          ts: Date.now()
+        };
+
+        // 同じチームのメンバーにのみ配信（敵チームには一切送らない）
+        Net.members.forEach((m, mIdx) => {
+          const mTeam = Net.settings.teamMode
+            ? getMemberTeam(m.peerId, mIdx)
+            : ((m.peerId === (Net.settings.bossPeerId || (Net.members[0] && Net.members[0].peerId) || '')) ? 'boss' : 'hunter');
+          if (mTeam !== senderTeam) return;
+          if (m.isHost) {
+            receiveTeamChatMessage(payload);
+          } else {
+            const ent = Net.conns.get(m.peerId);
+            if (ent && ent.conn) safeSend(ent.conn, payload);
+          }
+        });
+        return;
+      }
+
+      // 試合中・リザルト画面でのルーティング
+      if (isFromHost) {
+        senderPlayerId = Net.myPlayerId;
+        resolvedKey = Net.myPeerId;
+      } else {
+        const ent = Net.conns.get(senderKey);
+        if (!ent || ent.playerId < 0) return;
+        senderPlayerId = ent.playerId;
+      }
+      const pl = State.players[senderPlayerId];
+      if (!pl) return;
+      senderName = pl.name;
+      senderAvatar = pl.avatar;
+      senderTeam = State.teamMode ? pl.team : (State.bossMode && !pl.isBoss ? 'hunter' : null);
+      if (!senderTeam || !TEAM_CHAT_META[senderTeam]) return;
+
+      const payload = {
+        type: 'TEAM_CHAT',
+        chatId: `tc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        team: senderTeam,
+        senderName,
+        senderAvatar,
+        senderPlayerId,
+        senderKey: resolvedKey,
+        text: clean,
+        ts: Date.now()
+      };
+
+      // ホスト自身が同じチームの時だけホスト画面に表示
+      const hostPl = State.players[Net.myPlayerId];
+      const hostTeam = hostPl ? (State.teamMode ? hostPl.team : (State.bossMode && !hostPl.isBoss ? 'hunter' : null)) : null;
+      if (hostTeam === senderTeam) {
+        receiveTeamChatMessage(payload);
+      }
+
+      // 同じチームのゲスト接続先にのみ送信（敵チーム・ボスには一切パケットを送らない）
+      Net.conns.forEach(ent => {
+        if (!ent || !ent.conn || ent.playerId < 0) return;
+        const targetPl = State.players[ent.playerId];
+        if (!targetPl) return;
+        const tTeam = State.teamMode ? targetPl.team : (State.bossMode && !targetPl.isBoss ? 'hunter' : null);
+        if (tTeam === senderTeam) {
+          safeSend(ent.conn, payload);
+        }
+      });
+    }
+
+    function showTeamSecretBubble(playerId, team, text) {
+      if (typeof playerId !== 'number' || playerId < 0) return;
+      const target = document.getElementById(`emoteAnchor-${playerId}`) || (playerId === State.viewingPlayerIdx ? document.getElementById('selfEmoteAnchor') : null);
+      if (!target) return;
+      const meta = TEAM_CHAT_META[team] || TEAM_CHAT_META.red;
+      target.innerHTML = `<div class="stamp-bubble px-2.5 py-1 rounded-xl ${meta.bubbleCls} text-[10.5px] font-black shadow-xl border-2 whitespace-nowrap max-w-[190px] truncate">🔒 ${escapeHtml(text)}</div>`;
+      clearTimeout(target._t);
+      target._t = setTimeout(() => { target.innerHTML = ''; }, 2800);
+    }
+
+    function receiveTeamChatMessage(msg) {
+      if (!msg || !msg.team || !msg.text) return;
+      const myTeam = getMySecretTeam();
+      if (!myTeam || msg.team !== myTeam) return;
+      if (msg.chatId && TeamChat.messages.some(m => m.chatId === msg.chatId)) return;
+
+      TeamChat.messages.push({
+        chatId: msg.chatId || `tc_${Date.now()}`,
+        team: msg.team,
+        senderName: String(msg.senderName || '味方').slice(0, 12),
+        senderAvatar: String(msg.senderAvatar || '😎').slice(0, 4),
+        senderPlayerId: typeof msg.senderPlayerId === 'number' ? msg.senderPlayerId : -1,
+        senderKey: msg.senderKey || '',
+        text: String(msg.text || '').slice(0, 40),
+        ts: msg.ts || Date.now()
+      });
+      if (TeamChat.messages.length > 40) TeamChat.messages.shift();
+
+      const myKey = Net.active ? (Net.isHost ? Net.myPeerId : Net.myClientId) : 'solo_me';
+      const myPid = State.phase !== 'room' ? State.viewingPlayerIdx : -99;
+      const isMine = (msg.senderKey && myKey && msg.senderKey === myKey) || (typeof msg.senderPlayerId === 'number' && msg.senderPlayerId >= 0 && msg.senderPlayerId === myPid);
+
+      if (!TeamChat.open && !isMine) {
+        TeamChat.unread++;
+      }
+      SoundFX.playEmote();
+      updateTeamChatUI();
+
+      // 試合中は送信者のアイコンから味方限定吹き出しを表示
+      if (State.phase !== 'room' && typeof msg.senderPlayerId === 'number' && msg.senderPlayerId >= 0) {
+        showTeamSecretBubble(msg.senderPlayerId, msg.team, msg.text);
+      }
+
+      // モーダルを閉じている時は味方専用の着信バナーを上部表示
+      if (!TeamChat.open && !isMine) {
+        const toast = document.getElementById('teamChatToast');
+        const badge = document.getElementById('teamChatToastBadge');
+        const txt = document.getElementById('teamChatToastText');
+        const meta = TEAM_CHAT_META[msg.team] || TEAM_CHAT_META.red;
+        if (toast && badge && txt) {
+          toast.className = `fixed top-12 left-1/2 -translate-x-1/2 z-[68] max-w-[92vw] px-3.5 py-2 rounded-2xl bg-slate-950/95 border-2 ${meta.toastBorder} text-white text-xs font-black shadow-[0_12px_30px_-6px_rgba(0,0,0,0.9)] transition-all duration-200 flex items-center gap-2 cursor-pointer backdrop-blur`;
+          badge.className = `px-1.5 py-0.5 rounded-md border text-[9.5px] font-black shrink-0 ${meta.toastBadgeCls}`;
+          badge.textContent = meta.badge;
+          txt.textContent = `${msg.senderAvatar || ''} ${msg.senderName || '味方'}: ${msg.text}`;
+          toast.style.opacity = '1';
+          toast.style.pointerEvents = 'auto';
+          clearTimeout(toast._t);
+          toast._t = setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.pointerEvents = 'none';
+          }, 3000);
+        }
+      }
+    }
+
     // ---------- 9. 試合開始＆プレイヤー構築 ----------
     async function startSoloMatch() {
       await SoundFX.init();
@@ -6135,7 +7050,7 @@
       });
 
       // 指定人数ぶんAI補充
-      const maxSlots = State.bossMode ? 6 : MAX_PLAYERS;
+      const maxSlots = getMaxPlayersForRoom();
       const addAiCount = getEffectiveAiCount();
       const bossIsAi = State.bossMode && bossPeerId === '__AI__';
       for (let aiIdx = 0; aiIdx < addAiCount && State.players.length < maxSlots; aiIdx++) {
@@ -6258,7 +7173,7 @@
     function isPlayerSeatConnected(player) {
       if (!player || player.isAI) return false;
       if (State.mode !== 'online') return true;
-      if (player.id === 0) return true; // ホスト自身
+      if (player.id === Net.myPlayerId) return true; // 現ホスト自身（引き継ぎ後も対応）
       for (const entry of Net.conns.values()) {
         if (entry.playerId === player.id && entry.conn && entry.conn.open) return true;
       }
@@ -6286,9 +7201,10 @@
         const current = State.players[State.activeTurnIdx];
         refillHand(current);
         // 手札に攻撃・補助が1枚もない詰みを100%防止
+        const maxHandCap = current.isBoss ? 12 : 10;
         if (!current.hand.some(c => c.type === 'attack' || c.type === 'support')) {
-          if (current.hand.length >= 10) current.hand.pop();
-          const forcedAtk = weightedPickCard('attack');
+          if (current.hand.length >= maxHandCap) current.hand.pop();
+          const forcedAtk = weightedPickCard('attack', !!current.isBoss);
           current.hand.push(forcedAtk);
           sendPrivateEvent(current.id, { kind: 'CARD_DELTA', delta: 'get', icon: forcedAtk.icon, name: forcedAtk.name, note: '補充' });
           pushLog(`🃏 ${current.name} は【${forcedAtk.name}】を緊急ドロー！`);
@@ -6303,7 +7219,7 @@
           State.viewingPlayerIdx = current.id;
           await promptPassDevice(current, 'メインターン', '攻撃または補助カードを選択します', sid);
         } else {
-          State.viewingPlayerIdx = 0;
+          State.viewingPlayerIdx = (State.mode === 'online' && Net.myPlayerId >= 0) ? Net.myPlayerId : 0;
         }
 
         if (State.turnNumber > 1) {
@@ -6403,7 +7319,8 @@
           if (!targetObj || !targetObj.alive || !isEnemy(actor, targetObj)) {
             targetObj = getAliveEnemiesOf(actor)[0] || null;
           }
-          if (targetObj && targetObj.hand && targetObj.hand.length > 0 && actor.hand.length < 10) {
+          const actorMaxHand = actor.isBoss ? 12 : 10;
+          if (targetObj && targetObj.hand && targetObj.hand.length > 0 && actor.hand.length < actorMaxHand) {
             const pickIdx = Math.floor(Math.random() * targetObj.hand.length);
             const stolen = targetObj.hand.splice(pickIdx, 1)[0];
             actor.hand.push(stolen);
@@ -6412,8 +7329,8 @@
             effectText = `${targetObj.name}から1枚強奪！`;
             pushLog(`🎭 ${actor.name} が ${targetObj.name} から1枚強奪！`);
           } else {
-            if (actor.hand.length < 10) {
-              const picked = weightedPickCard();
+            if (actor.hand.length < actorMaxHand) {
+              const picked = weightedPickCard(null, !!actor.isBoss);
               actor.hand.push(picked);
               sendPrivateEvent(actor.id, { kind: 'CARD_DELTA', delta: 'get', icon: picked.icon, name: picked.name, note: '山札' });
             }
@@ -6459,7 +7376,7 @@
           await sleep(360, sid);
           let drawn = 0;
           const maxChain = 6;
-          const maxHand = 10;
+          const maxHand = actor.isBoss ? 12 : 10;
           while (drawn < maxChain && actor.hand.length < maxHand) {
             const ok = await runAuthoritativeRoulette(`連続ドロー判定 (${card.drawChance}%)`, card.drawChance, sid, {
           subDesc: `${actor.avatar} ${actor.name} 連続ドロー（${drawn + 1}枚目）`,
@@ -6468,7 +7385,7 @@
           ngText: 'MISS...'
         });
             if (!ok) break;
-            const drawnCard = weightedPickCard();
+            const drawnCard = weightedPickCard(null, !!actor.isBoss);
             actor.hand.push(drawnCard);
             drawn++;
             sendPrivateEvent(actor.id, { kind: 'CARD_DELTA', delta: 'get', icon: drawnCard.icon, name: drawnCard.name, note: `連続${drawn}枚目` });
@@ -6851,14 +7768,16 @@
       broadcastEvent({ kind: 'SFX', sound: 'chain', val: State.stack.chainCount });
       broadcastEvent({ kind: 'POP_DMG' });
       const boostPopMap = {
-        mul2:     { text: '⚡ ×2!!',    cls: 'float-boost text-amber-300 text-4xl sm:text-5xl' },
-        mul3:     { text: '🔥 ×3!!',    cls: 'float-boost rainbow-text text-4xl sm:text-5xl' },
-        gamble4:  { text: '🎲 ×4!!',    cls: 'float-boost rainbow-text text-4xl sm:text-5xl' },
-        plus8:    { text: '💢 +8!!',    cls: 'float-boost text-rose-300 text-4xl sm:text-5xl' },
-        halfDmg:  { text: '❄️ ÷2',      cls: 'float-boost text-cyan-300 text-3xl sm:text-4xl' },
-        pierce:   { text: '💀 盾破壊!!', cls: 'float-boost text-rose-400 text-3xl sm:text-4xl' },
-        redirect: { text: '👉 転嫁!!',  cls: 'float-boost text-amber-200 text-3xl sm:text-4xl' },
-        sureHit:  { text: '🎯 必中!!',  cls: 'float-boost text-emerald-300 text-3xl sm:text-4xl' }
+        mul2:     { text: '⚡ ×2!!',       cls: 'float-boost text-amber-300 text-4xl sm:text-5xl' },
+        mul25:    { text: '🔥 ×2.5!!',     cls: 'float-boost rainbow-text text-4xl sm:text-5xl' },
+        doom14:   { text: '💀 +14&盾破!!', cls: 'float-boost text-rose-400 text-3xl sm:text-4xl' },
+        mul3:     { text: '🔥 ×3!!',       cls: 'float-boost rainbow-text text-4xl sm:text-5xl' },
+        gamble4:  { text: '🎲 ×4!!',       cls: 'float-boost rainbow-text text-4xl sm:text-5xl' },
+        plus8:    { text: '💢 +8!!',       cls: 'float-boost text-rose-300 text-4xl sm:text-5xl' },
+        halfDmg:  { text: '❄️ ÷2',         cls: 'float-boost text-cyan-300 text-3xl sm:text-4xl' },
+        pierce:   { text: '💀 盾破壊!!',    cls: 'float-boost text-rose-400 text-3xl sm:text-4xl' },
+        redirect: { text: '👉 転嫁!!',     cls: 'float-boost text-amber-200 text-3xl sm:text-4xl' },
+        sureHit:  { text: '🎯 必中!!',     cls: 'float-boost text-emerald-300 text-3xl sm:text-4xl' }
       };
       const boostPop = boostPopMap[card.op];
       if (boostPop && !(card.op === 'redirect' && State.stack.aoe)) {
@@ -7756,6 +8675,8 @@
           if (me && State.stack && State.phase === 'override') {
             me.hand = me.hand.filter(c => c.uid !== card.uid);
             if (card.op === 'mul2') State.stack.dmg = Math.min(999, State.stack.dmg * 2);
+            else if (card.op === 'mul25') State.stack.dmg = Math.min(999, Math.ceil(State.stack.dmg * 2.5));
+            else if (card.op === 'doom14') { State.stack.dmg = Math.min(999, State.stack.dmg + 14); State.stack.pierce = true; }
             else if (card.op === 'mul3') State.stack.dmg = Math.min(999, State.stack.dmg * 3);
             else if (card.op === 'gamble4') { State.stack.dmg = Math.min(999, State.stack.dmg * 4); State.stack.acc = Math.min(State.stack.acc, 50); }
             else if (card.op === 'plus8') State.stack.dmg = Math.min(999, State.stack.dmg + 8);
@@ -8025,7 +8946,10 @@
       document.getElementById('turnCounterBadge').textContent = `T${State.turnNumber}`;
       const roomPill = document.getElementById('onlineRoomPill');
       if (State.mode === 'online' && Net.roomCode) {
-        roomPill.innerHTML = '<span class="sm:hidden">#</span><span class="hidden sm:inline">ROOM </span>' + escapeHtml(Net.roomCode);
+        const pillLabel = Net.isRandomRoom
+          ? ((RANDOM_MODE_META[Net.randomMatchMode] && RANDOM_MODE_META[Net.randomMatchMode].short) || '⚔️ 対戦')
+          : (Net.roomPassphrase ? `🔑 ${Net.roomPassphrase}` : '🌐 ONLINE');
+        roomPill.textContent = pillLabel;
         roomPill.classList.remove('hidden');
       } else {
         roomPill.classList.add('hidden');
@@ -8047,6 +8971,7 @@
       renderStackArena();
       renderSelfPanel();
       updateAmbientVignette();
+      if (typeof updateTeamChatUI === 'function') updateTeamChatUI();
     }
 
     function renderPhaseLamps() {
@@ -8604,7 +9529,8 @@
       container.innerHTML = '';
 
       if (!p.alive) {
-        const aliveTargets = State.players.filter(x => x.alive && x.id !== p.id);
+        const isTeamRule = !!(State.teamMode || State.bossMode);
+        const aliveTargets = State.players.filter(x => x.alive && x.id !== p.id && (!isTeamRule || (p.team && x.team === p.team)));
         if (aliveTargets.length > 0) {
           if (State.spectatePlayerId === null || !State.players[State.spectatePlayerId]?.alive) {
             State.spectatePlayerId = aliveTargets[0].id;
@@ -8770,7 +9696,8 @@
         ? !!(myPlayer && myPlayer.team === res.winTeam)
         : (State.mode === 'local' ? true : (res.winnerId === myId));
 
-      if (State.mode !== 'local') {
+      if (State.mode !== 'local' && State._recordedMatchId !== State.matchId) {
+        State._recordedMatchId = State.matchId;
         State.record.matches = (State.record.matches || 0) + 1;
         if (isMyWin) {
           State.record.streak++;
@@ -8888,7 +9815,7 @@
         const raw = sessionStorage.getItem(RESUME_KEY);
         if (!raw) return null;
         const data = JSON.parse(raw);
-        if (!data || !data.savedAt || (Date.now() - data.savedAt) > 30 * 60 * 1000) {
+        if (!data || !data.savedAt || (Date.now() - data.savedAt) > 5 * 60 * 1000) {
           sessionStorage.removeItem(RESUME_KEY);
           return null;
         }
