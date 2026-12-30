@@ -1225,6 +1225,20 @@
       animation: card-got-in 0.58s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
+    /* ルーレット見出し（黄色を使わず純白×極太×黒縁で瞬間視認） */
+    .roulette-headline {
+      font-family: 'Noto Sans JP', 'Inter', sans-serif;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: 0.02em;
+      text-shadow:
+        0 2px 0 rgba(0, 0, 0, 0.95),
+        0 -1px 0 rgba(0, 0, 0, 0.7),
+        2px 0 0 rgba(0, 0, 0, 0.85),
+        -2px 0 0 rgba(0, 0, 0, 0.85),
+        0 6px 18px rgba(0, 0, 0, 0.9);
+    }
+
     /* スクロールバー非表示 */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -1718,7 +1732,7 @@
         <div id="rouletteBox" class="hidden absolute inset-2 bg-slate-950/96 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-2 z-40 border-2 border-amber-400/85 shadow-2xl px-3 transition-all duration-150">
           <div id="rouletteChanceBadge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300 text-amber-200 text-[10px] font-black tracking-[0.18em] animate-pulse">⚡ CHANCE UP</div>
           <span id="rouletteLabel" class="hidden" aria-hidden="true"></span>
-          <div id="rouletteSubDesc" class="text-lg sm:text-2xl font-black tracking-tight text-center leading-tight text-amber-200 drop-shadow-[0_0_16px_rgba(255,184,0,0.8)] max-w-full px-1"></div>
+          <div id="rouletteSubDesc" class="roulette-headline text-xl sm:text-2xl text-center leading-tight max-w-full px-1"></div>
           <div class="flex items-center gap-2 w-11/12 max-w-xs">
             <div class="flex-1 h-6 bg-slate-900 rounded-full overflow-visible border border-slate-500/80 relative shadow-[inset_0_2px_8px_rgba(0,0,0,0.85)]">
               <div class="absolute inset-0 rounded-full overflow-hidden">
@@ -1728,7 +1742,7 @@
               <div id="rouletteThresholdMarker" class="absolute -top-1 -bottom-1 w-0.5 bg-amber-300 shadow-[0_0_8px_rgba(251,191,36,0.95)] pointer-events-none z-10" style="left:50%"></div>
               <div id="rouletteNeedle" class="absolute -top-1.5 -bottom-1.5 w-2 rounded-full bg-white shadow-[0_0_14px_#fff,0_0_4px_#00e5ff] z-20" style="left:0%"></div>
             </div>
-            <div id="roulettePctLive" class="font-num font-black text-xs px-1.5 py-1 rounded-lg bg-black/65 border border-amber-300/40 text-amber-200 shrink-0 min-w-[42px] text-center">--%</div>
+            <div id="roulettePctLive" class="font-num font-black text-xs px-1.5 py-1 rounded-lg bg-slate-900 border border-white/35 text-white shrink-0 min-w-[44px] text-center">--%</div>
           </div>
           <div id="rouletteResultText" class="font-num font-black text-xl text-white">・・・</div>
         </div>
@@ -6208,10 +6222,8 @@
       if (subDescEl) {
         subDescEl.textContent = tm.subDesc || label;
         subDescEl.className = isLethal
-          ? 'text-lg sm:text-2xl font-black tracking-tight text-center leading-tight rainbow-text drop-shadow-[0_0_20px_rgba(255,46,95,0.9)] max-w-full px-1'
-          : isBig
-            ? 'text-lg sm:text-2xl font-black tracking-tight text-center leading-tight text-amber-200 drop-shadow-[0_0_18px_rgba(255,184,0,0.9)] max-w-full px-1'
-            : 'text-base sm:text-xl font-black tracking-tight text-center leading-tight text-white drop-shadow-[0_0_14px_rgba(0,229,255,0.75)] max-w-full px-1';
+          ? 'roulette-headline text-xl sm:text-3xl text-center leading-tight max-w-full px-1 !text-rose-100'
+          : 'roulette-headline text-xl sm:text-2xl text-center leading-tight max-w-full px-1';
       }
       zone.style.width = `${chance}%`;
       if (marker) marker.style.left = `${chance}%`;
